@@ -1,0 +1,151 @@
+"use strict";
+
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const root = path.resolve(__dirname, "..");
+const modules = ["util", "save", "enemies", "weapons", "upgrades", "game"];
+const seeds = [51321, 78493, 126917];
+const tick = 1 / 60;
+
+function instance(seed) {
+  const sandbox = vm.createContext({
+    innerWidth: 390, innerHeight: 844, devicePixelRatio: 1,
+    matchMedia: () => ({ matches: false }),
+    getComputedStyle: () => ({ getPropertyValue: () => "0px" }),
+    addEventListener() {}, document: { addEventListener() {} },
+    localStorage: { getItem: () => null, setItem() {} },
+    performance: { now: () => 0 }
+  });
+  sandbox.window = sandbox;
+  vm.runInContext(`let seed = ${seed};
+    Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);`, sandbox);
+  for (const name of modules) {
+    const file = path.join(root, "js", name + ".js");
+    vm.runInContext(fs.readFileSync(file, "utf8"), sandbox, { filename: file });
+  }
+  sandbox.AOS.UI = { init: () => ({ render() {}, update() {} }) };
+  sandbox.AOS.Audio = { play() {}, update() {} };
+  const game = new sandbox.AOS.Game({ getContext: () => ({}), addEventListener() {} });
+  return sandbox.AOS ? { game, A: sandbox.AOS, clock: sandbox.performance } : null;
+}
+
+function select(game, A) {
+  const player = game.player;
+  const owned = Object.keys(player.weapons).length;
+  const score = choice => {
+    if (choice.kind === "evolution") return 40;
+    if (choice.kind === "heal") return player.hp / player.maxHp < .62 ? 33 : 1;
+    if (choice.kind === "weapon") return choice.level > 1 ? 14 + choice.level : owned < 3 ? 18 : 10;
+    if (choice.kind === "passive") {
+      const partner = Object.keys(player.weapons).some(id => A.WeaponDefs[id].passive === choice.id);
+      return 8 + (partner && choice.level === 1 ? 11 : 0) + (choice.id === "backup" ? 4 : 0) + choice.level;
+    }
+    return 2;
+  };
+  let best = 0;
+  for (let i = 1; i < game.choices.length; i++) if (score(game.choices[i]) > score(game.choices[best])) best = i;
+  return best;
+}
+
+function steer(game, seed) {
+  const p = game.player;
+  let goal = null;
+  let best = 480;
+  for (const item of game.gems.items) {
+    if (item.pulled || (item.type === "coffee" && p.hp > p.maxHp * .80)) continue;
+    const distance = Math.hypot(item.x - p.x, item.y - p.y);
+    const priority = item.type === "chest" || item.type === "coffee" ? .55 : item.type === "magnet" ? .68 : 1;
+    if (distance * priority >= best) continue;
+    best = distance * priority;
+    goal = item;
+  }
+  if (!goal && game.boss && Math.hypot(game.boss.x - p.x, game.boss.y - p.y) > 235) goal = game.boss;
+  const heading = goal ? Math.atan2(goal.y - p.y, goal.x - p.x) : game.time * .88 + seed;
+  const nearby = game.enemyPool.items.filter(e => (e.x - p.x) ** 2 + (e.y - p.y) ** 2 < 240 ** 2);
+  const bullets = game.enemyBullets.items.filter(e => (e.x - p.x) ** 2 + (e.y - p.y) ** 2 < 160 ** 2);
+  let direction = { dx: 0, dy: 0 };
+  let value = -Infinity;
+  for (let i = 0; i <= 8; i++) {
+    const angle = heading + i * Math.PI / 4;
+    const dx = i === 8 ? 0 : Math.cos(angle);
+    const dy = i === 8 ? 0 : Math.sin(angle);
+    const x = p.x + dx * p.stats.speed * .21;
+    const y = p.y + dy * p.stats.speed * .21;
+    let score = i === 8 ? (goal ? 0 : .6) : Math.cos(angle - heading) * (goal ? 1 : .42);
+    for (const e of nearby) {
+      const distance = Math.hypot(e.x + e.vx * .18 - x, e.y + e.vy * .18 - y) - e.r - p.r;
+      score -= Math.max(0, (65 - distance) / 65) ** 2 * (e.boss ? 3.1 : 1.3);
+    }
+    for (const e of bullets) {
+      const distance = Math.hypot(e.x + e.vx * .16 - x, e.y + e.vy * .16 - y);
+      score -= Math.max(0, (55 - distance) / 55) ** 2 * 2.8;
+    }
+    if (score <= value) continue;
+    value = score;
+    direction = { dx, dy };
+  }
+  Object.assign(game.joystick, direction);
+}
+
+function replay(seed, character) {
+  const { game, A, clock } = instance(seed);
+  let ms = 1;
+  clock.now = () => ms;
+  game.start(character);
+  const damage = game.damage.bind(game);
+  const stages = {};
+  game.damage = (enemy, power, id, knockback) => {
+    const amount = damage(enemy, power, id, knockback);
+    if (amount) {
+      const stage = game.player.weapons[id]?.evolved ? id + "+" : id;
+      stages[stage] = (stages[stage] || 0) + amount;
+    }
+    return amount;
+  };
+  const prompts = { level: [0, 0], chest: [0, 0] };
+  let minimumLateBossHp = 100;
+  let priorBoss = 0;
+  const bossFights = [];
+  for (let step = 0; step < 960 * 60; step++) {
+    if (step % 12 === 0 || !game.joystick.dx && !game.joystick.dy && step % 6 === 0) steer(game, seed);
+    game.update(tick);
+    game.animate(tick);
+    ms += tick * 1000;
+    if (game.boss && game.boss.id !== priorBoss) {
+      priorBoss = game.boss.id;
+      bossFights.push({ start: Math.round(game.time), type: game.boss.type });
+    }
+    if (game.boss?.type === "prod") minimumLateBossHp = Math.min(minimumLateBossHp, 100 * game.player.hp / game.player.maxHp);
+    while (game.state === "levelup") {
+      prompts[game.reward][Number(game.time >= 600)]++;
+      ms += 1000;
+      if (!game.choose(select(game, A))) throw new Error("Replay could not resolve " + game.reward);
+    }
+    if (game.state !== "playing") break;
+  }
+  const total = Object.values(game.weaponDamage).reduce((sum, amount) => sum + amount, 0);
+  const shares = values => Object.fromEntries(Object.entries(values).map(([id, amount]) => [id, amount / total]));
+  return {
+    seed, character, name: A.Characters[character].name, state: game.state, seconds: game.time,
+    kills: game.kills, level: game.player.level, prompts, bossFights, bossKills: game.bossKills,
+    finalHpPercent: 100 * game.player.hp / game.player.maxHp, minimumLateBossHp,
+    damage: shares(game.weaponDamage), stages: shares(stages)
+  };
+}
+
+const runs = [];
+const only = process.argv.slice(3).map(Number);
+for (const seed of seeds) {
+  for (let character = 0; character < 5; character++) {
+    if (only.length && !only.includes(character)) continue;
+    const run = replay(seed, character);
+    runs.push(run);
+    const { state, seconds, level, prompts } = run;
+    console.log(`${seed}/${character} ${state} ${seconds.toFixed(1)}s L${level} ${JSON.stringify(prompts)}`);
+  }
+}
+const report = { dimensions: [390, 844], runs };
+const output = process.argv[2];
+if (output) fs.writeFileSync(path.join(root, "_codex", "test", path.basename(output)), JSON.stringify(report, null, 2) + "\n");

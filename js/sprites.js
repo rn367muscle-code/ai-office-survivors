@@ -4,6 +4,7 @@
   const INK = '#152035';
   const PALE = '#eff8ff';
   const TAU = Math.PI * 2;
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const BOT = [
     ['#86b2ff', '#4068c9', '#dcf3ff', '#4cddff'],
     ['#ffaccb', '#c35b90', '#fff2f8', '#ff87ba'],
@@ -172,8 +173,9 @@
   }
 
   const botCache = new Map();
+  const playerRims = new Map();
 
-  function bot(ctx, index, x, y, size, t = 0) {
+  function bot(ctx, index, x, y, size, t = 0, highlighted = false) {
     const tick = t * 1.2 + index * .61;
     const blink = tick % 4.3 > 4.16;
     const key = index * 2 + Number(blink);
@@ -186,15 +188,50 @@
     ctx.translate(x, y);
     ctx.scale(size / 32, size / 32);
     oval(ctx, 0, 15.6, 12.8, 3.1, 'rgba(8,14,25,.52)');
-    ctx.translate(0, Math.sin(t * 3.8 + index * 1.9) * 1.1);
+    const bounce = t * 3.8 + index * 1.9;
+    ctx.translate(0, Math.sin(bounce) * 1.5);
+    if (t > 0) ctx.rotate(Math.cos(bounce) * .022);
+    if (highlighted) {
+      let rim = playerRims.get(index);
+      if (!rim) {
+        const mask = buildCache(c => {
+          stamp(c, sprite);
+          c.globalCompositeOperation = 'source-in';
+          c.fillStyle = '#dbfaff';
+          c.fillRect(-23, -23, 46, 46);
+        }, 23, 4);
+        rim = buildCache(c => {
+          for (let i = 0; i < 8; i++) {
+            const angle = i * TAU / 8;
+            stamp(c, mask, Math.cos(angle) * 1.15, Math.sin(angle) * 1.15);
+          }
+        }, 25, 4);
+        playerRims.set(index, rim);
+      }
+      stamp(ctx, rim);
+    }
     stamp(ctx, sprite);
     ctx.restore();
   }
 
   function player(ctx, p, index, t) {
+    const radius = p.r * 1.42;
+    const feet = p.y + p.r * .53;
+    const protectedNow = p.invuln > 0;
     ctx.save();
-    if (p.invuln > 0 && Math.sin(t * 45) > .3) ctx.globalAlpha = .56;
-    bot(ctx, index, p.x, p.y - 3, p.r * 2.35, t * (p.moving ? 1.7 : 1));
+    ctx.lineJoin = 'round';
+    oval(ctx, p.x, feet, radius, radius * .48, '#0a1626d4', '#0b1426', 4);
+    oval(ctx, p.x, feet, radius, radius * .48, null, protectedNow ? '#ffe29c' : '#7fe6ee', 1.6);
+    bot(ctx, index, p.x, p.y - 4, p.r * 2.56, t * (p.moving ? 1.55 : 1), true);
+    if (protectedNow) {
+      const pulse = reducedMotion?.matches ? .7 : .58 + Math.sin(t * 19) * .27;
+      ctx.globalAlpha = pulse;
+      oval(ctx, p.x, p.y - 2, radius * 1.05, radius * 1.05, null, '#fff0af', 1.8);
+      ctx.globalAlpha = 1;
+    }
+    const marker = p.y - p.r * 1.89 - 4;
+    path(ctx, [p.x - 5.4, marker - 4, p.x + 5.4, marker - 4, p.x, marker + 1.7],
+      '#c6fcff', '#0b1426', 1.5);
     ctx.restore();
     const width = Math.max(24, p.r * 2.45);
     const ratio = Math.max(0, Math.min(1, p.hp / p.maxHp));
@@ -215,38 +252,44 @@
     const c = ENEMY_COLOR[type] || ENEMY_COLOR.bug;
     switch (type) {
       case 'bug':
-        trace(ctx, [-8,-4,-13,-7,-13,-10], INK, 2.3);
-        trace(ctx, [8,-4,13,-7,13,-10], INK, 2.3);
-        trace(ctx, [-8,1,-14,1,-16,4], INK, 2.3);
-        trace(ctx, [8,1,14,1,16,4], INK, 2.3);
-        trace(ctx, [-7,6,-12,8,-12,12], INK, 2.3);
-        trace(ctx, [7,6,12,8,12,12], INK, 2.3);
-        oval(ctx, 0, 2.8, 11.2, 10.2, '#c45679', INK, 1.8);
-        oval(ctx, 0, 1.3, 10.3, 8.7, c, INK, 1.6);
-        oval(ctx, -6, 3.5, 1.8, 1.5, '#ffd2df');
-        oval(ctx, 5.7, 4.1, 1.6, 1.3, '#ffd2df');
-        oval(ctx, 0, -4.8, 8.3, 6.5, '#ffb1ae', INK, 1.45);
-        angryEyes(ctx);
-        trace(ctx, [-4,-8,1,-9], '#fff2e8', 1.15);
+        for (const side of [-1, 1]) {
+          ctx.save();
+          ctx.scale(side, 1);
+          const legs = [7,-6,13,-9,15,-13, 10,0,15,0,18,3, 9,5,14,8,15,12];
+          for (let i = 0; i < legs.length; i += 6) {
+            const leg = legs.slice(i, i + 6);
+            trace(ctx, leg, INK, 4);
+            trace(ctx, leg, '#ed9aaa', 1.9);
+          }
+          ctx.restore();
+        }
+        oval(ctx, 0, 2.8, 11.2, 10.2, '#a84768', INK, 2);
+        oval(ctx, 0, 1.2, 10.5, 9.4, c, INK, 1.55);
+        trace(ctx, [0,0,0,9], '#b95773', 1.4);
+        oval(ctx, -5.2, 3.5, 2.1, 1.9, '#ffced9');
+        oval(ctx, 5.2, 5.1, 1.55, 1.25, '#ffced9');
+        oval(ctx, 0, -5.9, 8.4, 6.1, '#ffb1ae', INK, 1.55);
+        angryEyes(ctx, INK, -5.1);
         break;
       case 'ghost':
         ctx.beginPath();
         ctx.moveTo(-13, 10);
-        ctx.bezierCurveTo(-15,-2,-11,-13,0,-13);
-        ctx.bezierCurveTo(11,-13,14,-4,13,10);
-        ctx.quadraticCurveTo(9,7,6,12);
-        ctx.quadraticCurveTo(2,14,-1,10);
-        ctx.quadraticCurveTo(-4,7,-7,11);
-        ctx.quadraticCurveTo(-11,14,-13,10);
+        ctx.bezierCurveTo(-13,1,-13,-14,-1,-15);
+        ctx.bezierCurveTo(10,-16,15,-7,14,2);
+        ctx.quadraticCurveTo(14,8,19,8);
+        ctx.quadraticCurveTo(15,14,9,10);
+        ctx.quadraticCurveTo(5,17,0,12);
+        ctx.quadraticCurveTo(-4,8,-7,13);
+        ctx.quadraticCurveTo(-11,15,-13,10);
         ctx.closePath();
         finish(ctx, c, INK, 1.7);
-        oval(ctx, -4.2, -3.7, 1.65, 2.1, INK);
-        oval(ctx, 4.2, -3.7, 1.65, 2.1, INK);
+        oval(ctx, -4.2, -4.7, 2, 3, INK);
+        oval(ctx, 4.2, -4.7, 2, 3, INK);
         label(ctx, '404', 0, 4.5, 6.6, '#27475a');
         trace(ctx, [-8,-7,-5,-10,-2,-10], '#d9fff0', 1.25);
         break;
       case 'syntax':
-        box(ctx, -9, -11, 18, 23, 5, '#7c394d', INK);
+        box(ctx, -8, -9, 16, 18, 4, '#562a4a', INK);
         for (const f of [-1, 1]) {
           ctx.save();
           ctx.scale(f, 1);
@@ -260,8 +303,8 @@
           ctx.lineTo(-11,7);
           ctx.quadraticCurveTo(-11,12,-7,12);
           ctx.lineTo(-4,12);
-          finish(ctx, null, INK, 6);
-          finish(ctx, null, c, 3.7);
+          finish(ctx, null, INK, 7);
+          finish(ctx, null, c, 4.7);
           ctx.restore();
         }
         angryEyes(ctx, '#fff1e6');
@@ -270,11 +313,12 @@
       case 'leak':
       case 'leakling':
         ctx.beginPath();
-        ctx.moveTo(-14,6);
-        ctx.bezierCurveTo(-14,-2,-8,-5,-6,-10);
-        ctx.bezierCurveTo(-2,-18,5,-12,6,-8);
-        ctx.bezierCurveTo(8,-4,14,-2,14,6);
-        ctx.bezierCurveTo(14,14,-14,15,-14,6);
+        ctx.moveTo(-15,7);
+        ctx.bezierCurveTo(-15,-.4,-2,-4,0,-15);
+        ctx.bezierCurveTo(9,-11,6,-4,12,1);
+        ctx.quadraticCurveTo(19,9,13,12);
+        ctx.quadraticCurveTo(8,16,1,13);
+        ctx.quadraticCurveTo(-12,17,-15,7);
         ctx.closePath();
         finish(ctx, c, INK, 1.8);
         oval(ctx, -5.7, -5.5, 2.7, 1.4, '#efffd7');
@@ -282,23 +326,24 @@
         oval(ctx, -5, 2.6, 1.65, 2.2, INK);
         oval(ctx, 4, 2.6, 1.65, 2.2, INK);
         smile(ctx, -.5, 6, 1.5, INK);
-        if (type === 'leak') oval(ctx, 11.2, -7.6, 2, 2.8, '#e4f8a0', INK, 1.1);
+        if (type === 'leak') oval(ctx, 12.3, -7.6, 2.6, 3.2, '#e4f8a0', INK, 1.1);
         break;
       case 'loop':
-        oval(ctx, 0, 0, 12.2, 12.2, '#4f4374', INK, 1.8);
         ctx.beginPath();
-        ctx.arc(0, 0, 11, .65, TAU + .28);
-        finish(ctx, null, c, 4);
-        path(ctx, [11.8, 6.4, 5.3, 7.7, 8.9, 1.8], '#efd5ff', INK, 1.15);
+        ctx.arc(0, 0, 11.2, .86, TAU + .20);
+        finish(ctx, null, INK, 8);
+        finish(ctx, null, c, 5);
+        path(ctx, [16.2, 4, 6.6, 8.3, 7.6, .2], '#efd5ff', INK, 1.5);
         ctx.beginPath();
         ctx.arc(-.5, 0, 5.2, .1, TAU - .5, true);
         finish(ctx, null, '#efcbff', 1.8);
         spark(ctx, -5.2, -7.5, 2.5, PALE);
         break;
       case 'popup':
+        box(ctx, -12.5, -13.7, 23.5, 19, 3.1, '#6985bd', INK, 1.7);
         box(ctx, -14.5, -10, 29, 22, 3.5, '#819df0', INK, 1.7);
-        box(ctx, -12.7, -7.9, 25.4, 17.5, 2.1, '#dae5ff');
-        box(ctx, -12.7, -7.9, 25.4, 5.2, 1.5, '#657fd1');
+        box(ctx, -12.7, -7.9, 25.4, 17.5, 2.1, '#d8e2fa');
+        box(ctx, -12.7, -7.9, 25.4, 5.2, 1.5, '#4c61a2');
         trace(ctx, [9.8,-7, 11.8,-4.8], '#ffe4ec', 1);
         trace(ctx, [11.8,-7, 9.8,-4.8], '#ffe4ec', 1);
         path(ctx, [-.5,-1.9, .8,-1.9, .5,3.2,-.2,3.2], '#b24c68');
@@ -307,18 +352,18 @@
         trace(ctx, [17,1,20,1], '#e6b1f7', 1.3);
         break;
       case 'spam':
-        box(ctx, -14, -8, 28, 18, 3.6, c, INK, 1.65);
-        path(ctx, [-12.6,-6.8, 0,2.6, 12.6,-6.8], '#ffeab4');
-        trace(ctx, [-12,-6,0,3,12,-6], '#ad614e', 1);
+        path(ctx, [-17,-5,-9,-5,-10,-1,-17,0,-13,4,-8,4,-7,9,-16,9,-12,5,-18,3], '#f1a476', INK, 1.5);
+        box(ctx, -11.5, -8.5, 26, 19, 3.1, c, INK, 1.65);
+        path(ctx, [-10,-7.1,1.5,2.8,13,-7.1], '#fff1c5');
+        trace(ctx, [-9.5,-6,1.5,3,12,-6], '#ad614e', 1.5);
         oval(ctx, 8.4, -5.8, 4.7, 4.7, '#ff8ca3', INK, 1.3);
         trace(ctx, [8.4,-8.2,8.4,-5.9], INK, 1.2);
         oval(ctx, 8.4, -4.2, .58, .58, INK);
         break;
       case 'crash':
-        path(ctx, [-6,-12,10,-9,14,2,11,11,-12,10,-15,0], '#91518d', INK, 1.9);
-        path(ctx, [-5,-10,10,-6,12,2,9,8,-11,7,-12,0], c, INK, 1.2);
-        trace(ctx, [3,-9,-1,-2,4,0,-2,3,-4,9], '#fff0ec', 1.45);
-        angryEyes(ctx, '#3b2645', -.6);
+        path(ctx, [0,-15,16,8,12,12,-12,12,-16,8], '#865180', INK, 2.1);
+        path(ctx, [0,-12,13,7,10,9,-10,9,-13,7], c, INK, 1.5);
+        path(ctx, [1,-8,-5,1,-.5,1,-3,7,5,-2,.5,-2], '#fff1ed', '#633753', .8);
         break;
       case 'blue':
         box(ctx, -8.5, 9, 17, 6, 2.5, '#4162b3', INK);
