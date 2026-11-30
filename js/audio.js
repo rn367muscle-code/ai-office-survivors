@@ -5,6 +5,7 @@
   let settings = {};
   let beat = 0;
   let nextBeat = 0;
+  const targets = { master: null, sfx: null, music: null };
   const last = Object.create(null);
 
   const patterns = {
@@ -33,6 +34,7 @@
     env.gain.exponentialRampToValueAtTime(Math.max(0.002, volume), when + Math.min(0.018, duration * 0.25));
     env.gain.exponentialRampToValueAtTime(0.001, when + duration);
     osc.connect(env).connect(bus);
+    osc.onended = () => { osc.disconnect(); env.disconnect(); };
     osc.start(when);
     osc.stop(when + duration + 0.015);
   }
@@ -82,9 +84,20 @@
       if (!ctx || ctx.state !== "running") return;
       const now = ctx.currentTime;
       const playMusic = state === "title" || state === "playing" || state === "levelup";
-      master.gain.setTargetAtTime(settings.muted ? 0 : 0.25, now, 0.025);
-      sfx.gain.setTargetAtTime(settings.sfx, now, 0.025);
-      music.gain.setTargetAtTime(playMusic ? settings.music : 0, now, 0.12);
+      const masterVolume = settings.muted ? 0 : 0.25;
+      const musicVolume = playMusic ? settings.music : 0;
+      if (targets.master !== masterVolume) {
+        master.gain.setTargetAtTime(masterVolume, now, 0.025);
+        targets.master = masterVolume;
+      }
+      if (targets.sfx !== settings.sfx) {
+        sfx.gain.setTargetAtTime(settings.sfx, now, 0.025);
+        targets.sfx = settings.sfx;
+      }
+      if (targets.music !== musicVolume) {
+        music.gain.setTargetAtTime(musicVolume, now, 0.12);
+        targets.music = musicVolume;
+      }
       if (!playMusic || !settings.music || settings.muted) {
         nextBeat = 0;
         return;

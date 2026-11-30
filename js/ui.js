@@ -37,8 +37,12 @@
       let artworkDirty = true;
       let nextArt = 0;
       let nextHud = 0;
-      let gearKey = "";
+      let gearPlayer;
+      let gearVersion;
+      let hudParts;
       let announcementKey = "";
+      let titleScroll = 0;
+      let pageTrigger = null;
       const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
       root.innerHTML = '<div id="aos-hud" class="hud" hidden></div><div class="boss-notice" aria-hidden="true" hidden><span></span><strong></strong><small></small></div>' +
@@ -174,9 +178,11 @@
           if (known) count++;
           const title = known ? (evolves ? def.evolution : def.name) : "未發現";
           const description = known ? (evolves ? def.evolutionDescription : def.description) : "";
+          const recipe = known && def.passive ? "武器達等級 8 ＋ " + AOS.Passives[def.passive].name : "";
           return '<li class="catalog-card' + (known ? ' known' : '') + '" ' + tone(def.color) + '>' +
             (known ? art("icon", id, "catalog-art") : '<span class="catalog-unknown" aria-hidden="true">?</span>') +
-            '<div><h3>' + escape(title) + '</h3>' + (description ? '<p>' + escape(description) + '</p>' : '') + '</div></li>';
+            '<div><h3>' + escape(title) + '</h3>' + (description ? '<p>' + escape(description) + '</p>' : '') +
+            (recipe ? '<p class="evolution-hint">' + escape(recipe) + '</p>' : '') + '</div></li>';
         }).join("");
         return pane("圖鑑", "", '<nav class="catalog-tabs" aria-label="圖鑑分類">' + tabs + '</nav>' +
           '<div class="pane-scroll"><p class="discovery-count">已發現 ' + count + ' / ' + entries.length + '</p>' +
@@ -197,16 +203,22 @@
         const type = kindNames[choice.kind] || "";
         const canBanish = choice.kind === "weapon" || choice.kind === "passive";
         const badge = evolved ? "進化！" : choice.level > 0 ? "等級 " + choice.level : type;
+        const weapon = AOS.WeaponDefs[choice.id];
+        const hint = choice.kind === "weapon" ? "進化搭配 " + AOS.Passives[weapon.passive].name :
+          choice.kind === "passive" ? Object.keys(g.player.weapons)
+            .filter(id => !g.player.weapons[id].evolved && AOS.WeaponDefs[id].passive === choice.id)
+            .map(id => AOS.WeaponDefs[id].name + "可進化").join("、") : "";
         return button("choice", '<span class="choice-card-top"><kbd>' + (index + 1) + '</kbd><span>' + escape(badge) + '</span></span>' +
           art("icon", choice.icon || choice.id, "choice-art") + '<strong>' + escape(choice.name) + '</strong><small>' +
-          escape(choice.description) + '</small>', "choice-card" + (evolved ? " evolution" : ""),
+          escape(choice.description) + (hint ? '<span class="evolution-hint">' + escape(hint) + '</span>' : '') + '</small>', "choice-card" + (evolved ? " evolution" : ""),
           valueAttr(index) + ' ' + tone(choice.color) + (index === 0 ? ' data-default="true"' : '') +
           (banishing && !canBanish ? ' disabled' : ''));
       }
 
       function levelView() {
         const chest = g.reward === "chest";
-        const opening = chest && g.chestAnim && performance.now() - g.chestAnim < 720;
+        const opening = chest && !reduceMotion.matches && performance.now() - g.chestAnim < 670;
+        const locked = opening ? " inert" : "";
         const tools = g.tools || {};
         const canBanish = g.choices.some(choice => choice.kind === "weapon" || choice.kind === "passive");
         const controls = [["reroll", "重抽"], ["skip", "跳過"], ["banish", "封印"]].filter(([key]) => tools[key] > 0 || g.save.perks[key] > 0).map(([key, label]) => {
@@ -216,12 +228,12 @@
             'aria-label="' + label + '（剩餘 ' + uses + ' 次）"' + (key === "banish" ? ' aria-pressed="' + banishing + '"' : "") +
             (disabled ? " disabled" : ""));
         }).join("");
-        return '<div class="shade"><section class="pane wide draft-pane' + (opening ? " is-opening" : "") + '" role="dialog" aria-modal="true" aria-labelledby="pane-title">' +
+        return '<div class="shade"><section class="pane wide draft-pane' + (opening ? " is-opening" : "") + '" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="pane-title">' +
           (opening ? '<div class="chest-reveal" aria-hidden="true"><div class="chest-rays"></div>' + art("icon", "chest", "chest-emblem") + '</div>' : "") +
           '<div class="draft-header"><span>' + (chest ? "拾獲寶箱" : '等級 ' + g.player.level + ' · 升級') + '</span><h2 id="pane-title">' +
           (banishing ? "選擇要封印的項目" : "選擇一項強化") + '</h2></div>' +
-          '<div class="pane-scroll draft-scroll"><div class="choice-grid choices-' + g.choices.length + '">' + g.choices.map(choiceCard).join("") + '</div></div>' +
-          (controls ? '<div class="draft-tools" aria-label="調整強化選項">' + controls + '</div>' : "") + '</section></div>';
+          '<div class="pane-scroll draft-scroll"' + locked + '><div class="choice-grid choices-' + g.choices.length + '">' + g.choices.map(choiceCard).join("") + '</div></div>' +
+          (controls ? '<div class="draft-tools" aria-label="調整強化選項"' + locked + '>' + controls + '</div>' : "") + '</section></div>';
       }
 
       function weaponsChart() {
@@ -249,7 +261,7 @@
           (won ? "勝利" : "系統崩潰") + '</h2><p>' + message + '</p></div>' +
           '<div class="pane-scroll result-scroll"><div class="result-stats">' + stats.map(([name, value]) =>
             '<div><span>' + name + '</span><strong>' + value + '</strong></div>').join("") + '</div>' +
-          '<div class="result-record"><strong>' + (g.newRecord ? "新紀錄！" : "最高紀錄") + '</strong><span>最久存活 <b>' + formatTime(record.time) +
+          '<div class="result-record' + (g.newRecord ? ' new-record' : '') + '"><strong>' + (g.newRecord ? "新紀錄！" : "最高紀錄") + '</strong><span>最久存活 <b>' + formatTime(record.time) +
           '</b></span><span>最多擊倒 <b>' + number(record.kills) + '</b></span></div>' + weaponsChart() + '</div>' +
           '<div class="result-actions">' + (won ? button("endless", "繼續無盡模式", "primary", 'data-default="true"') :
             button("restart", "重新開始", "primary", 'data-default="true"')) + button("title", "回到標題", "flat") + '</div></section></div>';
@@ -264,8 +276,8 @@
           '<div class="hud-clock"><span class="hud-mode">存活時間</span><strong class="hud-time"></strong>' +
           '<span class="hud-kills"></span></div><div class="hud-actions">' + muteButton() +
           button("pause", '<span aria-hidden="true">Ⅱ</span>', 'icon-button', 'title="暫停（Esc／P）" aria-label="暫停"') +
-          '<span class="fps-meter" hidden></span></div></div><div class="boss-health" hidden><div><strong></strong><span></span></div>' +
-          '<div class="boss-track" role="progressbar" aria-label="頭目生命值" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>' +
+          '<span class="fps-meter" hidden></span></div><div class="boss-health" hidden><div><strong></strong><span></span></div>' +
+          '<div class="boss-track" role="progressbar" aria-label="頭目生命值" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>' +
           '<div class="tutorial-panel" hidden><div><strong>拖曳搖桿或按方向鍵移動</strong><small>武器會自動攻擊。擊倒敵人後，靠近資料晶片即可吸取經驗。</small></div>' +
           button("tutorial", '<span aria-hidden="true">×</span>', 'icon-button', 'aria-label="關閉操作提示"') + '</div>';
       }
@@ -284,20 +296,21 @@
       function refreshHud() {
         if (hud.hidden || !g.player) return;
         const player = g.player;
-        setText(hud.querySelector(".hud-level"), "等級 " + player.level);
-        setText(hud.querySelector(".hud-hp-number"), Math.ceil(player.hp) + " / " + Math.ceil(player.maxHp));
-        setText(hud.querySelector(".hud-mode"), g.endless ? "無盡模式" : "存活時間");
-        setText(hud.querySelector(".hud-time"), formatTime(g.time));
-        setText(hud.querySelector(".hud-kills"), "擊倒 " + number(g.kills));
-        progress(hud.querySelector(".xp-track"), ratio(player.xp, player.nextXp));
-        progress(hud.querySelector(".hp-track"), ratio(player.hp, player.maxHp));
+        const parts = hudParts;
+        setText(parts["hud-level"], "等級 " + player.level);
+        setText(parts["hud-hp-number"], Math.ceil(player.hp) + " / " + Math.ceil(player.maxHp));
+        setText(parts["hud-mode"], g.endless ? "無盡模式" : "存活時間");
+        setText(parts["hud-time"], formatTime(g.time));
+        setText(parts["hud-kills"], "擊倒 " + number(g.kills));
+        progress(parts["xp-track"], ratio(player.xp, player.nextXp));
+        progress(parts["hp-track"], ratio(player.hp, player.maxHp));
 
-        const gear = Object.entries(player.weapons).map(([id, weapon]) => [id, weapon.level, weapon.evolved, false])
-          .concat(Object.entries(player.passives).map(([id, level]) => [id, level, false, true]));
-        const stamp = gear.map(item => item.join("/")).join(";");
-        if (stamp !== gearKey) {
-          gearKey = stamp;
-          hud.querySelector(".hud-gear").innerHTML = gear.map(([id, level, evolved, passive]) => {
+        if (player !== gearPlayer || player.inventoryVersion !== gearVersion) {
+          gearPlayer = player;
+          gearVersion = player.inventoryVersion;
+          const gear = Object.entries(player.weapons).map(([id, weapon]) => [id, weapon.level, weapon.evolved, false])
+            .concat(Object.entries(player.passives).map(([id, level]) => [id, level, false, true]));
+          parts["hud-gear"].innerHTML = gear.map(([id, level, evolved, passive]) => {
             const def = passive ? AOS.Passives[id] : AOS.WeaponDefs[id];
             const label = (evolved ? def.evolution : def.name) + " 等級 " + level;
             return '<span class="gear-slot' + (evolved ? ' evolved' : '') + '" title="' + escape(label) + '" ' + tone(def.color) +
@@ -306,17 +319,17 @@
           collectArt();
         }
 
-        hud.querySelector(".tutorial-panel").hidden = !g.tutorial || g.state !== "playing";
-        const fps = hud.querySelector(".fps-meter");
+        parts["tutorial-panel"].hidden = !g.tutorial || g.state !== "playing";
+        const fps = parts["fps-meter"];
         fps.hidden = !g.settings.fps && !g.debug;
         if (!fps.hidden) setText(fps, number(g.fps) + " FPS");
 
-        const hp = hud.querySelector(".boss-health");
+        const hp = parts["boss-health"];
         hp.hidden = !g.boss;
         if (g.boss) {
           setText(hp.querySelector("strong"), AOS.EnemyDefs[g.boss.type]?.name || "頭目");
           setText(hp.querySelector("span"), g.boss.phase ? "階段 " + g.boss.phase : "");
-          progress(hp.querySelector(".boss-track"), ratio(g.boss.hp, g.boss.maxHp));
+          progress(parts["boss-track"], ratio(g.boss.hp, g.boss.maxHp));
         }
       }
 
@@ -386,6 +399,8 @@
         const focused = document.activeElement;
         const keepFocus = focused && root.contains(focused) ? [focused.dataset.action, focused.dataset.value] : null;
         const oldScroll = gameScreen.querySelector(".pane-scroll")?.scrollTop || 0;
+        const oldTitle = gameScreen.querySelector(".title-shell");
+        if (oldTitle) titleScroll = oldTitle.scrollTop;
         if (previousState !== g.state) {
           if (g.state === "title") selected = g.charIndex >= 0 && unlocked(g.charIndex) ? g.charIndex : 0;
           page = "";
@@ -396,9 +411,13 @@
         const showHud = g.state !== "title";
         if (showHud && hud.hidden) {
           hud.innerHTML = hudLayout();
-          gearKey = "";
+          const names = ["hud-level", "hud-hp-number", "hud-mode", "hud-time", "hud-kills",
+            "xp-track", "hp-track", "hud-gear", "tutorial-panel", "fps-meter", "boss-health", "boss-track"];
+          hudParts = Object.fromEntries(names.map(name => [name, hud.querySelector("." + name)]));
+          gearPlayer = null;
         } else if (!showHud && !hud.hidden) {
           hud.textContent = "";
+          hudParts = gearPlayer = null;
         }
         hud.hidden = !showHud;
         hud.inert = g.state !== "playing";
@@ -420,13 +439,17 @@
         else if (g.state === "levelup") html = levelView();
         else if (g.state === "gameover" || g.state === "victory") html = resultView();
         gameScreen.innerHTML = html;
+        const newTitle = gameScreen.querySelector(".title-shell");
+        if (newTitle) newTitle.scrollTop = titleScroll;
 
         const scroll = gameScreen.querySelector(".pane-scroll");
         if (scroll && nextView === viewState) scroll.scrollTop = oldScroll;
         const dialog = gameScreen.querySelector('[role="dialog"]');
         let restored = false;
         if (nextView !== viewState && dialog) {
-          dialog.querySelector('[data-default], .pane-header button, button')?.focus({ preventScroll: true });
+          const target = dialog.classList.contains("is-opening") ? dialog :
+            dialog.querySelector("[data-default]:not(:disabled)") || dialog.querySelector("button:not(:disabled)");
+          target?.focus({ preventScroll: true });
         } else if (keepFocus && keepFocus[0]) {
           const buttons = Array.from(gameScreen.querySelectorAll('button:not(:disabled)'));
           const same = buttons.find(item => item.dataset.action === keepFocus[0] && item.dataset.value === keepFocus[1] && !item.closest("[inert]"));
@@ -455,10 +478,12 @@
 
       function closePage() {
         const destination = page;
+        const trigger = pageTrigger;
+        pageTrigger = null;
         confirmReset = false;
         page = "";
         render();
-        gameScreen.querySelector('[data-action="' + destination + '"]')?.focus({ preventScroll: true });
+        gameScreen.querySelector(trigger || '[data-action="' + destination + '"]')?.focus({ preventScroll: true });
       }
 
       function choice(index) {
@@ -504,8 +529,19 @@
         if (!control || control.disabled) return;
         const action = actions[control.dataset.action];
         if (!action) return;
+        if (["shop", "collection", "settings"].includes(control.dataset.action)) {
+          pageTrigger = control.classList.contains("launch") ? ".launch" : '[data-action="' + control.dataset.action + '"]';
+        }
         g.sound("click");
         action(control.dataset.value);
+      });
+
+      root.addEventListener("animationend", event => {
+        if (!event.target.classList.contains("chest-reveal")) return;
+        const dialog = event.target.closest(".draft-pane");
+        dialog.classList.remove("is-opening");
+        for (const element of dialog.querySelectorAll("[inert]")) element.inert = false;
+        if (document.activeElement === dialog) dialog.querySelector("[data-default]")?.focus({ preventScroll: true });
       });
 
       root.addEventListener("input", event => {
@@ -533,6 +569,8 @@
           else closePage();
           return true;
         }
+        if (g.state === "levelup" && gameScreen.querySelector(".is-opening") &&
+            (["Enter", "Tab"].includes(event.key) || /^[1-4]$/.test(event.key))) return true;
         if (g.state === "levelup" && banishing && /^[1-4]$/.test(event.key)) {
           event.preventDefault();
           choice(Number(event.key) - 1);

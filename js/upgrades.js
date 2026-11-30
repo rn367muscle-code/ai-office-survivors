@@ -127,11 +127,13 @@
         } else {
           p.weapons[choice.id] = { level: 1, evolved: false, cd: .18, angle: 0 };
         }
+        p.inventoryVersion++;
         g.discover("weapons", choice.id);
         break;
       }
       case "passive":
         p.passives[choice.id] = Math.min(MAX_PASSIVE, (p.passives[choice.id] || 0) + 1);
+        p.inventoryVersion++;
         recalculate(g);
         g.discover("passives", choice.id);
         break;
@@ -139,6 +141,7 @@
         const current = p.weapons[choice.id];
         current.evolved = true;
         current.cd = .1;
+        p.inventoryVersion++;
         g.discover("evolutions", choice.id);
         g.effect("level", p.x, p.y, "#ffe18b", 26);
         break;

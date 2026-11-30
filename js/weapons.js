@@ -26,7 +26,7 @@
         "縮短發射間隔。", "增加一張便利貼。", "便利貼更大，傷害提高。", "便利貼飛得更遠，也更頻繁。"
       ]),
     pulse: weapon("pulse", "除錯光波", "#79f3d9", "fan", "全域重構",
-      "啟動覆蓋可視範圍的重構波，接著追加一道掃描波。", [
+      "讓大範圍重構波向外擴散，接著追加一道掃描波。", [
         "放出往外擴張的光波，傷害並擊退敵人。", "光波的傷害和範圍提高。", "光波能將敵人推得更遠。", "縮短發動間隔。",
         "光波範圍成長。", "傷害提高，擊退更遠。", "發動更頻繁。", "提高傷害與最大半徑。"
       ]),
@@ -56,7 +56,7 @@
         "縮短發射間隔。", "增加兩顆鍵帽。", "鍵帽能穿透一個敵人。", "火力和距離再提高。"
       ]),
     drone: weapon("drone", "自動化無人機", "#9ef2b6", "fan", "代理人編隊",
-      "四架代理人無人機高速巡航，每架都會同步發射雙重光束。", [
+      "四架代理人無人機高速巡航，每架同時發射兩枚光彈。", [
         "無人機在身邊巡航，主動向附近敵人發射光彈。", "光彈射程和傷害提高。", "增加一架無人機。", "提高巡航半徑。",
         "攻擊間隔縮短。", "增加一架無人機。", "光彈可多穿透一個敵人。", "提高光彈傷害和射速。"
       ]),
@@ -170,7 +170,7 @@
   }
 
   function coffeeRadius(p, n, evolved) {
-    return (evolved ? 67 : 55 + n * 1.4) * p.stats.area;
+    return (evolved ? 75 : 59 + n * 1.4) * p.stats.area;
   }
 
   function coffeeCount(n, evolved) {
@@ -180,7 +180,7 @@
   function coffee(g, p, w, n, evolved, dt) {
     const orbit = coffeeRadius(p, n, evolved);
     const count = coffeeCount(n, evolved);
-    const cup = (evolved ? 25 : 16.5 + n * .55) * p.stats.area;
+    const cup = (evolved ? 25 : 18 + n * .55) * p.stats.area;
     w.angle = (w.angle + dt * (evolved ? 4.8 : 3.5 + n * .15) * Math.sqrt(p.stats.haste)) % TAU;
     w.healCd = (w.healCd || 0) - dt;
     const targets = g.arsenal.targets;
@@ -194,7 +194,7 @@
         if ((enemy.x - x) ** 2 + (enemy.y - y) ** 2 > (enemy.r + cup) ** 2) continue;
         enemy.coffeeId = enemy.id;
         enemy.coffeeUntil = g.time + (evolved ? .24 : .33) / Math.sqrt(p.stats.haste);
-        const amount = g.damage(enemy, evolved ? 45 : 21 + n * 4, "coffee", 58);
+        const amount = g.damage(enemy, evolved ? 45 : 25 + n * 3.5, "coffee", 58);
         if (amount > 0 && evolved && w.healCd <= 0 && p.hp < p.maxHp) {
           w.healCd = .9;
           p.hp = Math.min(p.maxHp, p.hp + 2.8);
@@ -224,8 +224,7 @@
   }
 
   function pulse(g, p, w, n, evolved) {
-    const viewport = Math.hypot(g.width, g.height) / g.zoom;
-    const radius = evolved ? Math.max(viewport * .57, 325) : (89 + n * 12) * p.stats.area;
+    const radius = (evolved ? 575 : 89 + n * 12) * p.stats.area;
     if (!nearest(g, p.x, p.y, radius + 60)) return .25;
     const item = shot(g, "pulse", "pulse", p.x, p.y, radius, evolved ? .78 : .53,
       evolved ? 108 : 26 + n * 6.5, evolved);
@@ -298,7 +297,7 @@
       used.add(target.id);
       const delay = .34 + i * .105;
       const item = shot(g, "cloud", "cloud", target.x, target.y, (evolved ? 114 : 54 + n * 5) * p.stats.area,
-        delay + (evolved ? 1.18 : .36), evolved ? 97 : 41 + n * 6, evolved);
+        delay + (evolved ? 1.18 : .36), evolved ? 82 : 41 + n * 6, evolved);
       if (item) {
         item.timer = delay;
         item.count = evolved ? 3 : 1;
@@ -501,8 +500,8 @@
       if (dSq > item.r ** 2 || dSq < 4) continue;
       const d = Math.sqrt(dSq);
       const shift = Math.min(d - 1, item.count * dt * (1 - d / item.r * .72)) / d;
-      enemy.x += dx * shift;
-      enemy.y += dy * shift;
+      enemy.pullX += dx * shift;
+      enemy.pullY += dy * shift;
     }
   }
 

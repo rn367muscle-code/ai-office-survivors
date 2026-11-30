@@ -4,9 +4,9 @@
 
 ## 執行與資料
 
-- `Game` 擁有狀態、存檔、固定步長（秒）、輸入及畫布，並定義 `window.__game`。模組以方法呼叫交換事件，依賴在啟動後解析。流程為計時、輸入移動、敵人行為、更新格網、武器更新、碰撞與拾取。
+- `Game` 擁有狀態、存檔、固定步長（秒）、輸入及畫布。`main.js` 定義 `window.__game`。每步依序計時、移動玩家、生成及移動敵人、重建格網、更新武器、處理敵方碰撞與拾取。
 - `AOS.Pool(capacity)` 提供 `use(initialFields)`（池滿傳回 null）、`items` 活動陣列、`remove(entity)`、`clear()`。單位死亡立即移除，刪除會交換活動陣列的尾項。走訪可刪除的陣列用逆序，或先複製目標清單。超出視窗的世界座標允許為負數。
-- `g.grid` 為空間格網。 `g.grid.query(x,y,r,out)` 會清空 out，再填入附近格子裡的存活敵人。呼叫端自行做精確半徑判定，巢狀查詢用不同的 out。
+- `g.grid` 為空間格網。`g.grid.query(x,y,r,out)` 清空 out，再填入附近格子裡仍持有原入格 ID 的存活敵人。呼叫端自行做精確半徑判定，巢狀查詢使用各自的 out。分裂後的子敵人於下一步加入，黑洞位移也於重建格網前套用。
 - `g.player` 包含 `x,y,r,hp,maxHp,level,xp,nextXp,weapons,passives,stats,invuln,face`。武器是以 ID 當鍵的物件，每項為 `{level,evolved,cd,angle}`，各武器可附加欄位。被動是 `{[id]: level}`。 `stats` 含 `speed,attack,haste,area,pickup,regen,xp,crit,duration`，其中 haste 為攻擊頻率倍率，area、attack、xp、duration 為倍率，pickup 為世界距離，crit 為機率。 `g.charIndex` 為 0–4。
 - `g.time` 為存活秒數，`g.dt` 固定為 1/60，`g.camera` 含世界中心座標 x/y，`g.width / g.height` 為 CSS 像素，`g.zoom` 為世界至 CSS 像素的比例。 `g.enemyPool.items` 及 `g.gems.items` 是敵人與拾取物。敵人共用欄位 `id,type,x,y,r,hp,maxHp,hit,elite,boss,face`；拾取物 `x,y,value,type`，type 為 gem / coffee / magnet / chest。
 - 共用 `g.damage(enemy,amount,weaponId,knockback=0)` 回傳實際傷害。 `g.hurt(amount)` 套用受傷。 `g.spawnLoot(type,x,y,value=1)` 產生拾取物。 `g.effect(kind,x,y,color,count=8)`、`g.sound(name,value)`、`g.discover(group,id)`、`g.announce(title,subtitle,duration)` 處理回饋。敵人防護與擊殺由 Game 收尾。
@@ -14,11 +14,11 @@
 
 ## 渲染與武器
 
-- `AOS.Art` 提供 `floor(ctx,g)`、`player(ctx,p,charIndex,t)`、`enemy(ctx,e,t)`、`loot(ctx,item,t)`、`effects(ctx,g)`、`overlay(ctx,g)`、`title(ctx,g)`。前五項已套用世界轉換，overlay/title 使用 CSS 像素。 `bot(ctx,index,x,y,size,t)`、`icon(ctx,id,x,y,size)` 使用中心座標且供 UI 呼叫。Canvas 繪製不修改實體狀態。
+- `AOS.Art` 提供 `floor(ctx,g)`、`player(ctx,p,charIndex,t)`、`enemy(ctx,e,t)`、`loot(ctx,item,t)`、`effects(ctx,g,halfW,halfH)`、`overlay(ctx,g)`、`title(ctx,g)`。前五項已套用世界轉換，overlay/title 使用 CSS 像素。 `bot(ctx,index,x,y,size,t)`、`icon(ctx,id,x,y,size)` 使用中心座標且供 UI 呼叫。Canvas 繪製不修改實體狀態。
 - `AOS.WeaponDefs` 為物件，鍵依序為 `code,coffee,sticky,pulse,firewall,laser,cloud,merge,keyboard,drone,recycle`。每筆 `{id,name,description,color,passive,evolution,evolutionDescription,levels}`，levels 為從第一級到第八級的說明陣列。每把武器使用獨立的機制，共享投射物與視效池。
 - `AOS.Weapons.init(g)` 初始化池，`update(g,dt)` 每幀執行，`draw(ctx,g)` 在世界座標、畫完地板之後執行。主程式敵人渲染於武器之上。武器自行管理發射物與接觸間隔，禁止使用 UI 或更動遊戲狀態。
 - `AOS.Passives` 紀錄 `mech,screen,network,backup,mouse,overtime,fan,cache,focus` 的介面說明與數值。 `AOS.Upgrades` 提供角色資料 `AOS.Characters`、產生候選、套用選擇、重算數值。
-- `AOS.Enemies` 擁有普通種、菁英、頭目、敵方投射物、預警更新與繪製。 `AOS.EnemyDefs` 給 UI 欄位 `{id,name,description,color}`。敵人 ID 為 `bug,ghost,syntax,leak,leakling,loop,popup,spam,crash,blue,zombie,prod`。敵人死亡回呼 `AOS.Enemies.onDeath(g,enemy)` 須在池移除後執行。
+- `AOS.Enemies` 擁有普通種、菁英、頭目、敵方投射物、預警更新與繪製。`draw(ctx,g,halfW,halfH,foreground)` 分兩個圖層，區域填色在角色下方，預警描邊與敵彈在角色和視效上方。頭目招式以頭目 ID 標記，撤離或擊倒時由 `clearHazards(g,owner)` 清理。`healthFloor(g,e)` 保留階段血量門檻，直到該階段第一個招式完成。`AOS.EnemyDefs` 提供 UI 欄位 `{id,name,description,color}`。死亡回呼 `onDeath(g,enemy)` 於池移除後同步讀取掉落資料。
 
 ## 介面、存檔與控制
 
@@ -29,3 +29,38 @@
 - `g.kills`、`g.earned`、`g.weaponDamage`（武器 ID 對應傷害）、`g.newRecord`、`g.endless`、`g.fps`、`g.boss`、`g.announcement`（title/subtitle/until，until 為 performance.now() 時基）及 `g.tutorial` 供 UI 讀取。
 - `AOS.Audio` 提供 `unlock()`、`play(name,value)`、`update(settings,state)`，音效 ID 為 click, shoot, hit, die, gem, level, hurt, warning, win, chest, revive。
 - `window.__game` 公開指定測試 hooks，支援 file:// 以及網址查詢參數。測試 hook 可直接試用角色，正常標題選單遵循商店解鎖規則。
+
+## 審查紀錄
+
+依 `_codex/brief.md` 的擴充規格，審查規格可達性、15 分鐘玩法、效能與穩健性、手機與介面。以下位置以修正前版本為準。合計 5 項高、12 項中、4 項低優先問題。
+
+| 優先 | 修正前位置 | 發現與修正 |
+| --- | --- | --- |
+| 高 | `js/enemies.js:121`、`:366` | 舊頭目會拖延後續頭目，跳時也可能召出上一個頭目。時間到就換場，跳時對準當前或下一個週期。 |
+| 高 | `js/enemies.js:205`、`js/game.js:351` | 高輸出配置可跳過整個攻擊階段。每階段保留一次預警與招式的時間。 |
+| 高 | `js/game.js:389`、`js/enemies.js:360`、`js/util.js:86` | 記憶體洩漏分裂會使舊格網指向重用後的個體。下一步才生成子敵人，格網用入格 ID 過濾重用。 |
+| 高 | `js/game.js:432` | 滿池時特殊掉落可能擋住新寶箱。淘汰過期或遠離玩家的掉落，寶箱可回收低優先拾取物的空間。 |
+| 高 | `js/game.js:65` | 觸控音訊只容許按下時解鎖。增加可信任的放開與點按事件。 |
+| 中 | `js/game.js:391`、`:660`、`js/enemies.js:220` | 蓄力提示與頭目位置脫節，敵彈會被戰鬥視效遮蔽，頭目消失後危險物仍有效。提示跟隨頭目，警示與敵彈上移圖層，並依來源清理。 |
+| 中 | `js/enemies.js:241`、`:256` | 彈出視窗與垃圾訊息缺少清楚的瞄準與衝刺預警。加入提前鎖定的方向線。 |
+| 中 | `js/ui.js:172`、`:195` | 進化搭配只在規格文件可查。加入圖鑑與強化卡提示，便於在被動六格用滿前規劃。 |
+| 中 | `js/weapons.js:493` | 黑洞位移會使同一步的格網過時。把位移交給下一步移動流程。 |
+| 中 | `js/game.js:338`、`:367`、`:676`、`js/sprites.js:757` | 池滿仍產生資料，極低幀率不觸發降級，畫面外視效仍繪製。先檢查容量，納入慢幀並裁切視效與敵彈。 |
+| 中 | `js/audio.js:85` | 每幀重送音量變動。改為目標改變才更新，播放完成即拆除聲音節點。 |
+| 中 | `js/game.js:198` | 升級或暫停會清除仍按住的移動鍵。切換畫面保留按鍵，失焦、離場或新局時清除。 |
+| 中 | `js/game.js:94`、`:616` | 固定搖桿會捕捉遠端觸碰，且未避開安全區。以搖桿附近為啟動範圍，支援安全區與混合輸入。 |
+| 中 | `js/ui.js:388`、`:449` | 重繪標題頁會重設捲動，關閉選單可能回錯焦點。保留捲動並返回實際開啟選單的按鈕。 |
+| 中 | `style.css:460`、`:489` | 手機的頭目血條可與滿裝備欄重疊，短橫向警示可遮住玩家。血條由 HUD 版面排放，短橫向提示移至下方。 |
+| 中 | `js/ui.js:209` | 寶箱動畫尚未完成就能選卡。動畫期間暫停卡片操作，減少動態效果的偏好可直接選卡。 |
+| 中 | `js/game.js:498`、`js/weapons.js:180`、`:226`、`:290` | 後段升級過密，光波的攻擊範圍隨螢幕變動，初期咖啡護盾偏弱且跨區雷暴輸出偏高。調整 40 級後曲線、固定世界半徑基準、微調兩款武器。 |
+| 低 | `js/game.js:187`、`:237` | 首次教學有機會整局占用畫面。12 秒後收起並記住完成狀態。 |
+| 低 | `style.css:408`、`js/ui.js:252` | 窄螢幕結算數字容易擠在一起，新紀錄辨識度不足。使用兩欄並加上醒目的紀錄標記。 |
+| 低 | `js/ui.js:284` | HUD 定時尋找 DOM 並重算裝備清單。快取節點，由裝備變更版本更新清單。 |
+| 低 | `js/weapons.js:59` | 無人機進化說明寫成光束。改為與投射物行為相符的雙重光彈。 |
+
+### 驗收
+
+- `tools/headless-check.ps1` 使用 Chrome 本機除錯管道開啟 `file://`，截圖與報告存於 `_codex/test/`。1280×800 與 390×844 各跑足 30 秒遊戲時間，再測強制升級、四卡寶箱、`setTime(298)`、失敗及重開。844×390 加測同一組畫面。測試在隔離存檔內設置生命保護與指定頭目傷害，以固定流程和截圖時點。
+- 驗收另覆蓋浮動搖桿多指操作與固定搖桿、滿裝備頭目血條、10:00／15:00 換場、最終頭目三階段、無盡銜接、紀錄持久化及公開測試入口。Windows 啟動 Chrome 的系統診斷另外記錄在報告，頁面 Console 的警告與錯誤為 0。
+- 30 分鐘邏輯壓力測試執行 108,001 次固定更新，檢查物件池索引、重用後的格網、滿池寶箱、舊存檔與格式損壞回退。測試配置使用滿級武器及生命保護，資料見 `_codex/test/stress-report.json`。iOS Safari 的音訊與中階手機實際幀率仍待實機量測。
+- 固定種子下，以三個初始角色跑手機尺寸，再以小摳跑桌面尺寸，四局均於 15:11–15:13 勝利。12 次頭目戰皆觸發完整三階段，結算等級 83–92。樣本仍有 95–111 次升級或寶箱選擇，跨區雷暴在四局中三局傷害最高。節奏與武器相對強度仍待更多種子和人工試玩確認。

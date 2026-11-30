@@ -11,6 +11,8 @@
   --gold: #ffd88a;
   --navy: #102236;
   --edge: clamp(12px, 2.6vmin, 30px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
   font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
   font-synthesis: none;
 }
@@ -237,7 +239,7 @@ kbd {
 .hud-actions { display: grid; grid-template-columns: repeat(2, 44px); justify-content: end; gap: 5px; }
 .hud-actions .button { background: #1c2940ed; }
 .fps-meter { grid-column: 1 / -1; justify-self: end; color: #dcebe6; padding: 4px 7px; background: #19283c; border: 1px solid #3e5574; border-radius: 5px; font: 700 .69rem/1.2 Consolas, monospace; }
-.boss-health { position: absolute; top: calc(max(6px, env(safe-area-inset-top)) + 100px); left: 50%; transform: translateX(-50%); width: min(70%, 435px); border: 1px solid #805774; border-radius: 8px; background: #222038ed; color: #f6d7e9; padding: 7px 10px 8px; }
+.boss-health { grid-column: 1 / -1; justify-self: center; width: min(76%, 435px); border: 1px solid #805774; border-radius: 8px; background: #222038ed; color: #f6d7e9; padding: 7px 10px 8px; }
 .boss-health > div:first-child { display: flex; justify-content: space-between; align-items: baseline; gap: 5px; margin-bottom: 5px; font-size: .82rem; }
 .boss-health > div:first-child > span { color: #f1afc9; font-size: .72rem; white-space: nowrap; }
 .boss-track { height: 8px; border-color: #5b4767; }
@@ -345,6 +347,7 @@ kbd {
 .catalog-card h3 { font-size: .91rem; color: #aebbd4; }
 .catalog-card.known h3 { color: var(--tone); }
 .catalog-card p { font-size: .79rem; color: #d1dcef; line-height: 1.45; margin-top: 3px; }
+.evolution-hint, .catalog-card .evolution-hint { display: block; margin-top: 5px; color: #ffdc96; }
 .catalog-art, .catalog-unknown { width: 42px; height: 42px; flex: none; }
 .catalog-unknown { display: grid; place-items: center; background: #202f47; color: #aab8d1; border-radius: 8px; font: 900 1.4rem/1 Consolas, monospace; }
 
@@ -412,6 +415,7 @@ kbd {
 .result-stats div:last-child strong { color: var(--gold); }
 .result-record { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 12px; margin-top: 10px; color: #cfdbef; font-size: .81rem; }
 .result-record strong { color: var(--gold); }
+.result-record.new-record strong { color: var(--navy); background: var(--gold); border-radius: 4px; padding: 3px 7px; }
 .damage-section { margin-top: 14px; }
 .damage-section h3 { font-size: .93rem; margin-bottom: 7px; color: #dae6f7; }
 .damage-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -457,12 +461,12 @@ kbd {
   .gear-slot { height: 22px; }
   .gear-art { width: 15px; height: 15px; }
   .hud-clock { min-width: 74px; }
-  .boss-health { left: auto; right: max(var(--edge), env(safe-area-inset-right)); transform: none; width: 58%; top: calc(max(6px, env(safe-area-inset-top)) + 89px); }
+  .result-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .result-stats strong { overflow-wrap: anywhere; }
 }
 @media (max-width: 370px) {
   .desk-brand span:last-child { display: none; }
   .catalog-grid { grid-template-columns: 1fr; }
-  .result-stats { grid-template-columns: repeat(2, 1fr); }
 }
 
 @media (orientation: portrait) and (max-height: 730px) {
@@ -486,8 +490,8 @@ kbd {
   .record { padding: 6px 10px; }
   .record h2 { margin-bottom: 2px; }
   .hud-body { top: calc(max(6px, env(safe-area-inset-top)) + 12px); }
-  .boss-health { top: calc(max(6px, env(safe-area-inset-top)) + 82px); }
-  .boss-notice { top: 33%; }
+  .boss-notice { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); padding-block: 6px; animation-name: alert-fade; }
+  .boss-notice > strong { font-size: 1.35rem; }
   .vertical-actions { grid-template-columns: 1fr 1fr; }
   .choice-card { min-height: 134px !important; }
   .choice-art { width: 40px; height: 40px; }
@@ -496,6 +500,8 @@ kbd {
   .result-header { padding-top: 8px; }
   .result-symbol { display: none; }
 }
+
+@keyframes alert-fade { from { opacity: 0; } }
 
 @media (orientation: landscape) and (max-height: 570px) and (min-width: 561px) {
   .title-board { grid-template-columns: minmax(0, 1fr) minmax(280px, 1fr); }
@@ -507,6 +513,16 @@ kbd {
   .title-logo { max-width: 246px; }
   .cast-stage { height: clamp(94px, 28vh, 119px); }
   .title-footer { padding-top: 5px; }
+}
+
+@media (orientation: landscape) and (max-height: 430px) and (min-width: 740px) {
+  .boss-health {
+    position: absolute;
+    top: 77px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(calc(100% - 470px), 420px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

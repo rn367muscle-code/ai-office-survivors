@@ -1,0 +1,35 @@
+{
+  "name": "portrait",
+  "width": 390,
+  "height": 844,
+  "checks": [
+    "01-title",
+    "02-character",
+    "03-shop",
+    "04-collection",
+    "05-settings",
+    "floating-multitouch-and-fixed-pad",
+    "06-gameplay",
+    "07-pause",
+    "08-levelup",
+    "09-four-choices",
+    "10-boss",
+    "11-gameover",
+    "12-restart",
+    "boss-replacement",
+    "13-victory",
+    "endless-and-record",
+    "autostart-debug-and-shop-hooks"
+  ],
+  "console": [],
+  "gameplay": {
+    "seconds": 30.133333333332903,
+    "enemies": 7,
+    "kills": 40,
+    "fps": 59.98287895005612
+  },
+  "browserDiagnostics": [
+    "[29732:26424:1201/004530.560:ERROR:chrome\\installer\\util\\google_update_settings_win.cc:272] Failed opening key Software\\Google\\Update\\ClientStateMedium\\{8A69D345-D564-463c-AFF1-A69D9E530F96} to set usagestats; result: 5",
+    "[29732:16440:1201/004532.724:ERROR:services\\device\\public\\cpp\\geolocation\\system_geolocation_source_win.cc:124] Failed to create IAppCapability: 存取被拒。 (0x80070005)"
+  ]
+}

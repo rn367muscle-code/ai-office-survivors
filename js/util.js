@@ -69,7 +69,7 @@
           cell = this.recycled.pop() || [];
           this.buckets.set(key, cell);
         }
-        cell.push(enemy);
+        cell.push(enemy, enemy.id);
       }
     }
 
@@ -83,7 +83,10 @@
         for (let cx = loX; cx <= hiX; cx++) {
           const bucket = this.buckets.get(this.key(cx, cy));
           if (!bucket) continue;
-          for (const enemy of bucket) if (enemy.slot >= 0) out.push(enemy);
+          for (let i = 0; i < bucket.length; i += 2) {
+            const enemy = bucket[i];
+            if (enemy.slot >= 0 && enemy.id === bucket[i + 1]) out.push(enemy);
+          }
         }
       }
       return out;

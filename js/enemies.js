@@ -31,11 +31,12 @@
   const crowd = [];
   const threats = [];
   const bulletColors = { blue: "#82d3ff", zombie: "#c8f3a6", prod: "#ff8e75", popup: "#ffdf80" };
+  const phaseThresholds = [0.68, 0.34, 0];
 
   function init(g) {
     g.enemyBullets = new A.Pool(400);
     g.warnings = new A.Pool(56);
-    g.director = { credit: 0.8, nextBoss: 300, nextElite: 76, nextSwarm: 120, uid: 0, frame: 0 };
+    g.director = { credit: 0.8, nextBoss: 300, nextElite: 76, nextSwarm: 120, uid: 0, frame: 0, splits: [] };
   }
 
   function spawn(g, type, x, y, elite = false) {
@@ -58,11 +59,11 @@
     const id = ++g.director.uid;
     const enemy = g.enemyPool.use({
       id, type, x, y, r: d.r * (elite ? 1.24 : 1),
-      hp, maxHp: hp, elite, boss: isBoss, phase: 1, attack: 0,
+      hp, maxHp: hp, elite, boss: isBoss, phase: 1, attack: 0, phaseAttack: 0, phaseReady: Infinity,
       birth: g.time, hit: 0, face: 1, vx: 0, vy: 0, pushX: 0, pushY: 0,
-      sepX: 0, sepY: 0, heading: 0, aim: 0,
+      sepX: 0, sepY: 0, pullX: 0, pullY: 0, aim: 0,
       cooldown: isBoss ? 2.9 : (type === "spam" ? 1.5 : 1.1) + Math.random() * 1.55,
-      windup: 0, rush: 0, touch: 0
+      windup: 0, rush: 0
     });
     if (enemy) g.discover("enemies", type);
     return enemy;
@@ -82,11 +83,12 @@
     const type = ["blue", "zombie", "prod"][index % 3];
     const dx = Math.max(108, Math.min(365, g.width / g.zoom * 0.33));
     const dy = Math.max(94, Math.min(150, g.height / g.zoom * 0.24));
+    const shortLandscape = g.height < 480 && g.width > g.height;
     if (g.enemyPool.free.length === 0) {
       const old = g.enemyPool.items.find(e => !e.boss && !e.elite) || g.enemyPool.items[0];
       g.enemyPool.remove(old);
     }
-    g.boss = spawn(g, type, g.player.x + dx * -g.player.face, g.player.y - dy);
+    g.boss = spawn(g, type, g.player.x - dx * g.player.face, g.player.y + dy * (shortLandscape ? 0.72 : -1));
     if (!g.boss) return;
     g.announce(defs[type].name, index < 3 ? "頭目出現" : "無盡模式｜頭目出現", 2.8);
     g.sound("warning");
@@ -113,12 +115,21 @@
         }
       }
     }
+    for (const split of s.splits) {
+      spawn(g, "leakling", split.x - 18, split.y);
+      spawn(g, "leakling", split.x + 18, split.y);
+    }
+    s.splits.length = 0;
     while (s.credit >= 1 && g.enemyPool.items.length < limit) {
       s.credit--;
       spawn(g, weighted(wave));
     }
 
-    if (g.time + 1e-7 >= s.nextBoss && !g.boss) {
+    if (g.time + 1e-7 >= s.nextBoss && (s.nextBoss <= 900 || g.endless)) {
+      if (g.boss) {
+        clearHazards(g, g.boss.id);
+        g.enemyPool.remove(g.boss);
+      }
       spawnBoss(g, s.nextBoss);
       s.nextBoss += 300;
     }
@@ -140,20 +151,28 @@
     }
   }
 
-  function bullet(g, x, y, angle, speed, type, radius, damage) {
+  function bullet(g, x, y, angle, speed, type, radius, damage, owner = 0) {
     g.enemyBullets.use({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-      r: radius, life: 5.2, damage, color: bulletColors[type] });
+      r: radius, life: 5.2, damage, color: bulletColors[type], owner });
   }
 
   function ring(g, e, count, speed, angle) {
     for (let i = 0; i < count; i++) {
       const a = angle + i * TAU / count;
-      bullet(g, e.x + Math.cos(a) * e.r * 0.72, e.y + Math.sin(a) * e.r * 0.72, a, speed, e.type, e.type === "prod" ? 9 : 7, defs[e.type].damage * 0.69);
+      bullet(g, e.x + Math.cos(a) * e.r * 0.72, e.y + Math.sin(a) * e.r * 0.72, a, speed, e.type, e.type === "prod" ? 9 : 7, defs[e.type].damage * 0.69, e.id);
     }
   }
 
-  function warning(g, type, x, y, size, angle, color, delay, damage) {
-    g.warnings.use({ type, x, y, size, angle, color, delay, life: delay, damage, fired: false });
+  function warning(g, e, type, x, y, size, angle, delay, damage) {
+    g.warnings.use({ type, x, y, size, angle, color: defs[e.type].color, delay, life: delay, damage, fired: false, owner: e.id });
+  }
+
+  function clearHazards(g, owner) {
+    for (const pool of [g.enemyBullets, g.warnings]) {
+      for (let i = pool.items.length - 1; i >= 0; i--) {
+        if (pool.items[i].owner === owner) pool.remove(pool.items[i]);
+      }
+    }
   }
 
   function summon(g, e, type, count) {
@@ -169,57 +188,66 @@
     const p = g.player;
     const phase = e.phase;
     const d = defs[e.type];
-    const attack = e.attack++;
-    const cross = (x, y, angle) => warning(g, "line", x, y, 440, angle, d.color, 1.08, d.damage * 1.15);
+    const attack = e.phaseAttack++;
+    e.attack++;
+    const cross = (x, y, angle) => warning(g, e, "line", x, y, 440, angle, 1.08, d.damage * 1.15);
     if (e.type === "blue") {
       if (phase === 1) {
-        if (attack % 2 === 0) warning(g, "circle", p.x, p.y, 75, 0, d.color, 1.05, d.damage);
+        if (attack % 2 === 0) warning(g, e, "circle", p.x, p.y, 75, 0, 1.05, d.damage);
         e.rush = 1.0;
         e.aim = aim;
       } else {
         ring(g, e, phase === 2 ? 13 : 19, phase === 2 ? 158 : 182, aim + attack * 0.21);
         if (phase === 3 && attack % 2 === 0) {
           summon(g, e, "bug", 7);
-          warning(g, "circle", p.x, p.y, 104, 0, d.color, 1.15, d.damage);
+          warning(g, e, "circle", p.x, p.y, 104, 0, 1.15, d.damage);
         }
       }
     } else if (e.type === "zombie") {
       const spread = phase + 2;
-      for (let i = -spread; i <= spread; i++) bullet(g, e.x, e.y, aim + i * 0.15, 152 + phase * 19, e.type, 8, d.damage * 0.73);
+      for (let i = -spread; i <= spread; i++) bullet(g, e.x, e.y, aim + i * 0.15, 152 + phase * 19, e.type, 8, d.damage * 0.73, e.id);
       if (attack % 2 === 0) summon(g, e, phase === 1 ? "leakling" : "ghost", 5 + phase * 2);
       if (phase >= 2) {
-        warning(g, "circle", p.x, p.y, 88, 0, d.color, 1.0, d.damage);
-        if (phase === 3) warning(g, "circle", p.x + Math.cos(aim) * 105, p.y + Math.sin(aim) * 105, 85, 0, d.color, 1.27, d.damage);
+        warning(g, e, "circle", p.x, p.y, 88, 0, 1.0, d.damage);
+        if (phase === 3) warning(g, e, "circle", p.x + Math.cos(aim) * 105, p.y + Math.sin(aim) * 105, 85, 0, 1.27, d.damage);
       }
     } else {
       cross(p.x, p.y, aim);
       if (phase >= 2) cross(p.x, p.y, aim + Math.PI / 2);
       if (attack % 2 === 0 || phase >= 2) ring(g, e, 13 + phase * 4, 155 + phase * 24, aim + attack * 0.25);
       if (phase === 3) {
-        warning(g, "circle", p.x, p.y, 92, 0, d.color, 1.32, d.damage);
+        warning(g, e, "circle", p.x, p.y, 92, 0, 1.32, d.damage);
         if (attack % 2 === 0) summon(g, e, "spam", 5);
       }
     }
   }
 
+  // Strong builds can reach the threshold early, but each phase gets one readable attack.
+  function healthFloor(g, e) {
+    const threshold = phaseThresholds[e.phase - 1];
+    if (g.time < e.phaseReady) return e.maxHp * (threshold || 0.01);
+    return e.maxHp * threshold;
+  }
+
   function bossAction(g, e, dt, aim) {
-    const ratio = e.hp / e.maxHp;
-    const phase = ratio > 0.68 ? 1 : ratio > 0.34 ? 2 : 3;
-    if (phase !== e.phase) {
-      e.phase = phase;
+    if (e.phase < 3 && g.time >= e.phaseReady && e.hp <= e.maxHp * phaseThresholds[e.phase - 1]) {
+      e.phase++;
+      e.phaseAttack = 0;
+      e.phaseReady = Infinity;
       e.cooldown = Math.min(e.cooldown, 1.3);
-      const names = ["", "第二階段", "第三階段"];
-      g.announce(defs[e.type].name, names[phase], 1.8);
+      g.announce(defs[e.type].name, e.phase === 2 ? "第二階段" : "第三階段", 1.8);
       g.effect("boss", e.x, e.y, defs[e.type].color, 24);
       g.sound("warning");
     }
     e.cooldown -= dt;
     if (e.cooldown <= 0) {
-      fireAt(g, e, aim);
-      e.cooldown = (e.type === "blue" ? 4.0 : 3.65) - 0.42 * (phase - 1);
+      fireAt(g, e, e.aim);
+      e.windup = 0;
+      if (e.phaseReady === Infinity) e.phaseReady = g.time + 1.4;
+      e.cooldown = (e.type === "blue" ? 4.0 : 3.65) - 0.42 * (e.phase - 1);
     } else if (e.cooldown < 0.64 && e.windup === 0) {
       e.windup = e.cooldown;
-      warning(g, "charge", e.x, e.y, e.r + 17, 0, defs[e.type].color, e.cooldown, 0);
+      e.aim = aim;
     }
   }
 
@@ -254,17 +282,22 @@
         }
       }
       if (e.type === "spam") {
-        e.cooldown -= dt;
-        if (dist < 390 && e.cooldown <= 0) {
+        if (e.cooldown > 0.47 || e.windup > 0) e.cooldown -= dt;
+        if (dist < 390 && e.cooldown <= 0.47 && e.windup === 0 && e.cooldown > 0) {
+          e.aim = aim;
+          e.windup = e.cooldown + dt;
+        }
+        if (e.cooldown <= 0) {
           e.cooldown = 2.7;
           e.rush = 0.69;
-          e.aim = aim;
-        } else if (dist < 390 && e.cooldown < 0.47) {
-          e.windup = Math.max(e.windup, 0.08);
+        } else if (e.windup > 0) {
           speed *= 0.42;
         }
       }
-      if (e.boss) bossAction(g, e, dt, aim);
+      if (e.boss) {
+        bossAction(g, e, dt, aim);
+        if (e.windup > 0) speed *= 0.24;
+      }
       if (e.rush > 0) {
         e.rush -= dt;
         heading = e.aim;
@@ -297,8 +330,9 @@
       e.pushY *= damp;
       e.vx += (Math.cos(heading) * speed + e.sepX - e.vx) * 0.23;
       e.vy += (Math.sin(heading) * speed + e.sepY - e.vy) * 0.23;
-      e.x += (e.vx + e.pushX) * dt;
-      e.y += (e.vy + e.pushY) * dt;
+      e.x += (e.vx + e.pushX) * dt + e.pullX;
+      e.y += (e.vy + e.pushY) * dt + e.pullY;
+      e.pullX = e.pullY = 0;
       e.face = p.x < e.x ? -1 : 1;
       e.hit = Math.max(0, e.hit - dt);
     }
@@ -358,24 +392,31 @@
       else if (roll < 0.017) g.spawnLoot("coffee", x, y + 16, 1);
     }
     if (type === "leak") {
-      spawn(g, "leakling", x - 18, y);
-      spawn(g, "leakling", x + 18, y);
+      g.director.splits.push({ x, y });
     }
   }
 
   function jump(g, newTime) {
     const previous = g.time;
     if (Math.abs(newTime - previous) < 3) return;
-    const current = Math.max(300, Math.floor((newTime + 1) / 300) * 300);
-    g.director.nextBoss = current > previous && current <= newTime + 1 ?
-      current : Math.max(g.director.nextBoss, Math.ceil(newTime / 300) * 300);
+    const milestone = Math.max(300, Math.ceil(newTime / 300) * 300);
+    g.director.nextBoss = newTime > previous ? Math.max(g.director.nextBoss, milestone) : milestone;
+    if (g.boss && newTime < g.boss.birth) {
+      clearHazards(g, g.boss.id);
+      g.enemyPool.remove(g.boss);
+      g.boss = null;
+    }
     const nextSwarm = Math.max(120, Math.ceil((newTime - 0.08) / 120) * 120);
     g.director.nextSwarm = nextSwarm;
     g.director.nextElite = newTime + 18;
   }
 
-  function draw(ctx, g) {
+  const dashes = [7, 5];
+
+  function draw(ctx, g, halfW, halfH, foreground) {
+    const { x, y } = g.camera;
     for (const w of g.warnings.items) {
+      if (Math.abs(w.x - x) > halfW + w.size || Math.abs(w.y - y) > halfH + w.size) continue;
       const fired = w.fired;
       const progress = clamp(1 - w.life / w.delay, 0, 1);
       ctx.save();
@@ -384,30 +425,63 @@
       ctx.strokeStyle = ctx.fillStyle = w.color;
       ctx.lineWidth = fired ? 4 : 2.5;
       ctx.globalAlpha = fired ? clamp(0.83 + w.life / 0.25, 0, 0.83) : 0.36 + progress * 0.36;
-      if (!fired) ctx.setLineDash([7, 5]);
+      if (!fired) ctx.setLineDash(dashes);
       if (w.type === "line") {
-        ctx.strokeRect(-w.size, -20, w.size * 2, 40);
-        ctx.globalAlpha *= fired ? 0.66 : 0.31;
-        ctx.fillRect(-w.size, -20, w.size * 2, 40);
+        if (foreground) ctx.strokeRect(-w.size, -20, w.size * 2, 40);
+        else {
+          ctx.globalAlpha *= fired ? 0.66 : 0.31;
+          ctx.fillRect(-w.size, -20, w.size * 2, 40);
+        }
       } else {
         ctx.beginPath();
-        ctx.arc(0, 0, w.size, 0, TAU);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.globalAlpha *= fired ? 0.50 : 0.28;
-        ctx.beginPath();
-        ctx.arc(0, 0, w.size * Math.max(0.1, progress), 0, TAU);
-        ctx.fill();
+        if (foreground) {
+          ctx.arc(0, 0, w.size, 0, TAU);
+          ctx.stroke();
+        } else {
+          ctx.globalAlpha *= fired ? 0.50 : 0.28;
+          ctx.arc(0, 0, w.size * Math.max(0.1, progress), 0, TAU);
+          ctx.fill();
+        }
       }
       ctx.restore();
     }
-    for (const b of g.enemyBullets.items) {
-      ctx.fillStyle = b.color;
-      ctx.globalAlpha = 0.23;
+    if (!foreground) return;
+    for (const e of g.enemyPool.items) {
+      if (e.windup <= 0 || Math.abs(e.x - x) > halfW || Math.abs(e.y - y) > halfH) continue;
+      const directional = e.type === "spam" || e.type === "popup" || e.type === "zombie" || (e.type === "blue" && e.phase === 1);
+      ctx.save();
+      ctx.translate(e.x, e.y);
+      ctx.strokeStyle = e.boss ? "#fff2bd" : defs[e.type].color;
+      ctx.lineWidth = e.boss ? 3 : 2;
+      ctx.setLineDash(dashes);
       ctx.beginPath();
-      ctx.arc(b.x, b.y, b.r + 4, 0, TAU);
-      ctx.fill();
-      ctx.globalAlpha = 1;
+      if (directional) {
+        ctx.rotate(e.aim);
+        ctx.moveTo(e.r + 4, 0);
+        ctx.lineTo(e.r + (e.boss ? 104 : 62), 0);
+        if (e.type === "zombie") {
+          const angle = (e.phase + 2) * 0.15;
+          for (const side of [-1, 1]) {
+            ctx.moveTo(0, 0);
+            ctx.lineTo(124 * Math.cos(angle), side * 124 * Math.sin(angle));
+          }
+        }
+      } else {
+        ctx.arc(0, 0, e.r + 13 + 9 * e.windup, 0, TAU);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+    for (const b of g.enemyBullets.items) {
+      if (Math.abs(b.x - x) > halfW || Math.abs(b.y - y) > halfH) continue;
+      ctx.fillStyle = b.color;
+      if (g.qualityScale > 0.55) {
+        ctx.globalAlpha = 0.23;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r + 4, 0, TAU);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
       ctx.strokeStyle = "#29263b";
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -421,5 +495,5 @@
     }
   }
 
-  Object.assign(A, { EnemyDefs: defs, Enemies: { init, schedule, move, hazards, onDeath, jump, draw } });
+  Object.assign(A, { EnemyDefs: defs, Enemies: { init, schedule, move, hazards, clearHazards, healthFloor, onDeath, jump, draw } });
 })();

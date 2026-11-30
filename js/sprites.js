@@ -754,19 +754,22 @@
     }
   }
 
-  function effects(ctx, g) {
+  function effects(ctx, g, halfW, halfH) {
+    const { x, y } = g.camera;
     ctx.save();
     ctx.lineCap = 'round';
     let add = false;
     for (const p of g.effects.items) {
+      if (Math.abs(p.x - x) > halfW || Math.abs(p.y - y) > halfH) continue;
       const fraction = Math.max(0,p.life/p.maxLife);
       const alpha = Math.min(1, fraction*1.8);
       const size = p.size * (.4 + fraction*.6);
       if (size <= 0 || alpha <= 0) continue;
       ctx.globalAlpha = alpha;
       const glow = p.kind === 'gem' || p.kind === 'level' || p.kind === 'revive';
-      if (glow !== add) {
-        add = glow;
+      const useAdd = glow && g.qualityScale > .55;
+      if (useAdd !== add) {
+        add = useAdd;
         ctx.globalCompositeOperation = add ? 'lighter' : 'source-over';
       }
       if (glow) {
@@ -780,6 +783,7 @@
     }
     ctx.globalCompositeOperation = 'source-over';
     for (const n of g.numbers.items) {
+      if (Math.abs(n.x - x) > halfW || Math.abs(n.y - y) > halfH) continue;
       const fraction = Math.max(0,n.life/n.maxLife);
       ctx.globalAlpha = Math.min(1, fraction * 2.4);
       ctx.textAlign = 'center';

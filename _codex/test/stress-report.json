@@ -1,0 +1,45 @@
+{
+  "steps": 108001,
+  "seconds": 1800,
+  "kills": 17265,
+  "level": 123,
+  "peaks": {
+    "loot": 1100,
+    "enemies": 52,
+    "shots": 59
+  },
+  "milestones": [
+    {
+      "time": 300,
+      "type": "blue"
+    },
+    {
+      "time": 600,
+      "type": "zombie"
+    },
+    {
+      "time": 900,
+      "type": "prod"
+    },
+    {
+      "time": 1200,
+      "type": "blue"
+    },
+    {
+      "time": 1500,
+      "type": "zombie"
+    },
+    {
+      "time": 1800,
+      "type": "prod"
+    }
+  ],
+  "endless": true,
+  "checks": [
+    "pool uniqueness and slot consistency",
+    "reused enemy ignored by stale grid",
+    "chest remains available at full loot capacity",
+    "v1 and malformed localStorage",
+    "DPR and safe-area padding"
+  ]
+}
