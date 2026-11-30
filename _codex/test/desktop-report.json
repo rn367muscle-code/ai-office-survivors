@@ -22,13 +22,10 @@
   ],
   "console": [],
   "gameplay": {
-    "seconds": 30.016666666666243,
+    "seconds": 30.06666666666624,
     "enemies": 14,
     "kills": 33,
-    "fps": 59.98533947990115
+    "fps": 59.998376028604575
   },
-  "browserDiagnostics": [
-    "[2016:2636:1201/004530.560:ERROR:chrome\\installer\\util\\google_update_settings_win.cc:272] Failed opening key Software\\Google\\Update\\ClientStateMedium\\{8A69D345-D564-463c-AFF1-A69D9E530F96} to set usagestats; result: 5",
-    "[2016:5060:1201/004537.722:ERROR:services\\device\\public\\cpp\\geolocation\\system_geolocation_source_win.cc:124] Failed to create IAppCapability: 存取被拒。 (0x80070005)"
-  ]
+  "browserDiagnostics": []
 }

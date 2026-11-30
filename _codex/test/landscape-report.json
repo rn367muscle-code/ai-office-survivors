@@ -22,8 +22,5 @@
     "autostart-debug-and-shop-hooks"
   ],
   "console": [],
-  "browserDiagnostics": [
-    "[22908:23288:1201/004530.558:ERROR:chrome\\installer\\util\\google_update_settings_win.cc:272] Failed opening key Software\\Google\\Update\\ClientStateMedium\\{8A69D345-D564-463c-AFF1-A69D9E530F96} to set usagestats; result: 5",
-    "[22908:28348:1201/004532.724:ERROR:services\\device\\public\\cpp\\geolocation\\system_geolocation_source_win.cc:124] Failed to create IAppCapability: 存取被拒。 (0x80070005)"
-  ]
+  "browserDiagnostics": []
 }
