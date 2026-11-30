@@ -65,20 +65,26 @@
     return save;
   }
 
+  let sessionOnly = false;
   const Save = {
+    key: KEY,
     fresh,
-    load() {
+    load(fallback = fresh()) {
+      if (sessionOnly) return fallback;
       try {
-        return normalize(JSON.parse(localStorage.getItem(KEY)));
+        const raw = localStorage.getItem(KEY);
+        return raw === null ? fallback : normalize(JSON.parse(raw));
       } catch {
-        return fresh();
+        return fallback;
       }
     },
     write(save) {
       try {
         localStorage.setItem(KEY, JSON.stringify(save));
+        sessionOnly = false;
       } catch {
         // Storage can be disabled for local files or private sessions.
+        sessionOnly = true;
       }
     }
   };

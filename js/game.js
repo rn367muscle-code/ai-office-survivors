@@ -3,6 +3,8 @@
   const A = window.AOS;
   const { clamp, TAU } = A;
   const STEPS = 1 / 60;
+  const CHEST_OPEN_MS = 670;
+  const REWARD_REPEAT_MS = 275;
   const MOVEMENT = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"]);
   const LOOT_PRIORITY = { gem: 0, coffee: 1, magnet: 2, chest: 3 };
 
@@ -20,6 +22,7 @@
       this.keys = new Set();
       this.joystick = { id: null, x: 0, y: 0, dx: 0, dy: 0 };
       this.touchPointer = matchMedia("(any-pointer: coarse)");
+      this.reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
       this.camera = { x: 0, y: 0 };
       this.state = "title";
       this.charIndex = 0;
@@ -35,7 +38,7 @@
       this.debug = false;
       this.accumulator = 0;
       this.last = 0;
-      this.saveDirty = false;
+      this.pendingDiscoveries = new Map();
       this.nextSave = 0;
       this.frame = this.frame.bind(this);
       this.resize = this.resize.bind(this);
@@ -58,6 +61,11 @@
       window.addEventListener("orientationchange", this.resize);
       window.addEventListener("blur", cancelMovement);
       window.addEventListener("pagehide", () => this.flushSave());
+      window.addEventListener("storage", event => {
+        if (event.key !== A.Save.key && event.key !== null) return;
+        this.syncSave(this.mergeDiscoveries(A.Save.load()));
+        this.ui.render();
+      });
       document.addEventListener("visibilitychange", () => {
         if (document.hidden) {
           cancelMovement();
@@ -168,6 +176,7 @@
       if (this.player && this.state !== "title") this.settle();
       this.charIndex = clamp(Number.isFinite(index) ? Math.floor(index) : 0, 0, A.Characters.length - 1);
       const character = A.Characters[this.charIndex];
+      this.runPerks = { ...this.save.perks };
       this.clearInput();
       this.enemyPool.clear();
       this.gems.clear();
@@ -185,12 +194,14 @@
       this.choices = [];
       this.reward = "";
       this.chestAnim = 0;
+      this.rewardReadyAt = 0;
+      this.resumeState = "playing";
       this.banned = new Set();
       this.tools = {
-        revive: this.save.perks.revive || 0,
-        reroll: this.save.perks.reroll || 0,
-        skip: this.save.perks.skip || 0,
-        banish: this.save.perks.banish || 0
+        revive: this.runPerks.revive || 0,
+        reroll: this.runPerks.reroll || 0,
+        skip: this.runPerks.skip || 0,
+        banish: this.runPerks.banish || 0
       };
       this.endless = false;
       this.newRecord = false;
@@ -249,8 +260,7 @@
 
     dismissTutorial() {
       this.tutorial = false;
-      this.save.tutorialSeen = true;
-      this.flushSave();
+      if (!this.save.tutorialSeen) this.commitSave(save => { save.tutorialSeen = true; });
       this.ui.update();
     }
 
@@ -262,39 +272,57 @@
       const list = this.save.seen[group];
       if (list && !list.includes(id)) {
         list.push(id);
-        this.saveDirty = true;
+        if (!this.pendingDiscoveries.has(group)) this.pendingDiscoveries.set(group, new Set());
+        this.pendingDiscoveries.get(group).add(id);
       }
+    }
+
+    mergeDiscoveries(save) {
+      for (const [group, ids] of this.pendingDiscoveries) {
+        for (const id of ids) if (!save.seen[group].includes(id)) save.seen[group].push(id);
+      }
+      return save;
+    }
+
+    syncSave(save) {
+      this.save = save;
+      this.settings = save.settings;
+    }
+
+    commitSave(change) {
+      const save = this.mergeDiscoveries(A.Save.load(this.save));
+      const applied = change(save);
+      if (applied !== false || this.pendingDiscoveries.size) A.Save.write(save);
+      this.pendingDiscoveries.clear();
+      this.syncSave(save);
+      return applied;
     }
 
     flushSave() {
-      A.Save.write(this.save);
-      this.saveDirty = false;
+      if (this.pendingDiscoveries.size) this.commitSave(() => {});
     }
 
     changeSetting(key, value) {
-      if (!(key in this.settings)) return;
+      if (!Object.prototype.hasOwnProperty.call(this.settings, key)) return;
       if (key === "music" || key === "sfx") {
         const volume = Number(value);
         if (!Number.isFinite(volume)) return;
-        this.settings[key] = clamp(volume, 0, 1);
+        value = clamp(volume, 0, 1);
       } else if (key === "quality") {
         if (!["auto", "high", "low"].includes(value)) return;
-        this.settings[key] = value;
       } else if (key === "joystick") {
         if (!["floating", "fixed"].includes(value)) return;
-        this.settings[key] = value;
         this.resetPad();
       } else {
-        this.settings[key] = Boolean(value);
+        value = Boolean(value);
       }
-      A.Audio.update(this.settings, this.state);
-      this.flushSave();
+      this.commitSave(save => { save.settings[key] = value; });
+      A.Audio.update(this.settings, this.state, Boolean(this.boss));
     }
 
     grantMeta(amount) {
       if (Number.isFinite(amount) && amount > 0) {
-        this.save.points = Math.min(Number.MAX_SAFE_INTEGER, this.save.points + Math.floor(amount));
-        this.flushSave();
+        this.commitSave(save => { save.points = Math.min(Number.MAX_SAFE_INTEGER, save.points + Math.floor(amount)); });
         this.ui.render();
       }
       return this.save.points;
@@ -303,45 +331,51 @@
     purchase(id) {
       const perk = A.Shop.find(item => item.id === id);
       if (!perk) return false;
-      const level = this.save.perks[id] || 0;
-      const cost = perk.cost * (level + 1);
-      if (level >= perk.max || this.save.points < cost) return false;
-      this.save.points -= cost;
-      this.save.perks[id] = level + 1;
-      this.flushSave();
-      return true;
+      return this.commitSave(save => {
+        const level = save.perks[id] || 0;
+        const cost = perk.cost * (level + 1);
+        if (level >= perk.max || save.points < cost) return false;
+        save.points -= cost;
+        save.perks[id] = level + 1;
+        return true;
+      });
     }
 
     unlock(index) {
       const character = A.Characters[index];
-      if (!character || this.save.unlocked.includes(index) || this.save.points < character.cost) return false;
-      this.save.points -= character.cost;
-      this.save.unlocked.push(index);
-      this.flushSave();
-      return true;
+      if (!character) return false;
+      return this.commitSave(save => {
+        if (save.unlocked.includes(index) || save.points < character.cost) return false;
+        save.points -= character.cost;
+        save.unlocked.push(index);
+        return true;
+      });
     }
 
     resetSave() {
-      this.save = A.Save.fresh();
-      this.settings = this.save.settings;
-      this.flushSave();
+      this.pendingDiscoveries.clear();
+      this.syncSave(A.Save.fresh());
+      A.Save.write(this.save);
     }
 
     settle() {
       const points = Math.floor(this.time / 3 + this.kills * 0.67) + this.bossKills * 105 + this.bonusPoints;
       this.earned = Math.max(this.earned, points);
       const delta = this.earned - this.paidPoints;
-      if (delta > 0) {
-        this.save.points = Math.min(Number.MAX_SAFE_INTEGER, this.save.points + delta);
-        this.paidPoints = this.earned;
-      }
-      const record = this.save.record;
-      if (Math.floor(this.time) > Math.floor(record.time) || this.kills > record.kills) {
-        record.time = Math.max(record.time, this.time);
-        record.kills = Math.max(record.kills, this.kills);
-        this.newRecord = true;
-      }
-      this.flushSave();
+      this.commitSave(save => {
+        if (delta > 0) {
+          save.points = Math.min(Number.MAX_SAFE_INTEGER, save.points + delta);
+          this.paidPoints = this.earned;
+        }
+        const record = save.record;
+        if (Math.floor(this.time) > Math.floor(record.time) || this.kills > record.kills) {
+          record.time = Math.max(record.time, this.time);
+          record.kills = Math.max(record.kills, this.kills);
+          this.newRecord = true;
+          return true;
+        }
+        return delta > 0;
+      });
     }
 
     sound(name, value) {
@@ -362,7 +396,7 @@
     }
 
     damage(enemy, amount, weaponId, knockback = 0) {
-      if (enemy.slot < 0 || enemy.hp <= 0 || !Number.isFinite(amount) || amount <= 0) return 0;
+      if (this.state !== "playing" || enemy.slot < 0 || enemy.hp <= 0 || !Number.isFinite(amount) || amount <= 0) return 0;
       const p = this.player;
       const critical = Math.random() < p.stats.crit;
       const power = amount * p.stats.attack * (critical ? 1.75 : 1);
@@ -423,6 +457,7 @@
     }
 
     hurt(amount) {
+      if (this.state !== "playing") return;
       const p = this.player;
       if (p.invuln > 0) return;
       p.hp = Math.max(0, p.hp - amount);
@@ -462,7 +497,8 @@
     collect(item) {
       const p = this.player;
       if (item.type === "gem") {
-        p.xp += item.value * p.stats.xp;
+        const lateRunScale = 1 - 0.56 * clamp((this.time - 480) / 120, 0, 1);
+        p.xp += item.value * p.stats.xp * lateRunScale;
         this.gemCombo = this.comboTime > 0 ? this.gemCombo + 1 : 1;
         this.comboTime = 0.85;
         this.sound("gem", this.gemCombo);
@@ -518,16 +554,19 @@
       this.checkLevel();
     }
 
-    checkLevel() {
+    checkLevel(delay = 0) {
       if (this.player.xp < this.player.nextXp || this.state !== "playing") return;
       this.player.xp -= this.player.nextXp;
-      this.openReward("level");
+      this.openReward("level", delay);
     }
 
-    openReward(reward) {
+    openReward(reward, delay = 0) {
+      if (this.state !== "playing") return;
       const p = this.player;
       this.reward = reward;
-      this.chestAnim = reward === "chest" ? performance.now() : 0;
+      const now = performance.now();
+      this.chestAnim = reward === "chest" ? now : 0;
+      this.rewardReadyAt = now + (reward === "chest" && !this.reduceMotion.matches ? CHEST_OPEN_MS : delay);
       if (reward === "level") {
         p.level++;
         p.nextXp = Math.floor(5 + p.level * 2.18 + p.level ** 1.36 * 0.30 + Math.max(0, p.level - 40) ** 1.35);
@@ -538,8 +577,13 @@
       this.transition("levelup");
     }
 
+    canChooseReward() {
+      return this.state === "levelup" && (performance.now() >= this.rewardReadyAt ||
+        (this.reward === "chest" && this.reduceMotion.matches));
+    }
+
     choose(index) {
-      if (this.state !== "levelup" || !this.choices[index]) return false;
+      if (!this.canChooseReward() || !this.choices[index]) return false;
       A.Upgrades.apply(this, this.choices[index]);
       this.finishReward();
       return true;
@@ -548,12 +592,13 @@
     finishReward() {
       this.choices = [];
       this.reward = "";
+      this.chestAnim = this.rewardReadyAt = 0;
       this.transition("playing");
-      this.checkLevel();
+      this.checkLevel(REWARD_REPEAT_MS);
     }
 
     reroll() {
-      if (this.state !== "levelup" || this.tools.reroll <= 0) return false;
+      if (!this.canChooseReward() || this.tools.reroll <= 0) return false;
       this.tools.reroll--;
       this.choices = A.Upgrades.roll(this, this.choices);
       this.ui.render();
@@ -561,14 +606,14 @@
     }
 
     skip() {
-      if (this.state !== "levelup" || this.tools.skip <= 0) return false;
+      if (!this.canChooseReward() || this.tools.skip <= 0) return false;
       this.tools.skip--;
       this.finishReward();
       return true;
     }
 
     banish(index) {
-      if (this.state !== "levelup" || this.tools.banish <= 0) return false;
+      if (!this.canChooseReward() || this.tools.banish <= 0) return false;
       const choice = this.choices[index];
       if (!choice || !["weapon", "passive"].includes(choice.kind)) return false;
       this.tools.banish--;
@@ -579,6 +624,7 @@
     }
 
     update(dt) {
+      if (this.state !== "playing") return;
       const p = this.player;
       const pad = this.joystick;
       this.time += dt;
@@ -692,8 +738,8 @@
       for (const e of this.enemyPool.items) {
         if (Math.abs(e.x - x) < halfW && Math.abs(e.y - y) < halfH) A.Art.enemy(ctx, e, this.visualTime);
       }
-      A.Art.player(ctx, p, this.charIndex, this.visualTime);
       A.Art.effects(ctx, this, halfW, halfH);
+      A.Art.player(ctx, p, this.charIndex, this.visualTime);
       A.Enemies.draw(ctx, this, halfW, halfH, true);
       ctx.restore();
       A.Art.overlay(ctx, this);
@@ -724,8 +770,8 @@
       this.animate(dt);
       this.draw();
       this.ui.update();
-      A.Audio.update(this.settings, this.state);
-      if (this.saveDirty && now >= this.nextSave) {
+      A.Audio.update(this.settings, this.state, Boolean(this.boss));
+      if (this.pendingDiscoveries.size && now >= this.nextSave) {
         this.flushSave();
         this.nextSave = now + 3300;
       }

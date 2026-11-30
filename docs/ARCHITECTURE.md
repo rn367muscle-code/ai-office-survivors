@@ -14,7 +14,7 @@
 
 ## 渲染與武器
 
-- `AOS.Art` 提供 `floor(ctx,g)`、`player(ctx,p,charIndex,t)`、`enemy(ctx,e,t)`、`loot(ctx,item,t)`、`effects(ctx,g,halfW,halfH)`、`overlay(ctx,g)`、`title(ctx,g)`。前五項已套用世界轉換，overlay/title 使用 CSS 像素。 `bot(ctx,index,x,y,size,t)`、`icon(ctx,id,x,y,size)` 使用中心座標且供 UI 呼叫。Canvas 繪製不修改實體狀態。
+- `AOS.Art` 提供 `floor(ctx,g)`、`player(ctx,p,charIndex,t)`、`enemy(ctx,e,t)`、`loot(ctx,item,t)`、`effects(ctx,g,halfW,halfH)`、`overlay(ctx,g)`、`title(ctx,g)`。前五項已套用世界轉換，overlay/title 使用 CSS 像素。 `bot(ctx,index,x,y,size,t)`、`icon(ctx,id,x,y,size)` 使用中心座標且供 UI 呼叫。主角在敵人、粒子與飄字之後繪製，敵彈和危險區描邊則顯示在最上層。Canvas 繪製不修改實體狀態。
 - `AOS.WeaponDefs` 為物件，鍵依序為 `code,coffee,sticky,pulse,firewall,laser,cloud,merge,keyboard,drone,recycle`。每筆 `{id,name,description,color,passive,evolution,evolutionDescription,levels}`，levels 為從第一級到第八級的說明陣列。每把武器使用獨立的機制，共享投射物與視效池。
 - `AOS.Weapons.init(g)` 初始化池，`update(g,dt)` 每幀執行，`draw(ctx,g)` 在世界座標、畫完地板之後執行。主程式敵人渲染於武器之上。武器自行管理發射物與接觸間隔，禁止使用 UI 或更動遊戲狀態。
 - `AOS.Passives` 紀錄 `mech,screen,network,backup,mouse,overtime,fan,cache,focus` 的介面說明與數值。 `AOS.Upgrades` 提供角色資料 `AOS.Characters`、產生候選、套用選擇、重算數值。
@@ -23,11 +23,11 @@
 ## 介面、存檔與控制
 
 - `AOS.UI.init(g,root)` 回傳 `{render(),update(),openShop(),key(event)}`。render 在狀態變化時執行，update 用於 HUD、計數與動畫。UI 呼叫 Game 方法 `start, pause, resume, toTitle, choose(index), reroll, skip, banish(index), continueEndless, changeSetting(key,value), purchase(id), unlock(index), resetSave, dismissTutorial, sound`。Enter/Esc 導覽由 UI.key 消化，成功時回 true。主程式負責遊戲鍵、單獨處理 Esc/P 暫停、1–4 選卡以及觸控。 `banish(index)` 移除本局候選並扣一次封印。UI 可先切換挑選封印模式。
-- `g.choices` 為 `{kind,id,name,description,level,color,icon}` 陣列。kind 為 weapon / passive / evolution / heal / coins。 `g.reward` 為 level / chest。 `g.tools` 含 reroll, skip, banish 剩餘次數。 `g.chestAnim` 為開箱起始時的 performance.now()，一般升級為 0。暫停可由 playing 或 levelup 進入，`g.resumeState` 紀錄返回的畫面。
+- `g.choices` 為 `{kind,id,name,description,level,color,icon}` 陣列。kind 為 weapon / passive / evolution / heal / coins。 `g.reward` 為 level / chest。 `g.tools` 含 reroll, skip, banish 剩餘次數。開箱起點 `g.chestAnim` 與可操作時間 `g.rewardReadyAt` 使用 performance.now() 時基，介面和獎勵操作共用 `g.canChooseReward()`。暫停可由 playing 或 levelup 進入，`g.resumeState` 紀錄返回的畫面。
 - `AOS.Characters` 陣列每筆 `{name,role,weapon,trait,color,cost}`。 `AOS.Shop` 陣列每筆 `{id,name,description,max,cost}`，cost 為第一級成本，再乘（已擁有等級 + 1）。
 - `g.save` 結構 `{version,points,record:{time,kills},perks:{},unlocked:[],seen:{weapons:[],passives:[],enemies:[],evolutions:[]},settings:{},tutorialSeen}`。settings 鍵為 `muted,sfx,music,shake,numbers,quality,joystick,fps`，音量 0–1，quality auto/high/low，joystick floating/fixed，其他布林。
 - `g.kills`、`g.earned`、`g.weaponDamage`（武器 ID 對應傷害）、`g.newRecord`、`g.endless`、`g.fps`、`g.boss`、`g.announcement`（title/subtitle/until，until 為 performance.now() 時基）及 `g.tutorial` 供 UI 讀取。
-- `AOS.Audio` 提供 `unlock()`、`play(name,value)`、`update(settings,state)`，音效 ID 為 click, shoot, hit, die, gem, level, hurt, warning, win, chest, revive。
+- `AOS.Audio` 提供 `unlock()`、`play(name,value)`、`update(settings,state,bossActive)`，音效 ID 為 click, shoot, hit, die, gem, level, hurt, warning, win, chest, revive。
 - `window.__game` 公開指定測試 hooks，支援 file:// 以及網址查詢參數。測試 hook 可直接試用角色，正常標題選單遵循商店解鎖規則。
 
 ## 審查紀錄
@@ -64,3 +64,53 @@
 - 驗收另覆蓋浮動搖桿多指操作與固定搖桿、滿裝備頭目血條、10:00／15:00 換場、最終頭目三階段、無盡銜接、紀錄持久化及公開測試入口。Windows 啟動 Chrome 的系統診斷另外記錄在報告，頁面 Console 的警告與錯誤為 0。
 - 30 分鐘邏輯壓力測試執行 108,001 次固定更新，檢查物件池索引、重用後的格網、滿池寶箱、舊存檔與格式損壞回退。測試配置使用滿級武器及生命保護，資料見 `_codex/test/stress-report.json`。iOS Safari 的音訊與中階手機實際幀率仍待實機量測。
 - 固定種子下，以三個初始角色跑手機尺寸，再以小摳跑桌面尺寸，四局均於 15:11–15:13 勝利。12 次頭目戰皆觸發完整三階段，結算等級 83–92。樣本仍有 95–111 次升級或寶箱選擇，跨區雷暴在四局中三局傷害最高。節奏與武器相對強度仍待更多種子和人工試玩確認。
+
+## 審查紀錄 第二輪
+
+### 平衡重播
+
+以相同的 3 個種子 × 5 個角色在 390 × 844 重播前後版本，各 15 局。測試使用空存檔、啟用傷害，依固定規則選卡，每 200 毫秒重新評估移動方向。原始基準保留，另用同一版程式重跑以補記 8:00 後的升級資料。
+
+| 指標 | 調整前 | 調整後 |
+| --- | ---: | ---: |
+| 8:00 後升級卡／局 | 32.73 | 20.13（−38.5%） |
+| 10:00 後升級卡／局 | 22.40 | 12.27（−45.2%） |
+| 8:00 後升級及寶箱選卡／局 | 42.60 | 30.27 |
+| 通關 | 15／15 | 15／15 |
+| 通關時間 | 15:09.85–15:41.45 | 15:10.37–15:28.82 |
+| 結算等級 | 78–95 | 68–80 |
+| 跨區雷暴平均傷害占比（有進化的局） | 20.62%（7 局） | 20.14%（10 局） |
+| 跨區雷暴單局最高 | 35.28% | 27.10% |
+| 全域重構平均傷害占比（有進化的局） | 49.07%（10 局） | 26.82%（9 局） |
+| 全域重構單局最高 | 70.15% | 40.02% |
+
+8:00–10:00 的晶片經驗倍率由 100% 線性降到 44%。跨區雷暴收小落雷範圍、延長間隔並降低餘震傷害。全域重構縮小半徑，調低起始與重複命中的傷害並延長冷卻。在同樣取得跨區雷暴的 7 局，平均占比從 20.62% 降到 19.53%。皮皮的 3 局平均從 28.23% 降到 22.12%。
+
+以有造成傷害的局計算平均值，調整後最高的武器家族為雷射指標（含進化，34.56%），最高的個別進化為光纖網路（32.96%）。個別配置仍會集中輸出，例如看板風暴單局最高 50.63%。傷害按各局實際扣除的生命值計算。進化階段依命中當下的武器狀態歸類，進化前尚在場的投射物可能計入進化階段。
+
+把移動評估間隔拉長到 600 毫秒、縮短敵彈感知距離後，15 局有 11 局勝利。通關時間為 15:09.80–15:43.28，4 局於 1:19–2:36 結束。這組自動操作用來觀察反應變慢時的難度，玩家在第 15 分鐘的壓力與容錯仍待試玩。
+
+| 報告 | 重跑指令 |
+| --- | --- |
+| [基準補測](../_codex/test/replay-before-8min.json) | `node tools/replay-check.cjs replay-before-8min.json --revision=3b02292` |
+| [調整後固定重播](../_codex/test/replay-after.json) | `node tools/replay-check.cjs replay-after.json` |
+| [慢反應重播](../_codex/test/replay-casual-after.json) | `node tools/replay-check.cjs replay-casual-after.json --casual` |
+
+### 美術、音訊與狀態修正
+
+- 保留第一輪後新增的敵人剪影和主角描邊。敵彈改用暖色亮芯圓彈，蓄力和危險區用虛線，主角畫在粒子與飄字上方。標題加入快取的窗景和桌面視差，選角預覽與角色列以 30 Hz 更新。強化卡、開箱、頭目提示及選單切換更新，並支援減少動態效果。
+- Web Audio 保留每類及全體戰鬥音效的播放間隔與細微音高變化。遊戲迴圈傳入頭目狀態，切換標題、戰鬥及頭目三段配樂。音效與音樂獨立調整，靜音使用主音量。
+- 冷審查重現經驗溢出後連點連續選卡、過期分頁離開時覆寫存檔，以及直接呼叫傷害可穿過開箱暫停。連續升級加上 275 毫秒輸入保護，開箱與暫停停止戰鬥更新，恢復時保留當下選項和動畫時序。重開會清除未選獎勵。存檔更新先讀取目前資料，再套用這次的點數、設定、消費或新增圖鑑條目。離開閒置分頁時，只有待保存的圖鑑變更會寫入。
+- 30 分鐘固定步長壓力測試完成 108,001 次更新，經過六次頭目出場，累計擊倒 17,246、等級 89。拾取物／敵人／武器實體峰值為 1,100／60／62。物件池索引、格網重用、滿池寶箱、舊版及異常存檔、DPR 與安全區測試通過。結果見 [壓力測試](../_codex/test/stress-report.json)。
+
+### 瀏覽器驗收
+
+`tools/headless-check.ps1` 以隔離的 Chrome 設定檔從 `file://` 開啟遊戲。此 Windows 測試環境阻止 GPU 子行程啟動，使用既有的 `-NoChromeSandbox` 選項重跑。Chrome 行程的系統診斷獨立列在報告中。各尺寸刷新 15 張截圖，包含掀蓋動畫與密集戰場。
+
+| 尺寸 | 通過 | 頁面 Console 錯誤／警告 | 開局 FPS | 密集戰場 FPS |
+| --- | ---: | ---: | ---: | ---: |
+| [1280 × 800](../_codex/test/desktop-report.json) | 25 | 0／0 | 60.00 | 60.01 |
+| [390 × 844](../_codex/test/portrait-report.json) | 24 | 0／0 | 60.01 | 60.00 |
+| [844 × 390](../_codex/test/landscape-report.json) | 24 | 0／0 | — | 60.00 |
+
+桌面和直向尺寸各跑 30 秒正常戰鬥。密集場景以 76 名敵人開場，取樣時在場 52–54 名。新增驗收涵蓋選卡暫停、連續升級防連點、頭目戰開箱凍結與恢復、開箱途中重開、減少動態效果、兩個分頁的點數與音量保存，以及 Web Audio 的三段配樂切換、音量、靜音和戰鬥音效限速。所有遊戲與 Node 測試腳本均通過語法檢查。手機尺寸使用桌面 Chrome 模擬，中階手機實際幀率及 iOS Safari 音訊仍待實機測試。

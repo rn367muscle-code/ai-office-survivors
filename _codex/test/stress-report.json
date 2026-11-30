@@ -1,12 +1,12 @@
 {
   "steps": 108001,
   "seconds": 1800,
-  "kills": 17265,
-  "level": 123,
+  "kills": 17246,
+  "level": 89,
   "peaks": {
     "loot": 1100,
-    "enemies": 52,
-    "shots": 59
+    "enemies": 60,
+    "shots": 62
   },
   "milestones": [
     {

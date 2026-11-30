@@ -221,7 +221,7 @@
     ctx.save();
     ctx.lineJoin = 'round';
     oval(ctx, p.x, feet, radius, radius * .48, '#0a1626d4', '#0b1426', 4);
-    oval(ctx, p.x, feet, radius, radius * .48, null, protectedNow ? '#ffe29c' : '#7fe6ee', 1.6);
+    oval(ctx, p.x, feet, radius, radius * .48, null, protectedNow ? '#ffe29c' : '#aaf5ff', 2);
     bot(ctx, index, p.x, p.y - 4, p.r * 2.56, t * (p.moving ? 1.55 : 1), true);
     if (protectedNow) {
       const pulse = reducedMotion?.matches ? .7 : .58 + Math.sin(t * 19) * .27;
@@ -230,8 +230,8 @@
       ctx.globalAlpha = 1;
     }
     const marker = p.y - p.r * 1.89 - 4;
-    path(ctx, [p.x - 5.4, marker - 4, p.x + 5.4, marker - 4, p.x, marker + 1.7],
-      '#c6fcff', '#0b1426', 1.5);
+    path(ctx, [p.x - 6.5, marker - 4.8, p.x + 6.5, marker - 4.8, p.x, marker + 2.3],
+      '#defeff', '#0b1426', 2.1);
     ctx.restore();
     const width = Math.max(24, p.r * 2.45);
     const ratio = Math.max(0, Math.min(1, p.hp / p.maxHp));
@@ -873,11 +873,81 @@
   }
 
   let titleBackdrop;
+  let titleOffice;
+  let titleDesks;
   let titleKey;
+
+  function titleLayer(width, height, draw) {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(width + 48);
+    canvas.height = Math.ceil(height + 48);
+    const ctx = canvas.getContext('2d');
+    ctx.translate(24, 24);
+    draw(ctx);
+    return canvas;
+  }
+
+  function officeWall(ctx, width, height) {
+    const sill = height * .68;
+    const top = height * .17;
+    const windowWidth = Math.max(98, width / 6.6);
+    ctx.fillStyle = '#213956';
+    ctx.fillRect(-24, top, width + 48, sill - top);
+    for (let i = -2; i < Math.ceil(width / 32) + 2; i++) {
+      const tower = 22 + ((i + 9) * 133 % 121);
+      const x = i * 32;
+      ctx.fillStyle = i % 3 === 0 ? '#263f61' : '#172a46';
+      ctx.fillRect(x, sill - tower, 25, tower);
+      ctx.fillStyle = '#456380';
+      for (let y = sill - tower + 9; y < sill - 7; y += 11) {
+        if ((i + Math.round(y)) % 4 !== 0) ctx.fillRect(x + 5, y, 3, 2);
+        if ((i * 3 + Math.round(y)) % 5 === 0) ctx.fillRect(x + 13, y, 5, 2);
+      }
+    }
+    for (let x = -25; x < width + 25; x += windowWidth) {
+      ctx.fillStyle = '#0f192b';
+      ctx.fillRect(x, top, 7, sill - top);
+      ctx.fillStyle = '#5c7e9e';
+      ctx.fillRect(x + 7, top, 1, sill - top);
+      trace(ctx, [x + 12, top + 6, x + windowWidth * .62, sill - 7], '#3a5374', 1.1);
+    }
+    ctx.fillStyle = '#101b2b';
+    ctx.fillRect(-24, sill - 1, width + 48, 8);
+    ctx.fillStyle = '#5b7594';
+    ctx.fillRect(-24, sill - 2, width + 48, 1);
+  }
+
+  function officeDesks(ctx, width, height) {
+    const floor = height * .77;
+    const scale = Math.max(.63, Math.min(1.45, height / 650));
+    const step = Math.max(138, width / 5);
+    const chair = '#172641';
+    trace(ctx, [-24, floor + 42 * scale, width + 24, floor + 42 * scale], '#314765', 1);
+    for (let i = -1; i <= Math.ceil(width / step); i++) {
+      const x = (i + .58) * step;
+      ctx.save();
+      ctx.translate(x, floor + Math.sin(i * 2.6) * 13);
+      ctx.scale(scale, scale);
+      box(ctx, -57, -1, 114, 12, 3, '#30435e', '#0d182b', 2);
+      box(ctx, -51, 11, 7, 48, 2, chair);
+      box(ctx, 44, 11, 7, 48, 2, chair);
+      box(ctx, -18, -37, 38, 26, 3, '#141e32', '#344a6c', 2);
+      box(ctx, -14, -33, 30, 18, 2, i % 2 ? '#2b4d62' : '#364866');
+      trace(ctx, [-9,-27,3,-27, 7,-24, 11,-24], '#7194a8', 1.25);
+      box(ctx, -3, -11, 8, 8, 1, '#263750');
+      trace(ctx, [-9,-2,11,-2], '#47607d', 2.5);
+      if (i % 2 === 0) {
+        ctx.translate(41, -13);
+        ctx.scale(.68, .68);
+        plant(ctx);
+      }
+      ctx.restore();
+    }
+  }
 
   function title(ctx, g) {
     const { width, height } = g;
-    const now = performance.now() * .001;
+    const now = reducedMotion?.matches ? 0 : performance.now() * .001;
     const key = `${width},${height}`;
     if (key !== titleKey) {
       titleKey = key;
@@ -924,9 +994,16 @@
       }
       c.stroke();
       titleBackdrop = canvas;
+      titleOffice = titleLayer(width, height, c => officeWall(c, width, height));
+      titleDesks = titleLayer(width, height, c => officeDesks(c, width, height));
     }
     ctx.drawImage(titleBackdrop,0,0);
     ctx.save();
+    const drift = Math.sin(now * .22);
+    ctx.globalAlpha = .35;
+    ctx.drawImage(titleOffice, -24 + drift * 6, -24);
+    ctx.globalAlpha = .62;
+    ctx.drawImage(titleDesks, -24 + drift * 18, -24 + Math.cos(now * .27) * 3);
     for (let i = 0; i < 15; i++) {
       const x = ((i * 197.63 + 71) % 997)/997 * width;
       const y = ((i * 127.22 + 53) % 577)/577 * height;

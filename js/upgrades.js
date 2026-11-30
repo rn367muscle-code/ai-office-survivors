@@ -30,7 +30,7 @@
   function recalculate(g) {
     const p = g.player;
     const levels = p.passives;
-    const perks = g.save.perks;
+    const perks = g.runPerks || g.save.perks;
     const c = g.charIndex;
     const lv = id => levels[id] || 0;
     const bought = id => perks[id] || 0;

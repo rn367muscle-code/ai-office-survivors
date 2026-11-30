@@ -14,6 +14,7 @@
   const ratio = (value, max) => max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
   const collectionNames = { weapons: "武器", passives: "被動強化", enemies: "敵人", evolutions: "武器進化" };
   const kindNames = { weapon: "武器", passive: "被動強化", evolution: "進化！", coins: "算力點數", heal: "回復生命" };
+  const chestDuration = 670;
 
   function button(action, label, classes = "", attrs = "") {
     return '<button type="button" data-action="' + action + '" class="button ' + classes + '" ' + attrs + '>' + label + '</button>';
@@ -43,13 +44,17 @@
       let announcementKey = "";
       let titleScroll = 0;
       let pageTrigger = null;
+      let lockedDraft = null;
       const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-      root.innerHTML = '<div id="aos-hud" class="hud" hidden></div><div class="boss-notice" aria-hidden="true" hidden><span></span><strong></strong><small></small></div>' +
-        '<div class="sr-only notice-live" role="status" aria-atomic="true"></div><div id="aos-screen"></div>';
+      root.innerHTML = '<div id="aos-hud" class="hud" hidden></div><div class="boss-notice" aria-hidden="true" hidden>' +
+        '<div class="notice-icon"><span>!</span></div><div class="notice-copy"><span></span><strong></strong><small></small></div></div>' +
+        '<div class="sr-only notice-live" role="status" aria-atomic="true"></div><div id="aos-screen">' +
+        '<div class="screen-scrim" aria-hidden="true"></div><div class="screen-content"></div></div>';
       const hud = root.querySelector("#aos-hud");
-      const gameScreen = root.querySelector("#aos-screen");
+      const gameScreen = root.querySelector(".screen-content");
       const banner = root.querySelector(".boss-notice");
+      const bannerCopy = banner.querySelector(".notice-copy");
       const notice = root.querySelector(".notice-live");
 
       function unlocked(index) {
@@ -91,7 +96,7 @@
           '<p class="pitch">錯誤正在辦公室蔓延。選一位值班夥伴，守到第十五分鐘，讓生產環境重新上線。</p></div>' +
           '<section class="cast" aria-label="選擇角色" ' + tone(character.color) + '><div class="cast-top"><h2>選擇角色</h2><span>' +
           AOS.Characters.filter((_, i) => unlocked(i)).length + ' / ' + AOS.Characters.length + ' 已解鎖</span></div>' +
-          '<div class="cast-stage"><i class="cast-corner tl" aria-hidden="true"></i><i class="cast-corner tr" aria-hidden="true"></i><i class="cast-corner bl" aria-hidden="true"></i><i class="cast-corner br" aria-hidden="true"></i>' +
+          '<div class="cast-stage"><span class="stage-floor" aria-hidden="true"></span><span class="stage-beacon" aria-hidden="true"></span>' +
           art("bot", selected, "cast-feature") + '<span class="cast-role">' + escape(character.role) + '</span></div>' +
           '<div class="cast-details"><h3>' + escape(character.name) + '</h3><div class="starting-weapon">' +
           art("icon", character.weapon) + '<div><small>起始武器</small><strong>' + escape(weapon.name) + '</strong></div></div>' +
@@ -200,25 +205,28 @@
 
       function choiceCard(choice, index) {
         const evolved = choice.kind === "evolution";
-        const type = kindNames[choice.kind] || "";
         const canBanish = choice.kind === "weapon" || choice.kind === "passive";
-        const badge = evolved ? "進化！" : choice.level > 0 ? "等級 " + choice.level : type;
+        const badge = evolved || !choice.level ? kindNames[choice.kind] : "等級 " + choice.level;
         const weapon = AOS.WeaponDefs[choice.id];
         const hint = choice.kind === "weapon" ? "進化搭配 " + AOS.Passives[weapon.passive].name :
           choice.kind === "passive" ? Object.keys(g.player.weapons)
             .filter(id => !g.player.weapons[id].evolved && AOS.WeaponDefs[id].passive === choice.id)
             .map(id => AOS.WeaponDefs[id].name + "可進化").join("、") : "";
-        return button("choice", '<span class="choice-card-top"><kbd>' + (index + 1) + '</kbd><span>' + escape(badge) + '</span></span>' +
-          art("icon", choice.icon || choice.id, "choice-art") + '<strong>' + escape(choice.name) + '</strong><small>' +
-          escape(choice.description) + (hint ? '<span class="evolution-hint">' + escape(hint) + '</span>' : '') + '</small>', "choice-card" + (evolved ? " evolution" : ""),
+        return button("choice", '<span class="choice-card-top"><kbd>' + (index + 1) + '</kbd>' +
+          '<span>' + escape(badge) + '</span></span><span class="choice-icon">' +
+          art("icon", choice.icon || choice.id, "choice-art") + '</span><span class="choice-copy">' +
+          '<strong>' + escape(choice.name) + '</strong><small>' + escape(choice.description) + '</small>' +
+          (hint ? '<span class="evolution-hint">' + escape(hint) + '</span>' : '') + '</span>', "choice-card" + (evolved ? " evolution" : ""),
           valueAttr(index) + ' ' + tone(choice.color) + (index === 0 ? ' data-default="true"' : '') +
           (banishing && !canBanish ? ' disabled' : ''));
       }
 
       function levelView() {
         const chest = g.reward === "chest";
-        const opening = chest && !reduceMotion.matches && performance.now() - g.chestAnim < 670;
-        const locked = opening ? " inert" : "";
+        const elapsed = Math.max(0, performance.now() - g.chestAnim);
+        const isLocked = !g.canChooseReward();
+        const opening = chest && isLocked && !reduceMotion.matches && elapsed < chestDuration;
+        const locked = isLocked ? " inert" : "";
         const tools = g.tools || {};
         const canBanish = g.choices.some(choice => choice.kind === "weapon" || choice.kind === "passive");
         const controls = [["reroll", "重抽"], ["skip", "跳過"], ["banish", "封印"]].filter(([key]) => tools[key] > 0 || g.save.perks[key] > 0).map(([key, label]) => {
@@ -228,8 +236,11 @@
             'aria-label="' + label + '（剩餘 ' + uses + ' 次）"' + (key === "banish" ? ' aria-pressed="' + banishing + '"' : "") +
             (disabled ? " disabled" : ""));
         }).join("");
-        return '<div class="shade"><section class="pane wide draft-pane' + (opening ? " is-opening" : "") + '" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="pane-title">' +
-          (opening ? '<div class="chest-reveal" aria-hidden="true"><div class="chest-rays"></div>' + art("icon", "chest", "chest-emblem") + '</div>' : "") +
+        return '<div class="shade"><section class="pane wide draft-pane' + (chest ? ' chest-draft' : '') +
+          (isLocked ? ' is-locked' : '') + (opening ? ' is-opening' : '') +
+          '" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="pane-title">' +
+          (opening ? '<div class="chest-reveal" aria-hidden="true" style="--elapsed:' + -elapsed + 'ms"><div class="chest-rays"></div>' +
+            '<div class="chest-box"><span class="chest-core"></span><span class="chest-base"></span><span class="chest-lid"></span></div></div>' : "") +
           '<div class="draft-header"><span>' + (chest ? "拾獲寶箱" : '等級 ' + g.player.level + ' · 升級') + '</span><h2 id="pane-title">' +
           (banishing ? "選擇要封印的項目" : "選擇一項強化") + '</h2></div>' +
           '<div class="pane-scroll draft-scroll"' + locked + '><div class="choice-grid choices-' + g.choices.length + '">' + g.choices.map(choiceCard).join("") + '</div></div>' +
@@ -340,29 +351,32 @@
       }
 
       function paintArt(now) {
-        if (!AOS.Art || now < nextArt) return;
+        const animateCast = g.state === "title" && !page && !reduceMotion.matches;
+        if (!AOS.Art || now < nextArt || (!artworkDirty && !animateCast)) return;
         nextArt = now + 1000 / 30;
         const dpr = Math.min(2, window.devicePixelRatio || 1);
         for (const canvas of artCanvases) {
           const kind = canvas.dataset.art;
-          const moving = kind === "bot" && canvas.classList.contains("cast-feature") && !reduceMotion.matches;
+          const feature = canvas.classList.contains("cast-feature");
+          const moving = animateCast && kind === "bot" && (feature || canvas.classList.contains("cast-mini"));
           if (!artworkDirty && !moving) continue;
-          const size = canvas.getBoundingClientRect();
-          if (!size.width || !size.height) continue;
-          const width = Math.max(1, Math.round(size.width * dpr));
-          const height = Math.max(1, Math.round(size.height * dpr));
+          const w = canvas.clientWidth;
+          const h = canvas.clientHeight;
+          if (!w || !h) continue;
+          const width = Math.max(1, Math.round(w * dpr));
+          const height = Math.max(1, Math.round(h * dpr));
           if (canvas.width !== width) canvas.width = width;
           if (canvas.height !== height) canvas.height = height;
           const ctx = canvas.getContext("2d");
           if (!ctx) continue;
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          ctx.clearRect(0, 0, size.width, size.height);
-          const unit = Math.min(size.width, size.height);
+          ctx.clearRect(0, 0, w, h);
+          const unit = Math.min(w, h);
           const id = canvas.dataset.id;
-          if (kind === "logo") AOS.Art.logo(ctx, size.width, size.height, now / 1000);
-          if (kind === "bot") AOS.Art.bot(ctx, Number(id), size.width / 2, size.height * 0.51,
-            unit * (moving ? 0.78 : 0.76), moving ? now / 1000 : 0);
-          if (kind === "icon") AOS.Art.icon(ctx, id, size.width / 2, size.height / 2, unit * 0.86);
+          if (kind === "logo") AOS.Art.logo(ctx, w, h, now / 1000);
+          if (kind === "bot") AOS.Art.bot(ctx, Number(id), w / 2, h * 0.48,
+            unit * (feature ? 0.71 : 0.76), moving ? now / 1000 : 0);
+          if (kind === "icon") AOS.Art.icon(ctx, id, w / 2, h / 2, unit * 0.86);
         }
         artworkDirty = false;
       }
@@ -379,13 +393,26 @@
         const stamp = info.until + "/" + info.title;
         if (stamp === announcementKey) return;
         announcementKey = stamp;
-        setText(banner.querySelector("span"), "戰況警示");
-        setText(banner.querySelector("strong"), info.title);
-        setText(banner.querySelector("small"), info.subtitle || "");
+        const bossIntro = info.subtitle?.includes("頭目出現");
+        banner.classList.toggle("is-intro", Boolean(bossIntro));
+        setText(bannerCopy.querySelector("span"), bossIntro ? "頭目出現" : "戰況警示");
+        setText(bannerCopy.querySelector("strong"), info.title);
+        setText(bannerCopy.querySelector("small"), bossIntro && info.subtitle === "頭目出現" ? "" : info.subtitle || "");
+        banner.querySelector(".notice-icon span").textContent = bossIntro ? "!" : "·";
         setText(notice, [info.title, info.subtitle].filter(Boolean).join("。"));
       }
 
+      function unlockDraft() {
+        if (!lockedDraft || !g.canChooseReward()) return;
+        lockedDraft.classList.remove("is-locked", "is-opening");
+        lockedDraft.querySelector(".chest-reveal")?.remove();
+        for (const element of lockedDraft.querySelectorAll("[inert]")) element.removeAttribute("inert");
+        if (document.activeElement === lockedDraft) lockedDraft.querySelector("[data-default]")?.focus({ preventScroll: true });
+        lockedDraft = null;
+      }
+
       function update() {
+        unlockDraft();
         const now = performance.now();
         if (now >= nextHud) {
           nextHud = now + 60;
@@ -404,6 +431,7 @@
         if (previousState !== g.state) {
           if (g.state === "title") selected = g.charIndex >= 0 && unlocked(g.charIndex) ? g.charIndex : 0;
           page = "";
+          pageTrigger = null;
           banishing = false;
           confirmReset = false;
         }
@@ -439,15 +467,20 @@
         else if (g.state === "levelup") html = levelView();
         else if (g.state === "gameover" || g.state === "victory") html = resultView();
         gameScreen.innerHTML = html;
+        root.classList.toggle("has-dialog", Boolean(page) || (g.state !== "title" && g.state !== "playing"));
+        root.classList.toggle("left-title", previousState === "title" && g.state === "playing");
+        gameScreen.classList.toggle("enter-view", nextView !== viewState);
+        gameScreen.classList.toggle("enter-title", previousState !== g.state && g.state === "title");
         const newTitle = gameScreen.querySelector(".title-shell");
         if (newTitle) newTitle.scrollTop = titleScroll;
 
         const scroll = gameScreen.querySelector(".pane-scroll");
         if (scroll && nextView === viewState) scroll.scrollTop = oldScroll;
         const dialog = gameScreen.querySelector('[role="dialog"]');
+        lockedDraft = dialog?.classList.contains("is-locked") ? dialog : null;
         let restored = false;
-        if (nextView !== viewState && dialog) {
-          const target = dialog.classList.contains("is-opening") ? dialog :
+        if (dialog && (nextView !== viewState || lockedDraft)) {
+          const target = lockedDraft ||
             dialog.querySelector("[data-default]:not(:disabled)") || dialog.querySelector("button:not(:disabled)");
           target?.focus({ preventScroll: true });
         } else if (keepFocus && keepFocus[0]) {
@@ -526,7 +559,7 @@
 
       root.addEventListener("click", event => {
         const control = event.target.closest("button[data-action]");
-        if (!control || control.disabled) return;
+        if (!control || control.disabled || control.closest("[inert]")) return;
         const action = actions[control.dataset.action];
         if (!action) return;
         if (["shop", "collection", "settings"].includes(control.dataset.action)) {
@@ -534,14 +567,6 @@
         }
         g.sound("click");
         action(control.dataset.value);
-      });
-
-      root.addEventListener("animationend", event => {
-        if (!event.target.classList.contains("chest-reveal")) return;
-        const dialog = event.target.closest(".draft-pane");
-        dialog.classList.remove("is-opening");
-        for (const element of dialog.querySelectorAll("[inert]")) element.inert = false;
-        if (document.activeElement === dialog) dialog.querySelector("[data-default]")?.focus({ preventScroll: true });
       });
 
       root.addEventListener("input", event => {
@@ -561,6 +586,7 @@
       reduceMotion.addEventListener?.("change", () => { artworkDirty = true; });
 
       function key(event) {
+        unlockDraft();
         const interactive = event.target instanceof HTMLElement &&
           ["BUTTON", "INPUT", "SELECT"].includes(event.target.tagName);
         if (page && event.key === "Escape") {
@@ -569,7 +595,7 @@
           else closePage();
           return true;
         }
-        if (g.state === "levelup" && gameScreen.querySelector(".is-opening") &&
+        if (g.state === "levelup" && lockedDraft &&
             (["Enter", "Tab"].includes(event.key) || /^[1-4]$/.test(event.key))) return true;
         if (g.state === "levelup" && banishing && /^[1-4]$/.test(event.key)) {
           event.preventDefault();

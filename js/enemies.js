@@ -30,7 +30,8 @@
   ];
   const crowd = [];
   const threats = [];
-  const bulletColors = { blue: "#82d3ff", zombie: "#c8f3a6", prod: "#ff8e75", popup: "#ffdf80" };
+  const bulletColors = { blue: "#ff758b", zombie: "#ff967b", prod: "#ff695d", popup: "#ffad79" };
+  const dangerColor = "#ff7d87";
   const phaseThresholds = [0.68, 0.34, 0];
 
   function init(g) {
@@ -164,7 +165,7 @@
   }
 
   function warning(g, e, type, x, y, size, angle, delay, damage) {
-    g.warnings.use({ type, x, y, size, angle, color: defs[e.type].color, delay, life: delay, damage, fired: false, owner: e.id });
+    g.warnings.use({ type, x, y, size, angle, delay, life: delay, damage, fired: false, owner: e.id });
   }
 
   function clearHazards(g, owner) {
@@ -422,7 +423,7 @@
       ctx.save();
       ctx.translate(w.x, w.y);
       ctx.rotate(w.angle);
-      ctx.strokeStyle = ctx.fillStyle = w.color;
+      ctx.strokeStyle = ctx.fillStyle = dangerColor;
       ctx.lineWidth = fired ? 4 : 2.5;
       ctx.globalAlpha = fired ? clamp(0.83 + w.life / 0.25, 0, 0.83) : 0.36 + progress * 0.36;
       if (!fired) ctx.setLineDash(dashes);
@@ -451,7 +452,7 @@
       const directional = e.type === "spam" || e.type === "popup" || e.type === "zombie" || (e.type === "blue" && e.phase === 1);
       ctx.save();
       ctx.translate(e.x, e.y);
-      ctx.strokeStyle = e.boss ? "#fff2bd" : defs[e.type].color;
+      ctx.strokeStyle = e.boss ? "#ffc1a4" : dangerColor;
       ctx.lineWidth = e.boss ? 3 : 2;
       ctx.setLineDash(dashes);
       ctx.beginPath();
@@ -482,13 +483,13 @@
         ctx.fill();
         ctx.globalAlpha = 1;
       }
-      ctx.strokeStyle = "#29263b";
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#361629";
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.r, 0, TAU);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = "#fff5dc";
+      ctx.fillStyle = "#fff6ea";
       ctx.beginPath();
       ctx.arc(b.x - 1, b.y - 1, b.r * 0.4, 0, TAU);
       ctx.fill();

@@ -192,10 +192,39 @@ async function check(name, width, height, mobile) {
         }
       });
     ` });
+    if (!mobile) await send("Page.addScriptToEvaluateOnNewDocument", { source: `
+      const probe = window.testAudio = { targets: [], tones: 0 };
+      const prototype = AudioContext.prototype;
+      const createGain = prototype.createGain;
+      const createOscillator = prototype.createOscillator;
+      prototype.createGain = function () {
+        const node = createGain.call(this);
+        if (probe.targets.length < 6) {
+          const index = probe.targets.push(node.gain.value) - 1;
+          const setTarget = node.gain.setTargetAtTime.bind(node.gain);
+          node.gain.setTargetAtTime = (value, time, ramp) => {
+            probe.targets[index] = value;
+            return setTarget(value, time, ramp);
+          };
+        }
+        return node;
+      };
+      prototype.createOscillator = function () {
+        probe.tones++;
+        return createOscillator.call(this);
+      };
+    ` });
     await send("Page.navigate", { url: gameUrl });
     await state("title");
     await capture("01-title");
+    assert.ok(await evaluate(`(() => {
+      const stage = document.querySelector(".cast-stage").getBoundingClientRect();
+      const art = document.querySelector(".cast-feature").getBoundingClientRect();
+      const footer = document.querySelector(".title-footer").getBoundingClientRect();
+      return art.height <= stage.height && footer.bottom <= innerHeight + 1;
+    })()`), "Title preview and footer fit");
     await click('[data-action="select"][data-value="2"]');
+    if (!mobile) await eventually("testAudio.targets[3] === 1 && testAudio.tones > 1");
     await capture("02-character");
     for (const [step, page] of [["03-shop", "shop"], ["04-collection", "collection"], ["05-settings", "settings"]]) {
       await click('.desk-nav [data-action="' + page + '"]');
@@ -206,6 +235,20 @@ async function check(name, width, height, mobile) {
     await click('[data-action="select"][data-value="0"]');
     await click('[data-action="start"]');
     await state("playing");
+    if (!mobile) {
+      await eventually("testAudio.targets[3] === 0 && testAudio.targets[4] === 1");
+      await evaluate("testGame.changeSetting('sfx', .25); testGame.changeSetting('music', .33)");
+      await eventually("testAudio.targets[1] === .25 && testAudio.targets[2] === .33");
+      await click('[data-action="mute"]');
+      await eventually("testAudio.targets[0] === 0");
+      await click('[data-action="mute"]');
+      await eventually("testAudio.targets[0] === .25");
+      assert.ok(await evaluate(`(() => {
+        const before = testAudio.tones;
+        for (let i = 0; i < 15; i++) for (const name of ["shoot", "hit", "die"]) AOS.Audio.play(name);
+        return testAudio.tones - before <= 1;
+      })()`), "Simultaneous combat effects are throttled");
+    }
     await evaluate("__game.player.invuln = 60");
     if (mobile) {
       const point = { x: 72, y: height - 95, id: 1 };
@@ -270,16 +313,44 @@ async function check(name, width, height, mobile) {
     await state("levelup");
     await capture("08-levelup");
     const first = await evaluate("testGame.choices[0]");
+    const draft = await evaluate("JSON.stringify(testGame.choices)");
+    const levelTime = await evaluate("testGame.time");
+    await key("Escape", "Escape");
+    await state("paused");
+    await key("Digit1", "1");
+    assert.equal(await evaluate("testGame.time"), levelTime);
+    await key("Escape", "Escape");
+    await state("levelup");
+    assert.equal(await evaluate("JSON.stringify(testGame.choices)"), draft);
+    checks.push("pause-preserves-level-up");
     await key("Digit1", "1");
     await state("playing");
     assert.ok(await evaluate(`Boolean(__game.player.weapons[${JSON.stringify(first.id)}] || __game.player.passives[${JSON.stringify(first.id)}])`));
+    assert.ok(await evaluate(`(() => {
+      __game.forceLevelUp();
+      __game.player.xp = __game.player.nextXp;
+      const level = __game.player.level;
+      const press = () => document.dispatchEvent(new KeyboardEvent("keydown", {
+        key: "1", code: "Digit1", bubbles: true
+      }));
+      press();
+      press();
+      return testGame.state === "levelup" && __game.player.level === level + 1 &&
+        !testGame.canChooseReward() && testGame.choices.length > 0;
+    })()`), "A double activation cannot consume a second draft");
+    await eventually("testGame.canChooseReward()");
+    await key("Digit1", "1");
+    await state("playing");
+    checks.push("chained-draft-double-activation");
     await evaluate("__game.player.xp = 0; __game.player.nextXp = Infinity");
     await evaluate("testGame.spawnLoot('chest', __game.player.x, __game.player.y)");
     await eventually("__game.state === 'levelup' && testGame.reward === 'chest'");
     assert.equal(await evaluate("testGame.choices.length"), 4);
     await key("Digit1", "1");
     assert.equal(await evaluate("__game.state"), "levelup", "Opening animation blocks premature choice");
-    await wait(720);
+    await wait(100);
+    await capture("09a-chest-opening");
+    await eventually("testGame.canChooseReward() && !document.querySelector('.chest-reveal')");
     await capture("09-four-choices");
     await click('[data-action="choice"][data-value="3"]');
     await state("playing");
@@ -290,6 +361,12 @@ async function check(name, width, height, mobile) {
       await wait(80);
     }
     await eventually("testGame.boss?.type === 'blue' && testGame.time >= 300 - 1e-7");
+    if (!mobile) {
+      await eventually("testAudio.targets[4] === 0 && testAudio.targets[5] === 1");
+      const tones = await evaluate("testAudio.tones");
+      await eventually("testAudio.tones > " + tones);
+      checks.push("synthesized-title-battle-boss-and-audio-settings");
+    }
     await evaluate(`(() => {
       for (const id of Object.keys(AOS.WeaponDefs).slice(0, 6)) AOS.Upgrades.apply(testGame, { kind: "weapon", id });
       for (const id of Object.keys(AOS.Passives).slice(0, 6)) AOS.Upgrades.apply(testGame, { kind: "passive", id });
@@ -317,6 +394,26 @@ async function check(name, width, height, mobile) {
     await eventually("testGame.boss?.type === 'prod'");
     assert.ok(await evaluate("!testGame.enemyBullets.items.some(item => item.owner === " + replaced + ")"));
     checks.push("boss-replacement");
+    await evaluate("testGame.openReward('chest')");
+    const opening = await evaluate("testGame.chestAnim");
+    await key("Escape", "Escape");
+    await state("paused");
+    assert.ok(await evaluate(`(() => {
+      const hp = testGame.boss.hp;
+      const time = testGame.time;
+      testGame.damage(testGame.boss, hp * 10, "code");
+      testGame.hurt(__game.player.maxHp * 10);
+      testGame.update(1 / 60);
+      return testGame.boss.hp === hp && testGame.time === time && __game.player.hp > 0;
+    })()`), "Combat cannot resolve while a reward is suspended");
+    await key("Escape", "Escape");
+    await state("levelup");
+    assert.equal(await evaluate("testGame.chestAnim"), opening);
+    assert.equal(await evaluate("testGame.reward"), "chest");
+    await eventually("testGame.canChooseReward()");
+    await key("Digit1", "1");
+    await state("playing");
+    checks.push("boss-freezes-through-chest-and-pause");
     const phases = await evaluate(`(() => {
       const game = testGame;
       const history = new Set();
@@ -343,6 +440,79 @@ async function check(name, width, height, mobile) {
     await evaluate("__game.grantMeta(500); __game.openShop()");
     await eventually("__game.state === 'title' && document.querySelector('.shop-pane') && testGame.save.points >= 500");
     checks.push("autostart-debug-and-shop-hooks");
+    if (!mobile) {
+      const points = await evaluate("testGame.save.points");
+      const alternate = await browser.send("Target.createTarget", { url: "about:blank", background: true });
+      try {
+        const tab = await browser.send("Target.attachToTarget", { targetId: alternate.targetId, flatten: true });
+        const sendAlternate = (method, params) => browser.send(method, params, tab.sessionId);
+        await sendAlternate("Runtime.enable");
+        await sendAlternate("Log.enable");
+        await sendAlternate("Page.addScriptToEvaluateOnNewDocument", { source: `
+          // Keep a deliberately stale in-memory snapshot in this tab.
+          window.addEventListener("storage", event => event.stopImmediatePropagation(), true);
+        ` });
+        await sendAlternate("Page.navigate", { url: gameUrl });
+        const alternateEval = async expression => {
+          const response = await sendAlternate("Runtime.evaluate", { expression, returnByValue: true });
+          assert.equal(response.exceptionDetails, undefined);
+          return response.result.value;
+        };
+        const alternateReady = Date.now() + 10000;
+        while (Date.now() < alternateReady && !(await alternateEval("window.__game?.state === 'title'"))) await wait(60);
+        assert.equal(await alternateEval("__game.state"), "title");
+        await evaluate("__game.grantMeta(173); testGame.changeSetting('music', .41)");
+        assert.equal(await alternateEval("__game.grantMeta(89)"), points + 262);
+        await eventually("testGame.save.points === " + (points + 262));
+        await evaluate("__game.grantMeta(27)");
+      } finally {
+        await browser.send("Target.closeTarget", { targetId: alternate.targetId });
+      }
+      assert.deepEqual(await evaluate(`(() => {
+        const save = JSON.parse(localStorage.getItem(AOS.Save.key));
+        return [save.points, save.settings.music];
+      })()`), [points + 289, .41]);
+      checks.push("stale-tab-preserves-points-and-settings");
+    }
+    await evaluate("__game.start(0); testGame.openReward('chest'); testGame.pause()");
+    await click('[data-action="restart"]');
+    await eventually("testGame.state === 'playing' && testGame.reward === '' && testGame.chestAnim === 0 && !document.querySelector('.chest-reveal')");
+    checks.push("restart-interrupts-chest-animation");
+    await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+    assert.ok(await evaluate(`(() => {
+      testGame.openReward("chest");
+      return testGame.canChooseReward() && !document.querySelector(".chest-reveal");
+    })()`));
+    await key("Digit1", "1");
+    await state("playing");
+    await send("Emulation.setEmulatedMedia", { features: [] });
+    checks.push("reduced-motion-chest-is-immediate");
+    const initialEnemies = await evaluate(`(() => {
+      const game = testGame;
+      const p = game.player;
+      p.invuln = 10;
+      p.nextXp = Infinity;
+      __game.setTime(535);
+      for (const id of ["pulse", "laser", "cloud", "coffee"]) {
+        for (let lv = 0; lv < 5; lv++) AOS.Upgrades.apply(game, { kind: "weapon", id });
+      }
+      for (let i = 0; i < 38; i++) {
+        game.director.credit = 2;
+        AOS.Enemies.schedule(game, 0);
+      }
+      game.enemyPool.items.forEach((enemy, i) => {
+        const angle = i * 2.39996;
+        const distance = 68 + i * 3.5;
+        enemy.x = p.x + Math.cos(angle) * distance;
+        enemy.y = p.y + Math.sin(angle) * distance;
+      });
+      return game.enemyPool.items.length;
+    })()`);
+    assert.ok(initialEnemies >= 76);
+    await wait(850);
+    await capture("14-crowd");
+    report.crowd = await evaluate("({ enemies: __game.enemies, fps: __game.fps })");
+    report.crowd.initialEnemies = initialEnemies;
     assert.deepEqual(browser.console, [], "Browser console messages");
   } catch (error) {
     report.failure = error.stack;

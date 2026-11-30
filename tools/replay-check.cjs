@@ -3,11 +3,25 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { execFileSync } = require("node:child_process");
 
 const root = path.resolve(__dirname, "..");
 const modules = ["util", "save", "enemies", "weapons", "upgrades", "game"];
 const seeds = [51321, 78493, 126917];
 const tick = 1 / 60;
+const args = process.argv.slice(2);
+const [output, ...characters] = args.filter(arg => !arg.startsWith("--"));
+const revision = args.find(arg => arg.startsWith("--revision="))?.slice("--revision=".length);
+const casual = args.includes("--casual");
+const steerEvery = casual ? 36 : 12;
+const bulletRange = casual ? 110 : 160;
+const only = characters.map(Number);
+const sources = modules.map(name => {
+  const relative = `js/${name}.js`;
+  const file = path.join(root, relative);
+  const source = revision ? execFileSync("git", ["show", `${revision}:${relative}`], { cwd: root, encoding: "utf8" }) : fs.readFileSync(file, "utf8");
+  return { file, source };
+});
 
 function instance(seed) {
   const sandbox = vm.createContext({
@@ -21,10 +35,7 @@ function instance(seed) {
   sandbox.window = sandbox;
   vm.runInContext(`let seed = ${seed};
     Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);`, sandbox);
-  for (const name of modules) {
-    const file = path.join(root, "js", name + ".js");
-    vm.runInContext(fs.readFileSync(file, "utf8"), sandbox, { filename: file });
-  }
+  for (const { file, source } of sources) vm.runInContext(source, sandbox, { filename: file });
   sandbox.AOS.UI = { init: () => ({ render() {}, update() {} }) };
   sandbox.AOS.Audio = { play() {}, update() {} };
   const game = new sandbox.AOS.Game({ getContext: () => ({}), addEventListener() {} });
@@ -64,7 +75,7 @@ function steer(game, seed) {
   if (!goal && game.boss && Math.hypot(game.boss.x - p.x, game.boss.y - p.y) > 235) goal = game.boss;
   const heading = goal ? Math.atan2(goal.y - p.y, goal.x - p.x) : game.time * .88 + seed;
   const nearby = game.enemyPool.items.filter(e => (e.x - p.x) ** 2 + (e.y - p.y) ** 2 < 240 ** 2);
-  const bullets = game.enemyBullets.items.filter(e => (e.x - p.x) ** 2 + (e.y - p.y) ** 2 < 160 ** 2);
+  const bullets = game.enemyBullets.items.filter(e => (e.x - p.x) ** 2 + (e.y - p.y) ** 2 < bulletRange ** 2);
   let direction = { dx: 0, dy: 0 };
   let value = -Infinity;
   for (let i = 0; i <= 8; i++) {
@@ -105,11 +116,13 @@ function replay(seed, character) {
     return amount;
   };
   const prompts = { level: [0, 0], chest: [0, 0] };
+  const promptsAt8 = { level: [0, 0], chest: [0, 0] };
   let minimumLateBossHp = 100;
+  let minimumAfter8Hp = 100;
   let priorBoss = 0;
   const bossFights = [];
   for (let step = 0; step < 960 * 60; step++) {
-    if (step % 12 === 0 || !game.joystick.dx && !game.joystick.dy && step % 6 === 0) steer(game, seed);
+    if (step % steerEvery === 0 || !game.joystick.dx && !game.joystick.dy && step % (steerEvery / 2) === 0) steer(game, seed);
     game.update(tick);
     game.animate(tick);
     ms += tick * 1000;
@@ -117,9 +130,12 @@ function replay(seed, character) {
       priorBoss = game.boss.id;
       bossFights.push({ start: Math.round(game.time), type: game.boss.type });
     }
-    if (game.boss?.type === "prod") minimumLateBossHp = Math.min(minimumLateBossHp, 100 * game.player.hp / game.player.maxHp);
+    const hpPercent = 100 * game.player.hp / game.player.maxHp;
+    if (game.time >= 480) minimumAfter8Hp = Math.min(minimumAfter8Hp, hpPercent);
+    if (game.boss?.type === "prod") minimumLateBossHp = Math.min(minimumLateBossHp, hpPercent);
     while (game.state === "levelup") {
       prompts[game.reward][Number(game.time >= 600)]++;
+      promptsAt8[game.reward][Number(game.time >= 480)]++;
       ms += 1000;
       if (!game.choose(select(game, A))) throw new Error("Replay could not resolve " + game.reward);
     }
@@ -129,23 +145,21 @@ function replay(seed, character) {
   const shares = values => Object.fromEntries(Object.entries(values).map(([id, amount]) => [id, amount / total]));
   return {
     seed, character, name: A.Characters[character].name, state: game.state, seconds: game.time,
-    kills: game.kills, level: game.player.level, prompts, bossFights, bossKills: game.bossKills,
-    finalHpPercent: 100 * game.player.hp / game.player.maxHp, minimumLateBossHp,
+    kills: game.kills, level: game.player.level, prompts, promptsAt8, bossFights, bossKills: game.bossKills,
+    finalHpPercent: 100 * game.player.hp / game.player.maxHp, minimumAfter8Hp, minimumLateBossHp,
     damage: shares(game.weaponDamage), stages: shares(stages)
   };
 }
 
 const runs = [];
-const only = process.argv.slice(3).map(Number);
 for (const seed of seeds) {
   for (let character = 0; character < 5; character++) {
     if (only.length && !only.includes(character)) continue;
     const run = replay(seed, character);
     runs.push(run);
-    const { state, seconds, level, prompts } = run;
-    console.log(`${seed}/${character} ${state} ${seconds.toFixed(1)}s L${level} ${JSON.stringify(prompts)}`);
+    const { state, seconds, level, promptsAt8 } = run;
+    console.log(`${seed}/${character} ${state} ${seconds.toFixed(1)}s L${level} ${JSON.stringify(promptsAt8)}`);
   }
 }
-const report = { dimensions: [390, 844], runs };
-const output = process.argv[2];
+const report = { dimensions: [390, 844], steering: casual ? "600ms checks, 110-unit bullet scan" : "200ms checks, 160-unit bullet scan", revision: revision || null, runs };
 if (output) fs.writeFileSync(path.join(root, "_codex", "test", path.basename(output)), JSON.stringify(report, null, 2) + "\n");

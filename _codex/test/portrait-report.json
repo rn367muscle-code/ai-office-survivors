@@ -12,21 +12,33 @@
     "06-gameplay",
     "07-pause",
     "08-levelup",
+    "pause-preserves-level-up",
+    "chained-draft-double-activation",
+    "09a-chest-opening",
     "09-four-choices",
     "10-boss",
     "11-gameover",
     "12-restart",
     "boss-replacement",
+    "boss-freezes-through-chest-and-pause",
     "13-victory",
     "endless-and-record",
-    "autostart-debug-and-shop-hooks"
+    "autostart-debug-and-shop-hooks",
+    "restart-interrupts-chest-animation",
+    "reduced-motion-chest-is-immediate",
+    "14-crowd"
   ],
   "console": [],
   "gameplay": {
-    "seconds": 30.083333333332906,
-    "enemies": 11,
-    "kills": 36,
-    "fps": 60.00032628044745
+    "seconds": 30.133333333332903,
+    "enemies": 9,
+    "kills": 38,
+    "fps": 59.991091159579746
+  },
+  "crowd": {
+    "enemies": 53,
+    "fps": 60.00930801868402,
+    "initialEnemies": 76
   },
   "browserDiagnostics": []
 }

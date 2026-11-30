@@ -224,20 +224,20 @@
   }
 
   function pulse(g, p, w, n, evolved) {
-    const radius = (evolved ? 575 : 89 + n * 12) * p.stats.area;
+    const radius = (evolved ? 380 : 89 + n * 12) * p.stats.area;
     if (!nearest(g, p.x, p.y, radius + 60)) return .25;
     const item = shot(g, "pulse", "pulse", p.x, p.y, radius, evolved ? .78 : .53,
-      evolved ? 108 : 26 + n * 6.5, evolved);
+      evolved ? 92 : 26 + n * 6.5, evolved);
     if (item) item.knock = evolved ? 170 : 96 + n * 8;
     if (evolved) {
-      const repeat = shot(g, "pulse", "pulse", p.x, p.y, radius * .92, 1.02, 48, true);
+      const repeat = shot(g, "pulse", "pulse", p.x, p.y, radius * .92, 1.02, 33, true);
       if (repeat) {
         repeat.timer = .28;
         repeat.knock = 95;
       }
     }
     g.sound("shoot");
-    return evolved ? 1.9 : 2.12 - n * .094;
+    return evolved ? 2.12 : 2.12 - n * .094;
   }
 
   function firewall(g, p, w, n, evolved) {
@@ -289,14 +289,15 @@
   function cloud(g, p, w, n, evolved) {
     const range = 410 + n * 19;
     const count = evolved ? 4 : 1 + (n >= 4) + (n >= 7);
+    const interval = evolved ? 1.36 : 1.92 - n * .075;
     const used = g.arsenal.chained;
     used.clear();
     for (let i = 0; i < count; i++) {
       const target = nearest(g, p.x, p.y, range, used);
-      if (!target) return i === 0 ? .21 : evolved ? 1.28 : 1.92 - n * .075;
+      if (!target) return i === 0 ? .21 : interval;
       used.add(target.id);
       const delay = .34 + i * .105;
-      const item = shot(g, "cloud", "cloud", target.x, target.y, (evolved ? 114 : 54 + n * 5) * p.stats.area,
+      const item = shot(g, "cloud", "cloud", target.x, target.y, (evolved ? 106 : 54 + n * 5) * p.stats.area,
         delay + (evolved ? 1.18 : .36), evolved ? 82 : 41 + n * 6, evolved);
       if (item) {
         item.timer = delay;
@@ -304,7 +305,7 @@
         item.knock = 72;
       }
     }
-    return evolved ? 1.28 : 1.92 - n * .075;
+    return interval;
   }
 
   function merge(g, p, w, n, evolved) {
@@ -431,7 +432,7 @@
       case "cloud":
         if (item.count > 0 && item.age >= item.timer) {
           radiusHits(g, item, item.r);
-          if (item.count === 3) item.power *= .43;
+          if (item.count === 3) item.power *= .33;
           item.count--;
           item.timer += .37;
           if (item.count === 2 || !item.evolved) {
@@ -591,7 +592,8 @@
       ctx.strokeStyle = "#19283c";
       ctx.lineWidth = 1.35;
       ctx.beginPath();
-      ctx.roundRect(-r, -r, 2 * r, 2 * r, 2);
+      if (ctx.roundRect) ctx.roundRect(-r, -r, 2 * r, 2 * r, 2);
+      else ctx.rect(-r, -r, 2 * r, 2 * r);
       ctx.fill();
       ctx.stroke();
       ctx.strokeStyle = "#1c4058";
@@ -812,7 +814,8 @@
     ctx.strokeStyle = item.evolved ? "#ffd281" : "#ffab9f";
     ctx.lineWidth = 1.7;
     ctx.beginPath();
-    ctx.roundRect(-9, -9, 18, 18, 3);
+    if (ctx.roundRect) ctx.roundRect(-9, -9, 18, 18, 3);
+    else ctx.rect(-9, -9, 18, 18);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = armed ? "#fff6bc" : "#7988ad";
@@ -887,7 +890,7 @@
     const count = coffeeCount(level, evolved);
     const orbit = coffeeRadius(p, level, evolved);
     const size = (evolved ? 46 : 32 + level * 1.1) * p.stats.area;
-    halo(ctx, p.x, p.y, orbit, evolved ? "#ffc680" : "#ff96b8", evolved ? .43 : .24, 1.5);
+    halo(ctx, p.x, p.y, orbit, evolved ? "#a9f6d4" : "#9cdfe8", evolved ? .43 : .24, 1.5);
     for (let i = 0; i < count; i++) {
       const angle = w.angle + i * TAU / count;
       const x = p.x + Math.cos(angle) * orbit;
