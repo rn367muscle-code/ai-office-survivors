@@ -1,0 +1,706 @@
+(() => {
+  "use strict";
+  const A = window.AOS;
+  const { clamp, TAU } = A;
+  const STEPS = 1 / 60;
+  const MOVEMENT = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"]);
+
+  class Game {
+    constructor(canvas, root) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext("2d", { alpha: false });
+      this.save = A.Save.load();
+      this.settings = this.save.settings;
+      this.enemyPool = new A.Pool(300);
+      this.gems = new A.Pool(1100);
+      this.effects = new A.Pool(670);
+      this.numbers = new A.Pool(210);
+      this.grid = new A.Grid();
+      this.keys = new Set();
+      this.joystick = { id: null, x: 0, y: 0, dx: 0, dy: 0 };
+      this.camera = { x: 0, y: 0 };
+      this.state = "title";
+      this.charIndex = 0;
+      this.visualTime = 0;
+      this.time = 0;
+      this.kills = 0;
+      this.earned = 0;
+      this.fps = 60;
+      this.qualityScale = 1;
+      this.hitFlash = 0;
+      this.shake = 0;
+      this.dt = STEPS;
+      this.debug = false;
+      this.accumulator = 0;
+      this.last = 0;
+      this.saveDirty = false;
+      this.nextSave = 0;
+      this.frame = this.frame.bind(this);
+      this.resize = this.resize.bind(this);
+      this.resize();
+      this.ui = A.UI.init(this, root);
+      this.input();
+      this.ui.render();
+    }
+
+    run() {
+      requestAnimationFrame(this.frame);
+    }
+
+    input() {
+      const cancelMovement = () => {
+        this.clearInput();
+        if (this.state === "playing" || this.state === "levelup") this.pause();
+      };
+      window.addEventListener("resize", this.resize);
+      window.addEventListener("orientationchange", this.resize);
+      window.addEventListener("blur", cancelMovement);
+      window.addEventListener("pagehide", () => this.flushSave());
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          cancelMovement();
+          this.flushSave();
+        }
+      });
+      document.addEventListener("pointerdown", event => { if (event.isTrusted) A.Audio.unlock(); }, { passive: true });
+      document.addEventListener("keydown", event => {
+        if (event.isTrusted) A.Audio.unlock();
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        const controlFocused = event.target instanceof HTMLElement && event.target.matches("input, select, textarea");
+        if (MOVEMENT.has(event.code)) {
+          if (controlFocused) return;
+          if (this.state === "playing") {
+            event.preventDefault();
+            this.keys.add(event.code);
+          }
+          return;
+        }
+        if (event.repeat) return;
+        if (this.ui.key(event)) {
+          event.preventDefault();
+          return;
+        }
+        if (this.state === "levelup" && /^[1-4]$/.test(event.key)) {
+          event.preventDefault();
+          this.choose(Number(event.key) - 1);
+        } else if (!controlFocused && (event.code === "Escape" || event.code === "KeyP")) {
+          if (this.state === "playing" || this.state === "levelup") this.pause();
+          else if (this.state === "paused") this.resume();
+          else if (event.code === "Escape" && (this.state === "gameover" || this.state === "victory")) this.toTitle();
+        }
+      });
+      document.addEventListener("keyup", event => this.keys.delete(event.code));
+      const pad = this.joystick;
+      this.canvas.addEventListener("pointerdown", event => {
+        if (this.state !== "playing" || event.pointerType === "mouse" || pad.id !== null) return;
+        event.preventDefault();
+        pad.id = event.pointerId;
+        this.canvas.setPointerCapture(event.pointerId);
+        const fixed = this.settings.joystick === "fixed";
+        pad.x = fixed ? this.padRadius + 24 : event.clientX;
+        pad.y = fixed ? this.height - this.padRadius - 26 : event.clientY;
+        pad.dx = 0;
+        pad.dy = 0;
+        if (fixed) this.movePad(event);
+      }, { passive: false });
+      this.canvas.addEventListener("pointermove", event => {
+        if (event.pointerId !== pad.id) return;
+        event.preventDefault();
+        this.movePad(event);
+      }, { passive: false });
+      const releasePad = event => {
+        if (event.pointerId === pad.id) this.resetPad();
+      };
+      this.canvas.addEventListener("pointerup", releasePad);
+      this.canvas.addEventListener("pointercancel", releasePad);
+      this.canvas.addEventListener("lostpointercapture", releasePad);
+      this.canvas.addEventListener("contextmenu", event => event.preventDefault());
+    }
+
+    resetPad() {
+      const pad = this.joystick;
+      if (pad.id !== null && this.canvas.hasPointerCapture(pad.id)) this.canvas.releasePointerCapture(pad.id);
+      pad.id = null;
+      pad.dx = 0;
+      pad.dy = 0;
+    }
+
+    clearInput() {
+      this.keys.clear();
+      this.resetPad();
+    }
+
+    movePad(event) {
+      const pad = this.joystick;
+      const dx = event.clientX - pad.x;
+      const dy = event.clientY - pad.y;
+      const length = Math.hypot(dx, dy);
+      const strength = clamp((length - 5) / (this.padRadius - 5), 0, 1);
+      const scale = length && strength / length;
+      pad.dx = dx * scale;
+      pad.dy = dy * scale;
+    }
+
+    resize() {
+      this.width = Math.max(1, window.innerWidth);
+      this.height = Math.max(1, window.innerHeight);
+      this.dpr = Math.min(2, window.devicePixelRatio || 1);
+      this.canvas.width = Math.round(this.width * this.dpr);
+      this.canvas.height = Math.round(this.height * this.dpr);
+      this.zoom = clamp(Math.min(this.width, this.height) / 760, 0.82, 1.22);
+      this.padRadius = clamp(Math.min(this.width, this.height) * 0.13, 43, 63);
+      if (this.joystick.id !== null) this.resetPad();
+    }
+
+    start(index = this.charIndex) {
+      if (this.player && this.state !== "title") this.settle();
+      this.charIndex = clamp(Number.isFinite(index) ? Math.floor(index) : 0, 0, A.Characters.length - 1);
+      const character = A.Characters[this.charIndex];
+      this.clearInput();
+      this.enemyPool.clear();
+      this.gems.clear();
+      this.effects.clear();
+      this.numbers.clear();
+      this.grid.rebuild(this.enemyPool.items);
+      this.camera.x = this.camera.y = 0;
+      this.time = this.kills = this.earned = this.paidPoints = this.bonusPoints = this.bossKills = 0;
+      this.shake = this.hitFlash = this.hitStop = this.hitStopLock = this.gemCombo = this.comboTime = 0;
+      this.player = {
+        x: 0, y: 0, r: 16, hp: 0, maxHp: 0, level: 1, xp: 0, nextXp: 6,
+        invuln: 0, face: 1, weapons: {}, passives: {}, stats: {}, moving: false
+      };
+      this.weaponDamage = {};
+      this.choices = [];
+      this.reward = "";
+      this.chestAnim = 0;
+      this.banned = new Set();
+      this.tools = {
+        revive: this.save.perks.revive || 0,
+        reroll: this.save.perks.reroll || 0,
+        skip: this.save.perks.skip || 0,
+        banish: this.save.perks.banish || 0
+      };
+      this.endless = false;
+      this.newRecord = false;
+      this.announcement = null;
+      this.boss = null;
+      this.tutorial = !this.save.tutorialSeen;
+      A.Weapons.init(this);
+      A.Enemies.init(this);
+      A.Upgrades.apply(this, { kind: "weapon", id: character.weapon });
+      A.Upgrades.recalculate(this);
+      this.transition("playing");
+    }
+
+    transition(state) {
+      this.state = state;
+      this.accumulator = 0;
+      this.clearInput();
+      this.ui.render();
+    }
+
+    pause() {
+      if (this.state !== "playing" && this.state !== "levelup") return;
+      this.resumeState = this.state;
+      this.transition("paused");
+    }
+
+    resume() {
+      if (this.state !== "paused") return;
+      this.transition(this.resumeState || "playing");
+    }
+
+    toTitle() {
+      if (this.player && this.state !== "title") this.settle();
+      this.transition("title");
+    }
+
+    continueEndless() {
+      if (this.state !== "victory") return;
+      this.endless = true;
+      this.player.invuln = Math.max(this.player.invuln, 1.4);
+      this.announce("開啟無盡模式", "下一位頭目將在五分鐘週期出現", 2.5);
+      this.transition("playing");
+    }
+
+    forceLevelUp() {
+      if (this.state === "playing") this.openReward("level");
+    }
+
+    setTime(seconds) {
+      if (!this.player || !Number.isFinite(seconds)) return;
+      const next = Math.max(0, seconds);
+      A.Enemies.jump(this, next);
+      this.time = next;
+    }
+
+    dismissTutorial() {
+      this.tutorial = false;
+      this.save.tutorialSeen = true;
+      this.flushSave();
+      this.ui.update();
+    }
+
+    announce(title, subtitle, duration = 2) {
+      this.announcement = { title, subtitle, until: performance.now() + duration * 1000 };
+    }
+
+    discover(group, id) {
+      const list = this.save.seen[group];
+      if (list && !list.includes(id)) {
+        list.push(id);
+        this.saveDirty = true;
+      }
+    }
+
+    flushSave() {
+      A.Save.write(this.save);
+      this.saveDirty = false;
+    }
+
+    changeSetting(key, value) {
+      if (!(key in this.settings)) return;
+      if (key === "music" || key === "sfx") {
+        const volume = Number(value);
+        if (!Number.isFinite(volume)) return;
+        this.settings[key] = clamp(volume, 0, 1);
+      } else if (key === "quality") {
+        if (!["auto", "high", "low"].includes(value)) return;
+        this.settings[key] = value;
+      } else if (key === "joystick") {
+        if (!["floating", "fixed"].includes(value)) return;
+        this.settings[key] = value;
+        this.resetPad();
+      } else {
+        this.settings[key] = Boolean(value);
+      }
+      A.Audio.update(this.settings, this.state);
+      this.flushSave();
+    }
+
+    grantMeta(amount) {
+      if (Number.isFinite(amount) && amount > 0) {
+        this.save.points = Math.min(Number.MAX_SAFE_INTEGER, this.save.points + Math.floor(amount));
+        this.flushSave();
+        this.ui.render();
+      }
+      return this.save.points;
+    }
+
+    purchase(id) {
+      const perk = A.Shop.find(item => item.id === id);
+      if (!perk) return false;
+      const level = this.save.perks[id] || 0;
+      const cost = perk.cost * (level + 1);
+      if (level >= perk.max || this.save.points < cost) return false;
+      this.save.points -= cost;
+      this.save.perks[id] = level + 1;
+      this.flushSave();
+      return true;
+    }
+
+    unlock(index) {
+      const character = A.Characters[index];
+      if (!character || this.save.unlocked.includes(index) || this.save.points < character.cost) return false;
+      this.save.points -= character.cost;
+      this.save.unlocked.push(index);
+      this.flushSave();
+      return true;
+    }
+
+    resetSave() {
+      this.save = A.Save.fresh();
+      this.settings = this.save.settings;
+      this.flushSave();
+    }
+
+    settle() {
+      const points = Math.floor(this.time / 3 + this.kills * 0.67) + this.bossKills * 105 + this.bonusPoints;
+      this.earned = Math.max(this.earned, points);
+      const delta = this.earned - this.paidPoints;
+      if (delta > 0) {
+        this.save.points = Math.min(Number.MAX_SAFE_INTEGER, this.save.points + delta);
+        this.paidPoints = this.earned;
+      }
+      const record = this.save.record;
+      if (Math.floor(this.time) > Math.floor(record.time) || this.kills > record.kills) {
+        record.time = Math.max(record.time, this.time);
+        record.kills = Math.max(record.kills, this.kills);
+        this.newRecord = true;
+      }
+      this.flushSave();
+    }
+
+    sound(name, value) {
+      A.Audio.play(name, value);
+    }
+
+    effect(kind, x, y, color, count = 8) {
+      const total = Math.ceil(count * this.qualityScale);
+      for (let i = 0; i < total; i++) {
+        const a = Math.random() * TAU;
+        const speed = 20 + Math.random() * (kind === "level" || kind === "boss" ? 245 : 155);
+        const life = 0.21 + Math.random() * 0.4;
+        this.effects.use({
+          kind, x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life, maxLife: life,
+          color, size: 2 + Math.random() * (kind === "gem" ? 2.2 : 5.2)
+        });
+      }
+    }
+
+    damage(enemy, amount, weaponId, knockback = 0) {
+      if (enemy.slot < 0 || enemy.hp <= 0 || !Number.isFinite(amount) || amount <= 0) return 0;
+      const p = this.player;
+      const critical = Math.random() < p.stats.crit;
+      const power = amount * p.stats.attack * (critical ? 1.75 : 1);
+      const dealt = Math.min(enemy.hp, power);
+      enemy.hp -= power;
+      enemy.hit = critical ? 0.17 : 0.105;
+      this.weaponDamage[weaponId] = (this.weaponDamage[weaponId] || 0) + dealt;
+      if (knockback > 0) {
+        const dx = enemy.x - p.x;
+        const dy = enemy.y - p.y;
+        const scale = knockback * (enemy.boss ? 0.22 : enemy.type === "crash" ? 0.45 : 1) / Math.max(1, Math.hypot(dx, dy));
+        enemy.pushX += dx * scale;
+        enemy.pushY += dy * scale;
+      }
+      if (this.settings.numbers && (this.qualityScale > 0.5 || critical || this.numbers.items.length < 28)) {
+        this.numbers.use({
+          x: enemy.x + (Math.random() - 0.5) * 12, y: enemy.y - enemy.r * 0.6, life: 0.52, maxLife: 0.52,
+          text: String(Math.max(1, Math.round(power))), color: critical ? "#ffe186" : "#fff1da", crit: critical
+        });
+      }
+      if (critical && power >= 36 && this.hitStopLock <= 0) {
+        this.hitStop = Math.max(this.hitStop, 0.021);
+        this.hitStopLock = 0.20;
+        this.shake = Math.max(this.shake, 2);
+      }
+      if (enemy.hp > 0) {
+        this.sound("hit");
+        return dealt;
+      }
+      const boss = enemy.boss;
+      const type = enemy.type;
+      const x = enemy.x;
+      const y = enemy.y;
+      this.kills++;
+      this.effect(boss ? "boss" : "death", x, y, A.EnemyDefs[type].color, boss ? 65 : enemy.elite ? 21 : 8);
+      this.sound(boss ? "win" : "die");
+      this.enemyPool.remove(enemy);
+      A.Enemies.onDeath(this, enemy);
+      if (boss) {
+        this.boss = null;
+        this.bossKills++;
+        this.hitStop = 0.075;
+        this.shake = 11;
+        if (type === "prod" && !this.endless) {
+          this.enemyBullets.clear();
+          this.warnings.clear();
+          this.settle();
+          this.transition("victory");
+        } else {
+          this.announce(type === "blue" ? "你撐過了第一次當機！" : A.EnemyDefs[type].name + "已排除", "拾取頭目留下的寶箱", 3.0);
+        }
+      }
+      return dealt;
+    }
+
+    hurt(amount) {
+      const p = this.player;
+      if (p.invuln > 0) return;
+      p.hp = Math.max(0, p.hp - amount);
+      p.invuln = 0.70;
+      this.hitFlash = 1;
+      this.shake = 8;
+      this.hitStop = 0.036;
+      this.sound("hurt");
+      this.effect("hurt", p.x, p.y, "#ff818a", 13);
+      if (p.hp > 0) return;
+      if (this.tools.revive > 0) {
+        this.tools.revive--;
+        p.hp = p.maxHp * 0.55;
+        p.invuln = 2.4;
+        this.announce("備援電池啟動", "回復 55% 生命值", 1.9);
+        this.effect("revive", p.x, p.y, "#aefed1", 35);
+        this.sound("revive");
+        return;
+      }
+      this.settle();
+      this.transition("gameover");
+    }
+
+    spawnLoot(type, x, y, value = 1) {
+      if (!this.gems.free.length) {
+        const oldest = this.gems.items.find(item => item.type === "gem");
+        if (oldest) this.gems.remove(oldest);
+      }
+      return this.gems.use({ type, x, y, value, pulled: false, pull: 0, seed: Math.random() * TAU });
+    }
+
+    collect(item) {
+      const p = this.player;
+      if (item.type === "gem") {
+        p.xp += item.value * p.stats.xp;
+        this.gemCombo = this.comboTime > 0 ? this.gemCombo + 1 : 1;
+        this.comboTime = 0.85;
+        this.sound("gem", this.gemCombo);
+        this.effect("gem", item.x, item.y, item.value > 4 ? "#ffd679" : "#93e9dd", 3);
+      } else if (item.type === "coffee") {
+        p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.20);
+        this.effect("revive", p.x, p.y, "#abf4bc", 14);
+        this.sound("revive");
+      } else if (item.type === "magnet") {
+        for (const gem of this.gems.items) {
+          if (gem.type === "gem") gem.pulled = true;
+        }
+        this.effect("gem", p.x, p.y, "#bba8ff", 25);
+        this.sound("chest");
+      } else if (item.type === "chest") {
+        this.openReward("chest");
+      }
+    }
+
+    updateLoot(dt) {
+      const p = this.player;
+      const items = this.gems.items;
+      for (let i = items.length - 1; i >= 0; i--) {
+        const item = items[i];
+        const dx = p.x - item.x;
+        const dy = p.y - item.y;
+        const distance2 = dx * dx + dy * dy;
+        const reach = item.type === "gem" ? p.stats.pickup : 25;
+        if (!item.pulled && distance2 > reach * reach) continue;
+        const distance = Math.sqrt(distance2);
+        if (distance < 17 || item.type !== "gem") {
+          this.gems.remove(item);
+          this.collect(item);
+          if (this.state !== "playing") return;
+          continue;
+        }
+        item.pulled = true;
+        item.pull = Math.min(720, item.pull + 1560 * dt);
+        const step = Math.min(distance, Math.max(120, item.pull) * dt) / distance;
+        item.x += dx * step;
+        item.y += dy * step;
+        if (this.qualityScale >= 0.6 && Math.random() < 0.11) {
+          this.effect("gem", item.x, item.y, "#98e9d8", 1);
+        }
+      }
+      this.checkLevel();
+    }
+
+    checkLevel() {
+      if (this.player.xp < this.player.nextXp || this.state !== "playing") return;
+      this.player.xp -= this.player.nextXp;
+      this.openReward("level");
+    }
+
+    openReward(reward) {
+      const p = this.player;
+      this.reward = reward;
+      this.chestAnim = reward === "chest" ? performance.now() : 0;
+      if (reward === "level") {
+        p.level++;
+        p.nextXp = Math.floor(5 + p.level * 2.18 + p.level ** 1.36 * 0.30);
+      }
+      this.choices = A.Upgrades.roll(this);
+      this.effect("level", p.x, p.y, reward === "chest" ? "#ffdf81" : "#a5f5d0", 35);
+      this.sound(reward === "chest" ? "chest" : "level");
+      this.transition("levelup");
+    }
+
+    choose(index) {
+      if (this.state !== "levelup" || !this.choices[index]) return false;
+      A.Upgrades.apply(this, this.choices[index]);
+      this.finishReward();
+      return true;
+    }
+
+    finishReward() {
+      this.choices = [];
+      this.reward = "";
+      this.transition("playing");
+      this.checkLevel();
+    }
+
+    reroll() {
+      if (this.state !== "levelup" || this.tools.reroll <= 0) return false;
+      this.tools.reroll--;
+      this.choices = A.Upgrades.roll(this, this.choices);
+      this.ui.render();
+      return true;
+    }
+
+    skip() {
+      if (this.state !== "levelup" || this.tools.skip <= 0) return false;
+      this.tools.skip--;
+      this.finishReward();
+      return true;
+    }
+
+    banish(index) {
+      if (this.state !== "levelup" || this.tools.banish <= 0) return false;
+      const choice = this.choices[index];
+      if (!choice || !["weapon", "passive"].includes(choice.kind)) return false;
+      this.tools.banish--;
+      this.banned.add(choice.id);
+      this.choices = A.Upgrades.roll(this);
+      this.ui.render();
+      return true;
+    }
+
+    update(dt) {
+      const p = this.player;
+      const pad = this.joystick;
+      this.time += dt;
+      p.invuln = Math.max(0, p.invuln - dt);
+      this.comboTime -= dt;
+      const key = (a, b) => Number(this.keys.has(a) || this.keys.has(b));
+      let dx = pad.dx + key("KeyD", "ArrowRight") - key("KeyA", "ArrowLeft");
+      let dy = pad.dy + key("KeyS", "ArrowDown") - key("KeyW", "ArrowUp");
+      const length = Math.hypot(dx, dy);
+      if (length > 1) {
+        dx /= length;
+        dy /= length;
+      }
+      p.moving = length > 0.001;
+      if (Math.abs(dx) > 0.015) p.face = dx < 0 ? -1 : 1;
+      p.x += dx * p.stats.speed * dt;
+      p.y += dy * p.stats.speed * dt;
+      p.hp = Math.min(p.maxHp, p.hp + p.stats.regen * dt);
+      this.camera.x += (p.x - this.camera.x) * 0.105;
+      this.camera.y += (p.y - this.camera.y) * 0.105;
+
+      A.Enemies.schedule(this, dt);
+      A.Enemies.move(this, dt);
+      this.grid.rebuild(this.enemyPool.items);
+      A.Weapons.update(this, dt);
+      if (this.state !== "playing") return;
+      A.Enemies.hazards(this, dt);
+      if (this.state !== "playing") return;
+      this.updateLoot(dt);
+    }
+
+    animate(dt) {
+      this.visualTime += dt;
+      this.hitStopLock = Math.max(0, (this.hitStopLock || 0) - dt);
+      this.shake *= Math.exp(-dt * 15);
+      this.hitFlash = Math.max(0, this.hitFlash - dt * 3.8);
+      const effects = this.effects.items;
+      const damping = Math.exp(-dt * 3.1);
+      for (let i = effects.length - 1; i >= 0; i--) {
+        const fx = effects[i];
+        fx.life -= dt;
+        if (fx.life <= 0) {
+          this.effects.remove(fx);
+          continue;
+        }
+        fx.x += fx.vx * dt;
+        fx.y += fx.vy * dt;
+        fx.vx *= damping;
+        fx.vy *= damping;
+      }
+      const numbers = this.numbers.items;
+      for (let i = numbers.length - 1; i >= 0; i--) {
+        const n = numbers[i];
+        n.life -= dt;
+        n.y -= dt * (n.crit ? 54 : 37);
+        if (n.life <= 0) this.numbers.remove(n);
+      }
+    }
+
+    drawPad() {
+      if (this.state !== "playing") return;
+      const pad = this.joystick;
+      const r = this.padRadius;
+      const fixed = this.settings.joystick === "fixed" && matchMedia("(pointer: coarse)").matches;
+      if (pad.id === null && !fixed) return;
+      const x = pad.id === null ? r + 24 : pad.x;
+      const y = pad.id === null ? this.height - r - 26 : pad.y;
+      const c = this.ctx;
+      c.save();
+      c.globalAlpha = pad.id === null ? 0.42 : 0.83;
+      c.lineWidth = 2;
+      c.strokeStyle = "#89c3bd";
+      c.fillStyle = "#263949dc";
+      c.beginPath();
+      c.arc(x, y, r, 0, TAU);
+      c.fill();
+      c.stroke();
+      c.beginPath();
+      c.arc(x + pad.dx * r * 0.76, y + pad.dy * r * 0.76, r * 0.30, 0, TAU);
+      c.fillStyle = "#a6efd3";
+      c.fill();
+      c.restore();
+    }
+
+    draw() {
+      const ctx = this.ctx;
+      const p = this.player;
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      if (this.state === "title" || !p) {
+        A.Art.title(ctx, this);
+        return;
+      }
+      const { x, y } = this.camera;
+      const jolt = this.settings.shake ? this.shake : 0;
+      ctx.fillStyle = "#132230";
+      ctx.fillRect(0, 0, this.width, this.height);
+      ctx.save();
+      ctx.translate(this.width * 0.5 + Math.sin(this.visualTime * 193) * jolt,
+        this.height * 0.5 + Math.cos(this.visualTime * 155) * jolt);
+      ctx.scale(this.zoom, this.zoom);
+      ctx.translate(-x, -y);
+      const halfW = this.width / (this.zoom * 2) + 100;
+      const halfH = this.height / (this.zoom * 2) + 100;
+      A.Art.floor(ctx, this);
+      for (const item of this.gems.items) {
+        if (Math.abs(item.x - x) < halfW && Math.abs(item.y - y) < halfH) A.Art.loot(ctx, item, this.visualTime);
+      }
+      A.Enemies.draw(ctx, this);
+      A.Weapons.draw(ctx, this);
+      for (const e of this.enemyPool.items) {
+        if (Math.abs(e.x - x) < halfW && Math.abs(e.y - y) < halfH) A.Art.enemy(ctx, e, this.visualTime);
+      }
+      A.Art.player(ctx, p, this.charIndex, this.visualTime);
+      A.Art.effects(ctx, this);
+      ctx.restore();
+      A.Art.overlay(ctx, this);
+      this.drawPad();
+    }
+
+    frame(now) {
+      const raw = this.last ? (now - this.last) / 1000 : STEPS;
+      this.last = now;
+      const dt = Math.min(0.10, Math.max(0, raw));
+      if (raw > 0 && raw < 0.25) this.fps += (1 / raw - this.fps) * 0.065;
+      if (this.settings.quality === "auto") {
+        this.qualityScale += (clamp((this.fps - 24) / 30, 0.25, 1) - this.qualityScale) * 0.045;
+      } else {
+        this.qualityScale = this.settings.quality === "low" ? 0.34 : 1;
+      }
+      if (this.hitStop > 0) this.hitStop -= dt;
+      if (this.state === "playing" && this.hitStop <= 0) {
+        this.accumulator += dt;
+        while (this.accumulator >= STEPS && this.state === "playing") {
+          this.accumulator -= STEPS;
+          this.update(STEPS);
+          if (this.hitStop > 0) break;
+        }
+      } else {
+        this.accumulator = 0;
+      }
+      this.animate(dt);
+      this.draw();
+      this.ui.update();
+      A.Audio.update(this.settings, this.state);
+      if (this.saveDirty && now >= this.nextSave) {
+        this.flushSave();
+        this.nextSave = now + 3300;
+      }
+      requestAnimationFrame(this.frame);
+    }
+  }
+
+  A.Game = Game;
+})();

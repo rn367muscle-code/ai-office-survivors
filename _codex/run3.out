@@ -1,0 +1,7 @@
+已完成《AI 辦公室求生記》。雙擊 [index.html](D:/GAME/survivors-web/index.html) 即可離線遊玩。
+
+遊戲包含 5 位可玩角色、11 種武器及對應進化、9 種被動、3 場多階段頭目戰，以及通關後的無盡模式。升級商店、角色解鎖、圖鑑、設定與最高紀錄都會儲存在本機瀏覽器。
+
+Chrome 離線測試通過 42 項檢查，涵蓋開箱進化、頭目登場、勝利、重開、音效與存檔，也檢查了手機直向和橫向版面。手機實機幀率尚未量測。本機未找到 Node.js，10 個 JavaScript 檔案均由 Chrome 載入驗證。
+
+[遊玩說明](D:/GAME/survivors-web/README.md) · [企劃書](D:/GAME/survivors-web/企劃書.md) · [程式架構](D:/GAME/survivors-web/docs/ARCHITECTURE.md)

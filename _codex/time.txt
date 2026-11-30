@@ -1,0 +1,5 @@
+﻿START 2026-11-30T23:53:00
+run2 START 2026-11-30T23:55:38
+run2 aborted (prompt encoding bug, restarted as run3)
+run3 START 2026-11-30T23:56:38
+run3 END 2026-12-01T00:13:54 exit=0 minutes=17.3
