@@ -1,3 +1,4 @@
 _codex/tmp/
 _codex/*.zip
 
+_serve/*.log
