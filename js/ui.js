@@ -20,6 +20,7 @@
   const formatEnergy = value => displayedEnergy(value) + "%";
   const speedLabel = value => value + "×";
   const modeSwitchHint = "回到標題畫面可切換遊戲模式。";
+  const endlessRecordLabel = "最高無盡里程碑";
   const modeCopy = {
     classic: {
       description: "15 分鐘生存挑戰",
@@ -41,7 +42,7 @@
     const stats = modeId === "energy"
       ? [["最高除錯能量", formatEnergy(record.energy)], ["最快通關", record.clearTime ? formatTime(record.clearTime) : "尚未通關"]]
       : [["最久存活", formatTime(record.time)], ["最多擊倒", number(record.kills)]];
-    if (showEndless || record.endlessMilestone) stats.push(["最高無盡里程碑", number(record.endlessMilestone)]);
+    if (showEndless) stats.push([endlessRecordLabel, number(record.endlessMilestone)]);
     return stats;
   }
   const collectionNames = { weapons: "武器", passives: "被動強化", enemies: "敵人", evolutions: "武器進化" };
@@ -150,8 +151,10 @@
           art("icon", character.weapon) + '<div><small>起始武器</small><strong>' + escape(weapon.name) + '</strong></div></div>' +
           '<p>' + escape(character.trait) + '</p></div><div class="cast-roster">' + cast + '</div></section>' +
           '<div class="title-actions">' + modeSelector() + cta + '<section class="record" aria-labelledby="title-record-heading">' +
-          '<h2 id="title-record-heading">' + g.mode.name + '最高紀錄</h2><div class="record-stats">' +
-          recordStats(g.save, g.mode.id).map(([name, value]) => '<div><span>' + name + '</span><strong>' + value + '</strong></div>').join("") +
+          '<div class="record-heading"><h2 id="title-record-heading">' + g.mode.name + '最高紀錄</h2><div class="record-milestone"><span>' +
+          endlessRecordLabel + '</span> <strong>' + number(g.save.records[g.mode.id].endlessMilestone) + '</strong></div></div>' +
+          '<div class="record-stats">' + recordStats(g.save, g.mode.id)
+            .map(([name, value]) => '<div><span>' + name + '</span><strong>' + value + '</strong></div>').join("") +
           '</div></section></div>' +
           '</main><footer class="title-footer"><p><kbd>WASD</kbd> 或 <kbd>方向鍵</kbd> 移動 <span aria-hidden="true">·</span> 手機拖曳搖桿 <span aria-hidden="true">·</span> 武器自動攻擊</p>' +
           muteButton() + '</footer></div>';
@@ -338,7 +341,8 @@
           '<div class="pane-scroll result-scroll"><div class="result-stats">' + stats.map(([name, value]) =>
             '<div><span>' + name + '</span><strong>' + value + '</strong></div>').join("") + '</div>' +
           '<div class="result-record' + (g.newRecord ? ' new-record' : '') + '"><strong>' + (g.newRecord ? "新紀錄！" : "最高紀錄") + '</strong>' +
-          recordStats(g.save, g.mode.id, g.endless).map(([name, value]) => '<span>' + name + ' <b>' + value + '</b></span>').join("") +
+          recordStats(g.save, g.mode.id, g.endless || g.save.records[g.mode.id].endlessMilestone)
+            .map(([name, value]) => '<span>' + name + ' <b>' + value + '</b></span>').join("") +
           '</div>' + weaponsChart() + '</div>' +
           '<div class="result-actions">' + (won ? button("endless", "繼續無盡模式", "primary", 'data-default="true"') :
             button("restart", "重新開始", "primary", 'data-default="true"')) + button("title", "回到標題", "flat") + '</div></section></div>';

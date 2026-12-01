@@ -356,6 +356,7 @@ async function check(name, width, height, mobile, mode) {
     ` });
     await send("Page.navigate", { url: gameUrl });
     await state("title");
+    assert.equal(await evaluate("document.querySelector('.record-milestone strong').textContent"), "0");
     await capture("01-title");
     const options = await evaluate(`Array.from(document.querySelectorAll(${JSON.stringify(selector)}), input => {
       const label = input.labels[0];
@@ -1303,19 +1304,12 @@ async function check(name, width, height, mobile, mode) {
     assert.ok(Math.abs(report.crowd.frameStepRatio - 2) < .15, "Dense combat still receives fixed steps at 2x");
     await capture("variants-crowd");
     checks.push("2x-crowd-with-variants-fragments-and-bursts-renders-near-60-fps");
-    const beforeContinue = await evaluate(`(() => {
-      const { g, E, classic, setup } = item2;
-      setup(7, true);
-      g.step = () => {};
-      g.setSpeed(1);
-      g.changeSetting("muted", false);
-      g.changeSetting("music", 0);
-      g.changeSetting("sfx", .4);
+    await evaluate(`(() => {
+      const g = testGame;
       g.commitSave(save => {
-        save.records[${JSON.stringify(mode)}].endlessMilestone = 0;
-        save.records[${JSON.stringify(otherMode)}].endlessMilestone = 2;
+        for (const record of Object.values(save.records)) record.endlessMilestone = 0;
       });
-      const jump = value => classic ? g.setTime(value) : g.setEnergy(value);
+      const jump = value => g.mode.id === "classic" ? g.setTime(value) : g.setEnergy(value);
       const finishBoss = () => {
         Object.assign(g.boss, { phase: 3, phaseReady: 0 });
         g.damage(g.boss, g.boss.maxHp * 10, "code");
@@ -1324,6 +1318,41 @@ async function check(name, width, height, mobile, mode) {
         damagePercent: g.endlessMilestones?.damagePercent ?? 0, hp: g.player.hp / g.player.maxHp,
         best: g.save.records[g.mode.id].endlessMilestone });
       window.item3 = { jump, finishBoss, snapshot };
+    })()`);
+    if (classic) {
+      const lateClear = await evaluate(`(() => {
+        const { g, setup } = item2;
+        const { finishBoss, snapshot } = item3;
+        return [1259.99, 1260, 1530].map(time => {
+          setup(7, true);
+          g.step = () => {};
+          g.time = time;
+          g.update(0);
+          const before = { boss: g.boss.type, points: snapshot().points };
+          finishBoss();
+          g.continueEndless();
+          g.update(0);
+          return { before, target: g.endlessMilestones.next, count: snapshot().count, boss: g.boss.type };
+        });
+      })()`);
+      const before = { boss: "prod", points: 0 };
+      assert.deepEqual(lateClear, [
+        { before, target: 1260, count: 0, boss: "blue" },
+        { before, target: 1440, count: 0, boss: "blue" },
+        { before, target: 1620, count: 0, boss: "zombie" }
+      ]);
+      report.lateClassicClear = lateClear;
+      checks.push("late-classic-clear-joins-future-milestones-and-current-boss-cycle");
+    }
+    const beforeContinue = await evaluate(`(() => {
+      const { g, setup } = item2;
+      const { finishBoss, snapshot } = item3;
+      setup(7, true);
+      g.step = () => {};
+      g.setSpeed(1);
+      g.changeSetting("muted", false);
+      g.changeSetting("music", 0);
+      g.changeSetting("sfx", .4);
       const before = [g.state, document.querySelector(".hud-next-milestone").hidden, snapshot().points];
       finishBoss();
       return { before, state: g.state, best: snapshot().best,
@@ -1382,8 +1411,21 @@ async function check(name, width, height, mobile, mode) {
         box.top >= boss.getBoundingClientRect().bottom;
     })()`), "Celebration and boss notice fit together without covering each other");
     await capture("milestones-celebration");
+    const celebration = await evaluate("({ time: testGame.time, until: testGame.endlessMilestones.notice.until, ...item3.snapshot() })");
+    await click('.hud [data-action="speed"]');
+    await eventually("testGame.settings.speed === 1.5 && !document.querySelector('.milestone-notice').hidden");
+    await click('.hud [data-action="pause"]');
+    await eventually("testGame.state === 'paused' && document.querySelector('.milestone-notice').hidden");
+    await evaluate("testGame.update(1); testGame.setSpeed(2)");
+    await click('[data-action="resume"]');
+    await eventually("testGame.state === 'playing' && !document.querySelector('.milestone-notice').hidden && " +
+      "document.querySelector('.hud [data-action=speed]').textContent === '2×'");
+    assert.deepEqual(await evaluate("({ time: testGame.time, until: testGame.endlessMilestones.notice.until, ...item3.snapshot() })"), celebration);
+    await evaluate("for (let i = 0; i < 301; i++) testGame.update(1 / 60)");
+    await eventually("document.querySelector('.milestone-notice').hidden && item3.snapshot().count === 1");
+    checks.push("milestone-banner-pauses-resumes-and-expires-on-battle-time-across-speed-changes");
     const schedule = await evaluate(`(() => {
-      const { g, E, classic, spawn } = item2;
+      const { g, classic, spawn } = item2;
       const { jump, finishBoss, snapshot } = item3;
       const supply = g.gems.items.find(item => item.type === "supply");
       const p = g.player;
@@ -1398,37 +1440,53 @@ async function check(name, width, height, mobile, mode) {
       g.update(0);
       const recross = snapshot().count;
       const hits = [];
-      for (let count = 2; count <= 6; count++) {
-        jump(classic ? 900 + 180 * count - .01 : count % 2 ? 49.99 : 99.99);
+      for (let count = 2; count <= 7; count++) {
+        const completesLoop = !classic && count % 2 === 0;
+        jump(classic ? 900 + 180 * count - .01 : completesLoop ? 99.99 : 49.99);
         g.update(0);
+        if (completesLoop) {
+          const e = spawn(.99, p.x + 125, p.y);
+          g.damage(e, e.maxHp * 10, "code");
+          g.update(0);
+          if (g.energyPct !== 99.99) throw new Error("Only the final boss can fill the loop");
+        }
         const before = snapshot().count;
-        if (!classic && count % 2 === 0) finishBoss();
+        if (completesLoop) finishBoss();
         else jump(classic ? 900 + 180 * count : 50);
         g.update(0);
-        hits.push({ before, ...snapshot(), at: classic ? g.time : g.energy / AOS.Energy.perPercent });
+        const e = spawn(.99, p.x + 125, p.y);
+        hits.push({ before, ...snapshot(), power: g.damage(e, 10, "code") / 10,
+          at: classic ? g.time : g.energy / AOS.Energy.perPercent,
+          loop: classic ? null : [g.energyLoop, g.energyPct] });
       }
-      const e = spawn(.99, p.x + 125, p.y);
-      const cappedPower = g.damage(e, 10, "code") / 10;
-      return { recross, hits, coffeeHp, cappedPower };
+      return { recross, hits, coffeeHp };
     })()`);
     assert.equal(schedule.recross, 1);
-    assert.ok(Math.abs(schedule.coffeeHp - .85) < 1e-8 && Math.abs(schedule.cappedPower - 1.15) < 1e-8);
+    assert.ok(Math.abs(schedule.coffeeHp - .85) < 1e-8);
     for (const [i, sample] of schedule.hits.entries()) {
       const count = i + 2;
-      assert.deepEqual(sample, { before: count - 1, count, points: 60 * count, damagePercent: Math.min(15, 3 * count),
-        hp: 1, best: count, at: classic ? 900 + 180 * count : 100 + 50 * count });
+      const damagePercent = Math.min(15, 3 * count);
+      const { power, ...milestone } = sample;
+      assert.deepEqual(milestone, { before: count - 1, count, points: 60 * count, damagePercent,
+        hp: 1, best: count, at: classic ? 900 + 180 * count : 100 + 50 * count,
+        loop: classic ? null : [1 + Math.floor(count / 2), count % 2 ? 50 : 0] });
+      assert.ok(Math.abs(power - (1 + damagePercent / 100)) < 1e-8, "Damage at milestone " + count);
     }
     report.milestones = { firstTarget, nextTarget, first: firstMilestone, ...schedule };
     checks.push("milestones-are-unique-on-recross-and-trigger-at-each-mode-threshold",
-      "pooled-supply-heals-and-damage-stacks-cap-at-15-percent");
+      "pooled-supply-heals-and-damage-stays-at-15-percent-on-milestones-5-6-7");
     const late = await evaluate(`(() => {
       const { g, E, classic, spawn } = item2;
       E.retireBoss(g);
       g.enemyPool.clear();
       g.gems.clear();
       g.announcement = null;
-      g.setTime(classic ? 2100 : 1400);
-      if (!classic) g.setEnergy(30);
+      if (classic) {
+        g.director.nextBoss = Math.floor(g.time / 300) - 1;
+      } else {
+        g.setTime(1400);
+        g.setEnergy(60);
+      }
       E.schedule(g, 0);
       const p = g.player;
       const variantRolls = [.02, .10, .18, .26];
@@ -1446,7 +1504,7 @@ async function check(name, width, height, mobile, mode) {
       return { boss: g.boss?.type, tier: g.director.mobTier.tier, milestones: g.endlessMilestones.count,
         variants: g.enemyPool.items.filter(e => e.variant).length, enemies: g.enemyPool.items.length };
     })()`);
-    assert.ok(late.boss && late.tier === (classic ? 11 : 21) && late.milestones === 6 && late.variants >= 8 && late.enemies >= 76,
+    assert.ok(late.boss && late.tier === (classic ? 11 : 21) && late.milestones === 7 && late.variants >= 8 && late.enemies >= 76,
       "Late endless stress fixture: " + JSON.stringify(late));
     report.lateEndless = { ...late, ...await speedSample(2) };
     const lateSample = report.lateEndless;
@@ -1463,24 +1521,49 @@ async function check(name, width, height, mobile, mode) {
       const base = Math.floor(g.time / 3 + g.kills * .67) + g.bossKills * 105 + g.bonusPoints;
       const points = g.save.points - before;
       g.settle();
-      return { state: g.state, points, expected: base + 360 - paid, total: g.earned, base,
+      return { state: g.state, points, expected: base + 420 - paid, total: g.earned, base,
         repeated: g.save.points - before, text: document.querySelector(".result-stats").textContent };
     })()`);
     assert.equal(settlement.state, "gameover");
     assert.equal(settlement.points, settlement.expected);
     assert.equal(settlement.repeated, settlement.points);
-    assert.equal(settlement.total, settlement.base + 360);
-    assert.match(settlement.text, /達成里程碑6里程碑點數\+360/);
+    assert.equal(settlement.total, settlement.base + 420);
+    assert.match(settlement.text, /達成里程碑7里程碑點數\+420獲得算力點數\+/);
     await capture("milestones-result");
+    const active = await evaluate(`(() => {
+      const { g } = item2;
+      const { finishBoss, snapshot, jump } = item3;
+      g.step = () => {};
+      g.start(0, ${JSON.stringify(otherMode)});
+      const classic = g.mode.id === "classic";
+      g.setTime(900);
+      if (!classic) g.setEnergy(90);
+      g.update(0);
+      finishBoss();
+      g.continueEndless();
+      const banked = g.save.points;
+      jump(classic ? 1080 : 50);
+      g.update(0);
+      return { state: g.state, banked, balance: g.save.points, count: snapshot().count,
+        recorded: JSON.parse(localStorage.getItem(AOS.Save.key)).records[g.mode.id].endlessMilestone };
+    })()`);
+    assert.equal(active.balance, active.banked);
+    assert.deepEqual([active.state, active.count, active.recorded], ["playing", 1, 1]);
     await send("Page.navigate", { url: gameUrl + "?record=milestones" });
     await eventually("location.search === '?record=milestones' && window.__game?.state === 'title'");
     const best = await evaluate(`Object.fromEntries(Object.entries(testGame.save.records).map(([id, record]) => [id, record.endlessMilestone]))`);
-    assert.deepEqual(best, { [mode]: 6, [otherMode]: 2 });
-    assert.match(await evaluate("document.querySelector('.record-stats').textContent"), /最高無盡里程碑6/);
+    assert.deepEqual(best, { [mode]: 7, [otherMode]: 1 });
+    assert.equal(await evaluate("testGame.save.points"), active.banked);
+    assert.equal(await evaluate("testGame.mode.id"), otherMode);
+    assert.deepEqual(await evaluate(`Array.from(document.querySelector('.record-milestone').children, item => item.textContent)`),
+      ["最高無盡里程碑", "1"]);
+    await click(`[for="game-mode-${mode}"]`);
+    await eventually(`testGame.mode.id === ${JSON.stringify(mode)} && document.querySelector('.record-milestone strong').textContent === '7'`);
+    await capture("milestones-title-record");
     report.milestones.settlement = settlement;
     report.milestones.bestAfterReload = best;
     checks.push("late-endless-combat-with-boss-and-variants-renders-near-60-fps-at-2x",
-      "settlement-breaks-out-and-pays-milestones-once", "per-mode-endless-best-record-survives-reload");
+      "settlement-breaks-out-and-pays-milestones-once", "mid-endless-reload-keeps-banked-points-and-both-mode-bests-on-title");
     const legacyData = {
       perks: { pickup: 2, reroll: 1 }, unlocked: [0, 1, 2, 3],
       seen: { weapons: ["code"], enemies: ["bug"], passives: ["network"], evolutions: ["pulse"] },

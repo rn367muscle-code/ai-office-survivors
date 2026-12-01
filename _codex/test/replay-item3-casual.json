@@ -1498,20 +1498,39 @@
           }
         },
         "endless": {
-          "targetSeconds": 480,
+          "targetSeconds": 540,
           "continued": 15,
           "survived": 15,
+          "deaths": 0,
           "reached": {
             "n": 15,
-            "min": 2,
-            "p25": 2,
-            "median": 2,
-            "p75": 2,
-            "max": 2,
-            "mean": 2
+            "min": 3,
+            "p25": 3,
+            "median": 3,
+            "p75": 3,
+            "max": 3,
+            "mean": 3
+          },
+          "points": {
+            "n": 15,
+            "min": 180,
+            "p25": 180,
+            "median": 180,
+            "p75": 180,
+            "max": 180,
+            "mean": 180
+          },
+          "damagePercent": {
+            "n": 15,
+            "min": 9,
+            "p25": 9,
+            "median": 9,
+            "p75": 9,
+            "max": 9,
+            "mean": 9
           },
           "counts": {
-            "2": 15
+            "3": 15
           }
         }
       },
@@ -1728,9 +1747,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 2,
-            "points": 120,
+            "seconds": 539.999999999509,
+            "reached": 3,
+            "points": 180,
             "milestones": [
               {
                 "count": 1,
@@ -1743,9 +1762,15 @@
                 "time": 1259.9999999991828,
                 "energyPct": null,
                 "energyLoop": null
+              },
+              {
+                "count": 3,
+                "time": 1439.999999999019,
+                "energyPct": null,
+                "energyLoop": null
               }
             ],
-            "damagePercent": 6,
+            "damagePercent": 9,
             "bossKills": 1
           }
         },
@@ -1894,9 +1919,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 2,
-            "points": 120,
+            "seconds": 539.999999999509,
+            "reached": 3,
+            "points": 180,
             "milestones": [
               {
                 "count": 1,
@@ -1909,9 +1934,15 @@
                 "time": 1259.9999999991828,
                 "energyPct": null,
                 "energyLoop": null
+              },
+              {
+                "count": 3,
+                "time": 1439.999999999019,
+                "energyPct": null,
+                "energyLoop": null
               }
             ],
-            "damagePercent": 6,
+            "damagePercent": 9,
             "bossKills": 1
           }
         },
@@ -2059,9 +2090,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 2,
-            "points": 120,
+            "seconds": 539.999999999509,
+            "reached": 3,
+            "points": 180,
             "milestones": [
               {
                 "count": 1,
@@ -2074,9 +2105,15 @@
                 "time": 1259.9999999991828,
                 "energyPct": null,
                 "energyLoop": null
+              },
+              {
+                "count": 3,
+                "time": 1439.999999999019,
+                "energyPct": null,
+                "energyLoop": null
               }
             ],
-            "damagePercent": 6,
+            "damagePercent": 9,
             "bossKills": 1
           }
         },
@@ -2224,9 +2261,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 2,
-            "points": 120,
+            "seconds": 539.999999999509,
+            "reached": 3,
+            "points": 180,
             "milestones": [
               {
                 "count": 1,
@@ -2239,9 +2276,15 @@
                 "time": 1259.9999999991828,
                 "energyPct": null,
                 "energyLoop": null
+              },
+              {
+                "count": 3,
+                "time": 1439.999999999019,
+                "energyPct": null,
+                "energyLoop": null
               }
             ],
-            "damagePercent": 6,
+            "damagePercent": 9,
             "bossKills": 1
           }
         },
@@ -2390,9 +2433,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 2,
-            "points": 120,
+            "seconds": 539.999999999509,
+            "reached": 3,
+            "points": 180,
             "milestones": [
               {
                 "count": 1,
@@ -2405,9 +2448,15 @@
                 "time": 1259.9999999991828,
                 "energyPct": null,
                 "energyLoop": null
+              },
+              {
+                "count": 3,
+                "time": 1439.999999999019,
+                "energyPct": null,
+                "energyLoop": null
               }
             ],
-            "damagePercent": 6,
+            "damagePercent": 9,
             "bossKills": 1
           }
         },
@@ -2556,9 +2605,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 2,
-            "points": 120,
+            "seconds": 539.999999999509,
+            "reached": 3,
+            "points": 180,
             "milestones": [
               {
                 "count": 1,
@@ -2571,9 +2620,15 @@
                 "time": 1259.9999999991828,
                 "energyPct": null,
                 "energyLoop": null
+              },
+              {
+                "count": 3,
+                "time": 1439.999999999019,
+                "energyPct": null,
+                "energyLoop": null
               }
             ],
-            "damagePercent": 6,
+            "damagePercent": 9,
             "bossKills": 1
           }
         },
@@ -2722,9 +2777,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 2,
-            "points": 120,
+            "seconds": 539.999999999509,
+            "reached": 3,
+            "points": 180,
             "milestones": [
               {
                 "count": 1,
@@ -2737,9 +2792,15 @@
                 "time": 1259.9999999991828,
                 "energyPct": null,
                 "energyLoop": null
+              },
+              {
+                "count": 3,
+                "time": 1439.999999999019,
+                "energyPct": null,
+                "energyLoop": null
               }
             ],
-            "damagePercent": 6,
+            "damagePercent": 9,
             "bossKills": 1
           }
         },
@@ -2887,9 +2948,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 2,
-            "points": 120,
+            "seconds": 539.999999999509,
+            "reached": 3,
+            "points": 180,
             "milestones": [
               {
                 "count": 1,
@@ -2902,9 +2963,15 @@
                 "time": 1259.9999999991828,
                 "energyPct": null,
                 "energyLoop": null
+              },
+              {
+                "count": 3,
+                "time": 1439.999999999019,
+                "energyPct": null,
+                "energyLoop": null
               }
             ],
-            "damagePercent": 6,
+            "damagePercent": 9,
             "bossKills": 1
           }
         },
@@ -3052,9 +3119,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 2,
-            "points": 120,
+            "seconds": 539.999999999509,
+            "reached": 3,
+            "points": 180,
             "milestones": [
               {
                 "count": 1,
@@ -3067,9 +3134,15 @@
                 "time": 1259.9999999991828,
                 "energyPct": null,
                 "energyLoop": null
+              },
+              {
+                "count": 3,
+                "time": 1439.999999999019,
+                "energyPct": null,
+                "energyLoop": null
               }
             ],
-            "damagePercent": 6,
+            "damagePercent": 9,
             "bossKills": 1
           }
         },
@@ -3214,9 +3287,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 2,
-            "points": 120,
+            "seconds": 539.999999999509,
+            "reached": 3,
+            "points": 180,
             "milestones": [
               {
                 "count": 1,
@@ -3229,9 +3302,15 @@
                 "time": 1259.9999999991828,
                 "energyPct": null,
                 "energyLoop": null
+              },
+              {
+                "count": 3,
+                "time": 1439.999999999019,
+                "energyPct": null,
+                "energyLoop": null
               }
             ],
-            "damagePercent": 6,
+            "damagePercent": 9,
             "bossKills": 1
           }
         },
@@ -3379,9 +3458,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 2,
-            "points": 120,
+            "seconds": 539.999999999509,
+            "reached": 3,
+            "points": 180,
             "milestones": [
               {
                 "count": 1,
@@ -3394,9 +3473,15 @@
                 "time": 1259.9999999991828,
                 "energyPct": null,
                 "energyLoop": null
+              },
+              {
+                "count": 3,
+                "time": 1439.999999999019,
+                "energyPct": null,
+                "energyLoop": null
               }
             ],
-            "damagePercent": 6,
+            "damagePercent": 9,
             "bossKills": 1
           }
         },
@@ -3545,9 +3630,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 2,
-            "points": 120,
+            "seconds": 539.999999999509,
+            "reached": 3,
+            "points": 180,
             "milestones": [
               {
                 "count": 1,
@@ -3560,9 +3645,15 @@
                 "time": 1259.9999999991828,
                 "energyPct": null,
                 "energyLoop": null
+              },
+              {
+                "count": 3,
+                "time": 1439.999999999019,
+                "energyPct": null,
+                "energyLoop": null
               }
             ],
-            "damagePercent": 6,
+            "damagePercent": 9,
             "bossKills": 1
           }
         },
@@ -3711,9 +3802,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 2,
-            "points": 120,
+            "seconds": 539.999999999509,
+            "reached": 3,
+            "points": 180,
             "milestones": [
               {
                 "count": 1,
@@ -3726,9 +3817,15 @@
                 "time": 1259.9999999991828,
                 "energyPct": null,
                 "energyLoop": null
+              },
+              {
+                "count": 3,
+                "time": 1439.999999999019,
+                "energyPct": null,
+                "energyLoop": null
               }
             ],
-            "damagePercent": 6,
+            "damagePercent": 9,
             "bossKills": 1
           }
         },
@@ -3877,9 +3974,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 2,
-            "points": 120,
+            "seconds": 539.999999999509,
+            "reached": 3,
+            "points": 180,
             "milestones": [
               {
                 "count": 1,
@@ -3892,9 +3989,15 @@
                 "time": 1259.9999999991828,
                 "energyPct": null,
                 "energyLoop": null
+              },
+              {
+                "count": 3,
+                "time": 1439.999999999019,
+                "energyPct": null,
+                "energyLoop": null
               }
             ],
-            "damagePercent": 6,
+            "damagePercent": 9,
             "bossKills": 1
           }
         },
@@ -4043,9 +4146,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 2,
-            "points": 120,
+            "seconds": 539.999999999509,
+            "reached": 3,
+            "points": 180,
             "milestones": [
               {
                 "count": 1,
@@ -4058,9 +4161,15 @@
                 "time": 1259.9999999991828,
                 "energyPct": null,
                 "energyLoop": null
+              },
+              {
+                "count": 3,
+                "time": 1439.999999999019,
+                "energyPct": null,
+                "energyLoop": null
               }
             ],
-            "damagePercent": 6,
+            "damagePercent": 9,
             "bossKills": 1
           }
         }
@@ -4359,22 +4468,41 @@
           }
         },
         "endless": {
-          "targetSeconds": 480,
+          "targetSeconds": 540,
           "continued": 15,
           "survived": 15,
+          "deaths": 0,
           "reached": {
             "n": 15,
             "min": 3,
-            "p25": 3,
-            "median": 4,
-            "p75": 4,
+            "p25": 4,
+            "median": 5,
+            "p75": 5,
             "max": 5,
-            "mean": 3.733
+            "mean": 4.533
+          },
+          "points": {
+            "n": 15,
+            "min": 180,
+            "p25": 240,
+            "median": 300,
+            "p75": 300,
+            "max": 300,
+            "mean": 272
+          },
+          "damagePercent": {
+            "n": 15,
+            "min": 9,
+            "p25": 12,
+            "median": 15,
+            "p75": 15,
+            "max": 15,
+            "mean": 13.6
           },
           "counts": {
-            "3": 6,
-            "4": 7,
-            "5": 2
+            "3": 1,
+            "4": 5,
+            "5": 9
           }
         }
       },
@@ -4588,7 +4716,7 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
+            "seconds": 539.999999999509,
             "reached": 5,
             "points": 300,
             "milestones": [
@@ -4612,19 +4740,19 @@
               },
               {
                 "count": 4,
-                "time": 1007.0333333327461,
-                "energyPct": 0,
+                "time": 998.7333333327537,
+                "energyPct": 0.03,
                 "energyLoop": 3
               },
               {
                 "count": 5,
-                "time": 1100.9999999993274,
-                "energyPct": 50.1072,
+                "time": 1087.5499999993397,
+                "energyPct": 50.0034,
                 "energyLoop": 3
               }
             ],
             "damagePercent": 15,
-            "bossKills": 6
+            "bossKills": 5
           }
         },
         {
@@ -4771,9 +4899,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 4,
-            "points": 240,
+            "seconds": 539.999999999509,
+            "reached": 5,
+            "points": 300,
             "milestones": [
               {
                 "count": 1,
@@ -4795,13 +4923,19 @@
               },
               {
                 "count": 4,
-                "time": 998.4333333327539,
+                "time": 1004.1999999994154,
                 "energyPct": 0,
+                "energyLoop": 3
+              },
+              {
+                "count": 5,
+                "time": 1098.3499999993298,
+                "energyPct": 50.0107,
                 "energyLoop": 3
               }
             ],
-            "damagePercent": 12,
-            "bossKills": 6
+            "damagePercent": 15,
+            "bossKills": 5
           }
         },
         {
@@ -4945,9 +5079,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 3,
-            "points": 180,
+            "seconds": 539.999999999509,
+            "reached": 4,
+            "points": 240,
             "milestones": [
               {
                 "count": 1,
@@ -4957,19 +5091,25 @@
               },
               {
                 "count": 2,
-                "time": 850.4166666662219,
-                "energyPct": 0.0345,
+                "time": 837.5999999995669,
+                "energyPct": 0,
                 "energyLoop": 2
               },
               {
                 "count": 3,
-                "time": 943.3666666661373,
-                "energyPct": 50.0333,
+                "time": 931.9499999994811,
+                "energyPct": 50.0503,
                 "energyLoop": 2
+              },
+              {
+                "count": 4,
+                "time": 1102.7333333326592,
+                "energyPct": 0,
+                "energyLoop": 3
               }
             ],
-            "damagePercent": 9,
-            "bossKills": 3
+            "damagePercent": 12,
+            "bossKills": 4
           }
         },
         {
@@ -5116,9 +5256,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 3,
-            "points": 180,
+            "seconds": 539.999999999509,
+            "reached": 4,
+            "points": 240,
             "milestones": [
               {
                 "count": 1,
@@ -5137,10 +5277,16 @@
                 "time": 983.8166666661006,
                 "energyPct": 50.0222,
                 "energyLoop": 2
+              },
+              {
+                "count": 4,
+                "time": 1152.5166666659472,
+                "energyPct": 0,
+                "energyLoop": 3
               }
             ],
-            "damagePercent": 9,
-            "bossKills": 2
+            "damagePercent": 12,
+            "bossKills": 3
           }
         },
         {
@@ -5285,9 +5431,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 3,
-            "points": 180,
+            "seconds": 539.999999999509,
+            "reached": 4,
+            "points": 240,
             "milestones": [
               {
                 "count": 1,
@@ -5303,13 +5449,19 @@
               },
               {
                 "count": 3,
-                "time": 989.149999999429,
-                "energyPct": 50.1239,
+                "time": 990.249999999428,
+                "energyPct": 50.0148,
                 "energyLoop": 2
+              },
+              {
+                "count": 4,
+                "time": 1163.4999999992706,
+                "energyPct": 0,
+                "energyLoop": 3
               }
             ],
-            "damagePercent": 9,
-            "bossKills": 3
+            "damagePercent": 12,
+            "bossKills": 5
           }
         },
         {
@@ -5454,9 +5606,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 4,
-            "points": 240,
+            "seconds": 539.999999999509,
+            "reached": 5,
+            "points": 300,
             "milestones": [
               {
                 "count": 1,
@@ -5478,12 +5630,18 @@
               },
               {
                 "count": 4,
-                "time": 1071.0999999993546,
+                "time": 1111.066666665985,
                 "energyPct": 0,
+                "energyLoop": 3
+              },
+              {
+                "count": 5,
+                "time": 1205.233333332566,
+                "energyPct": 50.0252,
                 "energyLoop": 3
               }
             ],
-            "damagePercent": 12,
+            "damagePercent": 15,
             "bossKills": 6
           }
         },
@@ -5629,9 +5787,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 4,
-            "points": 240,
+            "seconds": 539.999999999509,
+            "reached": 5,
+            "points": 300,
             "milestones": [
               {
                 "count": 1,
@@ -5647,19 +5805,25 @@
               },
               {
                 "count": 3,
-                "time": 904.8999999995057,
-                "energyPct": 50.0101,
+                "time": 905.1333333328388,
+                "energyPct": 50.2011,
                 "energyLoop": 2
               },
               {
                 "count": 4,
-                "time": 1069.0999999993564,
+                "time": 1033.2333333327224,
                 "energyPct": 0,
+                "energyLoop": 3
+              },
+              {
+                "count": 5,
+                "time": 1126.3333333326377,
+                "energyPct": 50.0392,
                 "energyLoop": 3
               }
             ],
-            "damagePercent": 12,
-            "bossKills": 4
+            "damagePercent": 15,
+            "bossKills": 5
           }
         },
         {
@@ -5804,7 +5968,7 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
+            "seconds": 539.999999999509,
             "reached": 3,
             "points": 180,
             "milestones": [
@@ -5822,8 +5986,8 @@
               },
               {
                 "count": 3,
-                "time": 982.0333333327688,
-                "energyPct": 50.0299,
+                "time": 981.1333333327697,
+                "energyPct": 50.0574,
                 "energyLoop": 2
               }
             ],
@@ -5973,9 +6137,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 4,
-            "points": 240,
+            "seconds": 539.999999999509,
+            "reached": 5,
+            "points": 300,
             "milestones": [
               {
                 "count": 1,
@@ -5991,19 +6155,25 @@
               },
               {
                 "count": 3,
-                "time": 914.3333333328304,
-                "energyPct": 50.0006,
+                "time": 912.633333332832,
+                "energyPct": 50.0385,
                 "energyLoop": 2
               },
               {
                 "count": 4,
-                "time": 1040.2666666660493,
-                "energyPct": 0.04,
+                "time": 1023.9833333327307,
+                "energyPct": 0,
+                "energyLoop": 3
+              },
+              {
+                "count": 5,
+                "time": 1119.8833333326436,
+                "energyPct": 50.0285,
                 "energyLoop": 3
               }
             ],
-            "damagePercent": 12,
-            "bossKills": 5
+            "damagePercent": 15,
+            "bossKills": 6
           }
         },
         {
@@ -6148,7 +6318,7 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
+            "seconds": 539.999999999509,
             "reached": 5,
             "points": 300,
             "milestones": [
@@ -6160,31 +6330,31 @@
               },
               {
                 "count": 2,
-                "time": 783.933333332949,
+                "time": 781.9499999996175,
                 "energyPct": 0,
                 "energyLoop": 2
               },
               {
                 "count": 3,
-                "time": 876.9499999995311,
-                "energyPct": 50.0307,
+                "time": 867.7333333328728,
+                "energyPct": 50.0042,
                 "energyLoop": 2
               },
               {
                 "count": 4,
-                "time": 985.7999999994321,
-                "energyPct": 0.046,
+                "time": 972.1666666661112,
+                "energyPct": 0,
                 "energyLoop": 3
               },
               {
                 "count": 5,
-                "time": 1079.6166666660135,
-                "energyPct": 50.0214,
+                "time": 1065.7499999993595,
+                "energyPct": 50.0064,
                 "energyLoop": 3
               }
             ],
             "damagePercent": 15,
-            "bossKills": 6
+            "bossKills": 8
           }
         },
         {
@@ -6331,9 +6501,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 4,
-            "points": 240,
+            "seconds": 539.999999999509,
+            "reached": 5,
+            "points": 300,
             "milestones": [
               {
                 "count": 1,
@@ -6349,19 +6519,25 @@
               },
               {
                 "count": 3,
-                "time": 904.7833333328391,
-                "energyPct": 50.0602,
+                "time": 903.066666666174,
+                "energyPct": 50.021,
                 "energyLoop": 2
               },
               {
                 "count": 4,
-                "time": 1073.8499999993521,
-                "energyPct": 0.0557,
+                "time": 1018.566666666069,
+                "energyPct": 0,
+                "energyLoop": 3
+              },
+              {
+                "count": 5,
+                "time": 1114.366666665982,
+                "energyPct": 50.052,
                 "energyLoop": 3
               }
             ],
-            "damagePercent": 12,
-            "bossKills": 4
+            "damagePercent": 15,
+            "bossKills": 5
           }
         },
         {
@@ -6508,9 +6684,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 4,
-            "points": 240,
+            "seconds": 539.999999999509,
+            "reached": 5,
+            "points": 300,
             "milestones": [
               {
                 "count": 1,
@@ -6520,24 +6696,30 @@
               },
               {
                 "count": 2,
-                "time": 810.4666666662582,
+                "time": 809.0999999995928,
                 "energyPct": 0,
                 "energyLoop": 2
               },
               {
                 "count": 3,
-                "time": 902.2666666661747,
-                "energyPct": 50.011,
+                "time": 902.1833333328415,
+                "energyPct": 50.0182,
                 "energyLoop": 2
               },
               {
                 "count": 4,
-                "time": 1035.9166666660533,
+                "time": 1035.5666666660536,
                 "energyPct": 0,
+                "energyLoop": 3
+              },
+              {
+                "count": 5,
+                "time": 1130.6166666659672,
+                "energyPct": 50.024,
                 "energyLoop": 3
               }
             ],
-            "damagePercent": 12,
+            "damagePercent": 15,
             "bossKills": 5
           }
         },
@@ -6683,9 +6865,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 3,
-            "points": 180,
+            "seconds": 539.999999999509,
+            "reached": 4,
+            "points": 240,
             "milestones": [
               {
                 "count": 1,
@@ -6701,13 +6883,19 @@
               },
               {
                 "count": 3,
-                "time": 962.2499999994535,
-                "energyPct": 50.0264,
+                "time": 963.0833333327861,
+                "energyPct": 50.0262,
                 "energyLoop": 2
+              },
+              {
+                "count": 4,
+                "time": 1118.3499999993116,
+                "energyPct": 0,
+                "energyLoop": 3
               }
             ],
-            "damagePercent": 9,
-            "bossKills": 3
+            "damagePercent": 12,
+            "bossKills": 4
           }
         },
         {
@@ -6854,9 +7042,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 3,
-            "points": 180,
+            "seconds": 539.999999999509,
+            "reached": 4,
+            "points": 240,
             "milestones": [
               {
                 "count": 1,
@@ -6872,13 +7060,19 @@
               },
               {
                 "count": 3,
-                "time": 967.2333333327823,
-                "energyPct": 50.113,
+                "time": 968.4666666661145,
+                "energyPct": 50.0208,
                 "energyLoop": 2
+              },
+              {
+                "count": 4,
+                "time": 1142.9833333326226,
+                "energyPct": 0,
+                "energyLoop": 3
               }
             ],
-            "damagePercent": 9,
-            "bossKills": 2
+            "damagePercent": 12,
+            "bossKills": 3
           }
         },
         {
@@ -7021,9 +7215,9 @@
           },
           "endless": {
             "state": "survived",
-            "seconds": 479.99999999956356,
-            "reached": 4,
-            "points": 240,
+            "seconds": 539.999999999509,
+            "reached": 5,
+            "points": 300,
             "milestones": [
               {
                 "count": 1,
@@ -7033,25 +7227,31 @@
               },
               {
                 "count": 2,
-                "time": 784.0999999996155,
+                "time": 777.6499999996214,
                 "energyPct": 0,
                 "energyLoop": 2
               },
               {
                 "count": 3,
-                "time": 867.6999999995395,
-                "energyPct": 50.2046,
+                "time": 871.2666666662029,
+                "energyPct": 50.0046,
                 "energyLoop": 2
               },
               {
                 "count": 4,
-                "time": 991.4999999994269,
-                "energyPct": 0.04,
+                "time": 1033.5666666660554,
+                "energyPct": 0,
+                "energyLoop": 3
+              },
+              {
+                "count": 5,
+                "time": 1125.3999999993052,
+                "energyPct": 50.0226,
                 "energyLoop": 3
               }
             ],
-            "damagePercent": 12,
-            "bossKills": 6
+            "damagePercent": 15,
+            "bossKills": 4
           }
         }
       ]

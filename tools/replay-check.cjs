@@ -18,7 +18,7 @@ const requestedMode = option("mode");
 const viewport = option("viewport") || "portrait";
 const casual = args.includes("--casual");
 const openingOnly = args.includes("--opening-only");
-const endlessDuration = 480;
+const endlessDuration = 9 * 60;
 const steerEvery = casual ? 36 : 12;
 const bulletRange = casual ? 110 : 160;
 const limit = openingOnly ? 120 : 960;
@@ -99,9 +99,10 @@ function steer(game, seed) {
   let goal = null;
   let best = 480;
   for (const item of game.gems.items) {
-    if (item.pulled || (item.type === "coffee" && p.hp > p.maxHp * .80)) continue;
+    const healing = item.type === "coffee" || item.type === "supply";
+    if (item.pulled || (healing && p.hp > p.maxHp * .80)) continue;
     const distance = Math.hypot(item.x - p.x, item.y - p.y);
-    const priority = item.type === "chest" || item.type === "coffee" ? .55 : item.type === "magnet" ? .68 : 1;
+    const priority = item.type === "chest" || healing ? .55 : item.type === "magnet" ? .68 : 1;
     if (distance * priority >= best) continue;
     best = distance * priority;
     goal = item;
@@ -284,8 +285,11 @@ function replay(seed, character, mode, dimensions) {
     for (let step = 0; step < endlessDuration * 60 && game.state === "playing"; step++) {
       advanceBattle(step);
       const count = game.endlessMilestones.count;
-      if (count > milestones.length) milestones.push({ count, time: game.time, energyPct: hasEnergy ? game.energyPct : null,
-        energyLoop: hasEnergy ? game.energyLoop : null });
+      if (count > milestones.length) {
+        assert.equal(count, milestones.length + 1, "Replay advances one milestone at a time");
+        milestones.push({ count, time: game.time, energyPct: hasEnergy ? game.energyPct : null,
+          energyLoop: hasEnergy ? game.energyLoop : null });
+      }
       game.animate(tick);
       ms += tick * 1000;
       while (game.state === "levelup") chooseReward();
@@ -295,6 +299,7 @@ function replay(seed, character, mode, dimensions) {
       reached: game.endlessMilestones.count, points: game.endlessMilestonePoints, milestones,
       damagePercent: game.endlessMilestones.damagePercent, bossKills: game.bossKills - run.bossKills
     };
+    assert.ok(["survived", "gameover"].includes(run.endless.state), "Unexpected endless outcome");
   }
   return run;
 }
@@ -547,7 +552,9 @@ function scenario(mode, name, dimensions, verifyRules) {
       const run = replay(seed, character, mode, dimensions);
       runs.push(run);
       const { state, seconds, level, pacing } = run;
-      const endless = run.endless ? ` | endless: ${run.endless.reached} milestones, ${run.endless.state} after ${run.endless.seconds.toFixed(1)}s` : "";
+      const result = run.endless;
+      const endless = result ? ` | endless: ${result.reached} milestones, +${result.damagePercent}% damage, ` +
+        `+${result.points} points, ${result.state} after ${result.seconds.toFixed(1)}s` : "";
       console.log(`${mode}/${name} ${seed}/${character} ${state} ${seconds.toFixed(1)}s L${level} first level ${pacing.firstLevelUpSeconds?.toFixed(1) ?? "-"}s${endless}`);
     }
   }
@@ -585,7 +592,10 @@ function scenario(mode, name, dimensions, verifyRules) {
     summary.endless = {
       targetSeconds: endlessDuration, continued: endlessRuns.length,
       survived: endlessRuns.filter(run => run.state === "survived").length,
+      deaths: endlessRuns.filter(run => run.state === "gameover").length,
       reached: distribution(endlessRuns.map(run => run.reached)),
+      points: distribution(endlessRuns.map(run => run.points)),
+      damagePercent: distribution(endlessRuns.map(run => run.damagePercent)),
       counts: endlessRuns.reduce((counts, run) => ({ ...counts, [run.reached]: (counts[run.reached] || 0) + 1 }), {})
     };
   }

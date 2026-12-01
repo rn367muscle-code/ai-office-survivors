@@ -63,13 +63,15 @@
     "milestone-progress-rewards-and-breakdown-hidden-before-continuation",
     "first-milestone-awards-points-heal-damage-and-pooled-supply-at-threshold",
     "milestones-celebration",
+    "milestone-banner-pauses-resumes-and-expires-on-battle-time-across-speed-changes",
     "milestones-are-unique-on-recross-and-trigger-at-each-mode-threshold",
-    "pooled-supply-heals-and-damage-stacks-cap-at-15-percent",
+    "pooled-supply-heals-and-damage-stays-at-15-percent-on-milestones-5-6-7",
     "milestones-late-combat",
     "milestones-result",
+    "milestones-title-record",
     "late-endless-combat-with-boss-and-variants-renders-near-60-fps-at-2x",
     "settlement-breaks-out-and-pays-milestones-once",
-    "per-mode-endless-best-record-survives-reload",
+    "mid-endless-reload-keeps-banked-points-and-both-mode-bests-on-title",
     "v2-save-migrates-to-the-right-mode-without-losing-progress",
     "v3-save-migrates-to-the-right-mode-without-losing-progress",
     "v4-fixture-migrates-to-v5-with-both-mode-records-and-every-setting"
@@ -81,11 +83,11 @@
     "footerBottom": 833
   },
   "gameplay": {
-    "seconds": 60.01666666666454,
+    "seconds": 60.04999999999787,
     "enemies": 10,
     "kills": 122,
     "spawned": 132,
-    "fps": 60.011648221304746,
+    "fps": 60.0115700900476,
     "firstSpawn": 0.4833333333333333,
     "firstLevel": 7.733333333333311,
     "firstChoices": [
@@ -111,39 +113,39 @@
   "speedSamples": [
     {
       "speed": 1,
-      "fps": 60.00480038403065,
+      "fps": 60.00960153624566,
       "updates": 74,
       "draws": 75,
       "invalidDt": 0,
       "largest": 2,
       "cap": 6,
       "logicSteps": 74,
-      "minimumEnemies": 10,
-      "averageEnemies": 10.853333333333333,
+      "minimumEnemies": 9,
+      "averageEnemies": 10.026666666666667,
       "peakVariants": 0,
       "peakFragments": 0,
       "peakBurstBullets": 0,
-      "frameStepRatio": 0.9867456063151708,
+      "frameStepRatio": 0.9868245585960399,
       "stepsPerFrame": 0.9866666666666667,
-      "simulationRatio": 0.9867456063151708
+      "simulationRatio": 0.9868245585960399
     },
     {
       "speed": 1.5,
       "fps": 60,
-      "updates": 112,
+      "updates": 113,
       "draws": 75,
       "invalidDt": 0,
       "largest": 2,
       "cap": 6,
-      "logicSteps": 112,
-      "minimumEnemies": 9,
-      "averageEnemies": 9.76,
+      "logicSteps": 113,
+      "minimumEnemies": 8,
+      "averageEnemies": 8.586666666666666,
       "peakVariants": 0,
       "peakFragments": 0,
       "peakBurstBullets": 0,
-      "frameStepRatio": 1.4933333333333334,
-      "stepsPerFrame": 1.4933333333333334,
-      "simulationRatio": 1.4933333333333334
+      "frameStepRatio": 1.5066666666666668,
+      "stepsPerFrame": 1.5066666666666666,
+      "simulationRatio": 1.5066666666666668
     },
     {
       "speed": 2,
@@ -154,8 +156,8 @@
       "largest": 2,
       "cap": 6,
       "logicSteps": 150,
-      "minimumEnemies": 9,
-      "averageEnemies": 9.773333333333333,
+      "minimumEnemies": 7,
+      "averageEnemies": 8.56,
       "peakVariants": 0,
       "peakFragments": 0,
       "peakBurstBullets": 0,
@@ -168,7 +170,7 @@
     "hits": 8,
     "steps": [
       6,
-      3,
+      6,
       6,
       6,
       6,
@@ -179,7 +181,7 @@
     "after": 2,
     "cap": 6,
     "initialQuality": 1,
-    "finalQuality": 0.8778832678741019
+    "finalQuality": 0.877910092985003
   },
   "killEnergy": {
     "bug": 0.014000000000000234,
@@ -189,7 +191,7 @@
     "finalBossBug": 0.0020999999999986585
   },
   "victory": {
-    "time": 625.233333333324,
+    "time": 625.3999999999905,
     "energy": 100,
     "stats": [
       "除錯能量",
@@ -413,7 +415,7 @@
     "initialVariants": 11,
     "mobTier": 7,
     "speed": 2,
-    "fps": 60.004800384030716,
+    "fps": 60,
     "updates": 150,
     "draws": 75,
     "invalidDt": 0,
@@ -421,13 +423,13 @@
     "cap": 6,
     "logicSteps": 150,
     "minimumEnemies": 40,
-    "averageEnemies": 61.57333333333333,
-    "peakVariants": 13,
+    "averageEnemies": 61.49333333333333,
+    "peakVariants": 11,
     "peakFragments": 2,
     "peakBurstBullets": 9,
-    "frameStepRatio": 2.000160012801024,
+    "frameStepRatio": 2,
     "stepsPerFrame": 2,
-    "simulationRatio": 2.000160012801024
+    "simulationRatio": 2
   },
   "milestones": {
     "firstTarget": "50%",
@@ -466,7 +468,12 @@
         "damagePercent": 6,
         "hp": 1,
         "best": 2,
-        "at": 200
+        "power": 1.06,
+        "at": 200,
+        "loop": [
+          2,
+          0
+        ]
       },
       {
         "before": 2,
@@ -475,7 +482,12 @@
         "damagePercent": 9,
         "hp": 1,
         "best": 3,
-        "at": 250
+        "power": 1.0899999999999999,
+        "at": 250,
+        "loop": [
+          2,
+          50
+        ]
       },
       {
         "before": 3,
@@ -484,7 +496,12 @@
         "damagePercent": 12,
         "hp": 1,
         "best": 4,
-        "at": 300
+        "power": 1.1200000000000003,
+        "at": 300,
+        "loop": [
+          3,
+          0
+        ]
       },
       {
         "before": 4,
@@ -493,7 +510,12 @@
         "damagePercent": 15,
         "hp": 1,
         "best": 5,
-        "at": 350
+        "power": 1.15,
+        "at": 350,
+        "loop": [
+          3,
+          50
+        ]
       },
       {
         "before": 5,
@@ -502,29 +524,47 @@
         "damagePercent": 15,
         "hp": 1,
         "best": 6,
-        "at": 400
+        "power": 1.15,
+        "at": 400,
+        "loop": [
+          4,
+          0
+        ]
+      },
+      {
+        "before": 6,
+        "count": 7,
+        "points": 420,
+        "damagePercent": 15,
+        "hp": 1,
+        "best": 7,
+        "power": 1.15,
+        "at": 450,
+        "loop": [
+          4,
+          50
+        ]
       }
     ],
     "coffeeHp": 0.85,
-    "cappedPower": 1.15,
     "settlement": {
       "state": "gameover",
-      "points": 979,
-      "expected": 979,
-      "total": 1301,
-      "base": 941,
-      "repeated": 979,
-      "text": "除錯能量100%超頻第 4 輪31%存活時間23:23等級1擊倒數80達成里程碑6里程碑點數+360獲得算力點數+1,301"
+      "points": 1041,
+      "expected": 1041,
+      "total": 1363,
+      "base": 943,
+      "repeated": 1041,
+      "text": "除錯能量100%超頻第 4 輪61%存活時間23:23等級1擊倒數84達成里程碑7里程碑點數+420獲得算力點數+1,363"
     },
     "bestAfterReload": {
-      "classic": 2,
-      "energy": 6
+      "classic": 1,
+      "energy": 7
     }
   },
   "lateEndless": {
-    "boss": "blue",
+    "boss": "zombie",
     "tier": 21,
-    "milestones": 6,
+    "milestones": 7,
     "variants": 12,
     "enemies": 77,
     "speed": 2,
@@ -535,14 +575,17 @@
     "largest": 3,
     "cap": 6,
     "logicSteps": 149,
-    "minimumEnemies": 28,
-    "averageEnemies": 53.72,
+    "minimumEnemies": 27,
+    "averageEnemies": 53.54666666666667,
     "peakVariants": 12,
     "peakFragments": 4,
     "peakBurstBullets": 0,
-    "frameStepRatio": 1.9868256127156831,
+    "frameStepRatio": 2.000160012801023,
     "stepsPerFrame": 1.9866666666666666,
     "simulationRatio": 1.9868256127156831
   },
-  "browserDiagnostics": []
+  "browserDiagnostics": [
+    "[28172:19524:1201/164549.532:ERROR:chrome\\installer\\util\\google_update_settings_win.cc:272] Failed opening key Software\\Google\\Update\\ClientStateMedium\\{8A69D345-D564-463c-AFF1-A69D9E530F96} to set usagestats; result: 5",
+    "[28172:13644:1201/164552.678:ERROR:services\\device\\public\\cpp\\geolocation\\system_geolocation_source_win.cc:124] Failed to create IAppCapability: 存取被拒。 (0x80070005)"
+  ]
 }

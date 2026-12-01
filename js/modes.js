@@ -101,8 +101,10 @@
     advanceSwarm: g => g.director.nextSwarm + 120,
     swarmHasGhosts: g => g.time >= 240,
     advanceBoss(g, index) {
-      return (index < BossTypes.length || g.endless) && g.time + clockEpsilon >= (index + 1) * bossInterval
-        ? index + 1 : index;
+      const due = Math.floor((g.time + clockEpsilon) / bossInterval);
+      // A late clear joins the current boss cycle without spawning past bosses in succession.
+      if (g.endless) return Math.max(index, due);
+      return index < BossTypes.length && due > index ? index + 1 : index;
     },
     endlessMilestones: Object.freeze({ start: 900, step: 180, progress: g => g.time + clockEpsilon }),
     endlessRound: g => Math.max(1, Math.floor((g.time + clockEpsilon) / bossInterval) - 3),

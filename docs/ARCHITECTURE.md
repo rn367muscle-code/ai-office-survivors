@@ -4,11 +4,11 @@
 
 ## 執行與資料
 
-- `Game` 擁有狀態、存檔、輸入及畫布。`main.js` 定義 `window.__game`。每個 1/60 秒的戰鬥更新依序計時、移動玩家、生成及移動敵人、重建格網、更新武器、處理敵方碰撞與拾取。每個畫面把經過時間乘上速度後存入累加器，最多消耗六個固定子步並繪製一次。保留零頭，捨棄超過上限的完整子步。命中停頓也消耗固定子步，期間跳過戰鬥更新。暫停、升級、寶箱與離開視窗時會凍結戰鬥並清空累加器。反覆達到上限會降低自動畫質的粒子量。
+- `Game` 擁有狀態、存檔、輸入及畫布。`main.js` 定義 `window.__game`。每個 1/60 秒的戰鬥更新依序計時、移動玩家、生成及移動敵人、重建格網、更新武器、檢查無盡里程碑、處理敵方碰撞與拾取。每個畫面把經過時間乘上速度後存入累加器，最多消耗六個固定子步並繪製一次。保留零頭，捨棄超過上限的完整子步。命中停頓也消耗固定子步，期間跳過戰鬥更新。暫停、升級、寶箱與離開視窗時會凍結戰鬥並清空累加器。反覆達到上限會降低自動畫質的粒子量。
 - `AOS.Pool(capacity)` 提供 `use(initialFields)`（池滿傳回 null）、`items` 活動陣列、`remove(entity)`、`clear()`。單位死亡立即移除，刪除會交換活動陣列的尾項。走訪可刪除的陣列用逆序，或先複製目標清單。超出視窗的世界座標允許為負數。
 - `g.grid` 為空間格網。`g.grid.query(x,y,r,out)` 清空 out，再填入附近格子裡仍持有原入格 ID 的存活敵人。呼叫端自行做精確半徑判定，巢狀查詢使用各自的 out。分裂後的子敵人於下一步加入，黑洞位移也於重建格網前套用。
 - `g.player` 包含 `x,y,r,hp,maxHp,level,xp,nextXp,weapons,passives,stats,invuln,face`。武器是以 ID 當鍵的物件，每項為 `{level,evolved,cd,angle}`，各武器可附加欄位。被動是 `{[id]: level}`。 `stats` 含 `speed,attack,haste,area,pickup,regen,xp,crit,duration`，其中 haste 為攻擊頻率倍率，area、attack、xp、duration 為倍率，pickup 為世界距離，crit 為機率。 `g.charIndex` 為 0–4。
-- `g.time` 為戰鬥秒數，`g.dt` 固定為 1/60。除錯能量制的 `g.energy` 以整數儲存累積能量，10,000 單位為 1 個百分點。`g.energyPct` 為本輪進度，`g.energyLoop` 於主線為 0，進入無盡後自 1 起算。`g.camera` 含世界中心座標 x/y，`g.width / g.height` 為 CSS 像素，`g.zoom` 為世界至 CSS 像素的比例。`g.enemyPool.items` 及 `g.gems.items` 是敵人與拾取物。敵人共用欄位 `id,type,x,y,r,hp,maxHp,hit,elite,boss,face`。拾取物有 `x,y,value,type`，type 為 gem / coffee / magnet / chest。
+- `g.time` 為戰鬥秒數，`g.dt` 固定為 1/60。除錯能量制的 `g.energy` 以整數儲存累積能量，10,000 單位為 1 個百分點。`g.energyPct` 為本輪進度，`g.energyLoop` 於主線為 0，進入無盡後自 1 起算。`g.camera` 含世界中心座標 x/y，`g.width / g.height` 為 CSS 像素，`g.zoom` 為世界至 CSS 像素的比例。`g.enemyPool.items` 及 `g.gems.items` 是敵人與拾取物。敵人共用欄位 `id,type,x,y,r,hp,maxHp,hit,elite,boss,face`。拾取物有 `x,y,value,type`，type 為 gem / coffee / magnet / supply / chest。
 - 共用 `g.damage(enemy,amount,weaponId,knockback=0)` 回傳實際傷害。 `g.hurt(amount)` 套用受傷。 `g.spawnLoot(type,x,y,value=1)` 產生拾取物。 `g.effect(kind,x,y,color,count=8)`、`g.sound(name,value)`、`g.discover(group,id)`、`g.announce(title,subtitle,duration)` 處理回饋。敵人防護與擊殺由 Game 收尾。
 - `g.effects` / `g.numbers` 各為池。粒子欄位 `kind,x,y,vx,vy,life,maxLife,color,size`，飄字 `x,y,life,maxLife,text,color,crit`。 `g.settings` 為目前生效設定。 `g.state` 為 title/playing/levelup/paused/gameover/victory。
 
@@ -27,10 +27,11 @@
 - `AOS.UI.init(g,root)` 回傳 `{render(),update(),openShop(),key(event)}`。render 在狀態變化時執行，update 用於 HUD、計數與動畫。UI 呼叫 Game 方法 `setMode(id), start, pause, resume, toTitle, choose(index), reroll, skip, banish(index), continueEndless, changeSetting(key,value), purchase(id), unlock(index), resetSave, dismissTutorial, sound`。Enter/Esc 導覽由 UI.key 消化，成功時回 true。主程式負責遊戲鍵、單獨處理 Esc/P 暫停、1–4 選卡以及觸控。 `banish(index)` 移除本局候選並扣一次封印。UI 可先切換挑選封印模式。
 - `g.choices` 為 `{kind,id,name,description,level,color,icon}` 陣列。kind 為 weapon / passive / evolution / heal / coins。 `g.reward` 為 level / chest。 `g.tools` 含 reroll, skip, banish 剩餘次數。開箱起點 `g.chestAnim` 與可操作時間 `g.rewardReadyAt` 使用 performance.now() 時基，介面和獎勵操作共用 `g.canChooseReward()`。暫停可由 playing 或 levelup 進入，`g.resumeState` 紀錄返回的畫面。
 - `AOS.Characters` 陣列每筆 `{name,role,weapon,trait,color,cost}`。 `AOS.Shop` 陣列每筆 `{id,name,description,max,cost}`，cost 為第一級成本，再乘（已擁有等級 + 1）。
-- `g.save` v4 結構 `{version,points,records:{classic:{time,kills},energy:{time,kills,energy,clearTime}},perks,unlocked,seen,settings,tutorialSeen}`。模式各自儲存最久存活秒數與最多擊倒。除錯能量制另記最高百分比與最快通關的戰鬥秒數，`clearTime: 0` 表示尚無通關紀錄。讀取時將 v1／v2 紀錄歸入 `classic`，v3 紀錄歸入 `energy`，下一次儲存寫入 v4。商店點數、能力、解鎖、圖鑑與教學進度由兩個模式共用。
+- `g.save` v5 結構 `{version,points,records:{classic:{time,kills,endlessMilestone},energy:{time,kills,energy,clearTime,endlessMilestone}},perks,unlocked,seen,settings,tutorialSeen}`。模式各自儲存最久存活秒數、最多擊倒與單局最高無盡里程碑。除錯能量制另記最高百分比與最快通關的戰鬥秒數，`clearTime: 0` 表示尚無通關紀錄。讀取時將 v1／v2 紀錄歸入 `classic`，v3 紀錄歸入 `energy`，v4 保留雙模式紀錄且將兩個新增欄位預設為 0。下一次儲存寫入 v5。商店點數、能力、解鎖、圖鑑與教學進度由兩個模式共用。
 - `settings` 鍵為 `muted,sfx,music,shake,numbers,quality,joystick,fps,speed,mode`。音量範圍 0–1，quality 可為 auto/high/low，joystick 可為 floating/fixed，speed 可為 1、1.5 或 2，mode 可為 classic/energy，其餘為布林。標題和選角畫面由 `g.setMode(id)` 保存模式，沒有偏好時預選除錯能量制。
 - `g.kills`、`g.earned`、`g.weaponDamage`（武器 ID 對應傷害）、`g.newRecord`、`g.endless`、`g.fps`、`g.boss`、`g.announcement`（title/subtitle/until，until 為 performance.now() 時基）及 `g.tutorial` 供 UI 讀取。
-- `AOS.Audio` 提供 `unlock()`、`play(name,value)`、`update(settings,state,bossActive)`，音效 ID 為 click, shoot, hit, die, gem, level, hurt, warning, win, chest, revive。
+- 開啟無盡時，`g.endlessMilestones` 記錄達成數、下一個門檻、武器傷害加成及橫幅資料。橫幅到期時間使用戰鬥秒數。`g.endlessMilestonePoints` 為本局里程碑結算點數。
+- `AOS.Audio` 提供 `unlock()`、`play(name,value)`、`update(settings,state,bossActive)`，音效 ID 為 click, shoot, hit, die, gem, level, hurt, warning, win, chest, revive, milestone。
 - `window.__game` 公開測試入口，支援 `file://` 以及網址查詢參數。`setMode(id)` 可在標題畫面選定模式，`start(charIndex, mode)` 可指定模式開局，省略模式時沿用設定。`?mode=classic`、`?mode=energy` 直接開局，可加上 `&char=0` 至 `&char=4`。`?autostart=1` 依設定的模式開局。`setTime(seconds)` 調戰鬥時間。`setEnergy(pct)` 調能量制的本輪能量，頭目於下一次固定更新登場。`setSpeed(value)` 設定加速倍率。`forceLevelUp()`、`grantMeta(amount)`、`openShop()` 可測強化、點數和商店。`logicSteps`、`frameSteps` 分別記錄累計與最近一幀的戰鬥更新次數，`stepCapHits` 計算達到上限的幀數。測試可直接試用角色，正常標題選單遵循商店解鎖規則。
 
 ## 審查紀錄
@@ -370,3 +371,54 @@
 | 能量 | 844 × 390 | [58](../_codex/test/item2-landscape-report.json) | 0／0 | 60.00／60.00／60.00 | 60.00 |
 
 手機尺寸由桌面 Chrome 模擬。手機實機效能、真人試玩與無盡長局平衡仍待量測。 [直向四種變種](../_codex/test/item2-portrait-variants-lineup.png)、[橫向四種變種](../_codex/test/item2-landscape-variants-lineup.png)、[2× 密集戰場](../_codex/test/item2-portrait-variants-crowd.png)
+
+## 審查紀錄 第七輪（無盡里程碑）
+
+### 里程碑時程與獎勵
+
+勝利後按「繼續無盡模式」才開始計數。HUD 顯示下一個門檻及區間進度。
+
+| 模式 | 首座與後續門檻 | 邊界處理 |
+| --- | --- | --- |
+| 經典時間制 | 18:00、21:00、24:00、27:00 起，每 3 分鐘一座。 | 從繼續當下嚴格晚於戰鬥時間的門檻起算。20:59.99 續玩時首座為 21:00，21:00 續玩時首座為 24:00。晚通關時頭目接續當前的 5 分鐘週期。 |
+| 除錯能量制 | 第 1 輪超頻 50%／100%，第 2 輪 50%／100%，往後依此類推。相當於累積能量 150%、200%、250%、300% 起，每 50 個百分點一座。 | 擊倒當輪最終頭目補到 100%，於同一次戰鬥更新記入本輪的第二座並進入下一輪。其他擊倒至多累積到本輪 99.99%。 |
+
+| 獎勵 | 每座里程碑 |
+| --- | --- |
+| 算力點數 | 結算加發 60 點，結算畫面分列達成數、里程碑點數和總點數。 |
+| 立即回復 | 回復最大生命值的 30%，以滿血為上限。 |
+| 補給咖啡 | 角色前方 40 世界單位掉落一杯。拾取回復最大生命值的 20%，以滿血為上限。重用既有拾取物池，池滿時優先保留寶箱。 |
+| 武器傷害 | 第 1 至第 5 座依序為 +3%、+6%、+9%、+12%、+15%。第 6、7 座與後續維持 +15%。 |
+| 畫面與音效 | 「無盡里程碑 1」起依序編號，提示停留 5 秒戰鬥時間，並播放四音合成音效。暫停會凍結剩餘時間，恢復後繼續倒數。 |
+
+### 存檔與結算
+
+沿用 `aos.office-survival`，升至 v5。v4 保留兩種模式的分數紀錄、算力點數、強化、解鎖、圖鑑、教學與設定，新增的 `records.classic.endlessMilestone`、`records.energy.endlessMilestone` 從 0 起算。v1／v2 及 v3 沿用原有模式遷移。達成時立即寫入所選模式的最高里程碑。無盡途中重載會回到標題，保留兩種模式的最高里程碑與已結算餘額。每次結算只入帳與上次結算的差額。
+
+### 固定種子重播
+
+第六輪的 390 × 844、空存檔、5 個角色與 3 個固定種子照原設定重播。標準每 200 毫秒評估移動，慢反應每 600 毫秒評估並縮短敵彈感知距離。逐局主線指標及各模式彙整與第六輪報告完全一致。59 局通關均選擇續玩，無盡段以戰鬥時間 9:00 為上限。報告逐局記錄達標時點、點數、傷害與結果。
+
+| 模式 | 操作 | 主線通關 | 主線通關中位數 | 首升中位數 | 無盡存活 | 達成數分布 | 無盡點數／傷害中位數 |
+| --- | --- | ---: | ---: | ---: | ---: | --- | ---: |
+| 經典 | 標準 | 15／15 | 15:17.97 | 7.53 秒 | 15／15 | 3 座（15 局） | 180／+9% |
+| 經典 | 慢反應 | 15／15 | 15:20.45 | 7.97 秒 | 15／15 | 3 座（15 局） | 180／+9% |
+| 能量 | 標準 | 14／15 | 10:16.56 | 7.53 秒 | 13／14 | 3 座（1 局）、4 座（4 局）、5 座（9 局） | 300／+15% |
+| 能量 | 慢反應 | 15／15 | 10:21.95 | 7.97 秒 | 15／15 | 3 座（1 局）、4 座（5 局）、5 座（9 局） | 300／+15% |
+
+能量標準組的無盡死亡發生在續玩 7:23.63，當時達成 3 座。頭目快照與 `92e73d5` 比對，主線三位與無盡三位在經典、能量各 6／6 一致，涵蓋數值、階段血量門檻、彈幕、預警與召喚。 [標準重播](../_codex/test/replay-item3-standard.json)、[慢反應重播](../_codex/test/replay-item3-casual.json)
+
+### 瀏覽器驗收
+
+13 支 JS／CJS 通過 `node --check`。Chrome 在 `file://` 跑完 428 項檢查，包含續玩前後的 HUD、晚通關接續、兩種門檻及重跨防重複、橫幅暫停與切速、合成音效、滿池補給、回血、第 5 至 7 座的實際傷害上限、結算入帳、無盡途中重載與 v4 存檔遷移。
+
+| 模式 | 視窗尺寸 | 通過 | Console 錯誤／警告 | 1×／1.5×／2× FPS | 無盡後段 2× FPS |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 經典 | 1280 × 800 | [72](../_codex/test/item3-desktop-classic-report.json) | 0／0 | 60.00／60.00／60.00 | 60.00 |
+| 經典 | 390 × 844 | [71](../_codex/test/item3-portrait-classic-report.json) | 0／0 | 60.00／60.00／60.00 | 60.00 |
+| 經典 | 844 × 390 | [71](../_codex/test/item3-landscape-classic-report.json) | 0／0 | 60.00／60.00／60.00 | 60.00 |
+| 能量 | 1280 × 800 | [72](../_codex/test/item3-desktop-report.json) | 0／0 | 60.00／60.00／60.00 | 60.00 |
+| 能量 | 390 × 844 | [71](../_codex/test/item3-portrait-report.json) | 0／0 | 60.01／60.00／60.00 | 60.00 |
+| 能量 | 844 × 390 | [71](../_codex/test/item3-landscape-report.json) | 0／0 | 60.00／60.00／60.00 | 60.00 |
+
+無盡密集場景配置在第 7 座後，經典威脅第 11 階，能量第 21 階。樣本自 77–78 名敵人起跑，平均在場 53.5–54.8 名，變種峰值 12–14 名。手機尺寸以桌面 Chrome 模擬，手機實機效能與真人長局仍待驗證。 [直向橫幅](../_codex/test/item3-portrait-milestones-celebration.png)、[橫向結算](../_codex/test/item3-landscape-classic-milestones-result.png)、[標題紀錄](../_codex/test/item3-portrait-classic-milestones-title-record.png)、[2× 無盡戰場](../_codex/test/item3-desktop-milestones-late-combat.png)
