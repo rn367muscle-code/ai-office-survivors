@@ -40,6 +40,7 @@
     g.warnings = new A.Pool(56);
     g.director = {
       credit: 0, opening: true, pressure: 0, minutes: 0, nextBoss: 0,
+      mobTier: A.mobTier(g), tierNoticeUntil: 0,
       nextElite: g.mode.firstElite, nextSwarm: g.mode.firstSwarm, uid: 0, frame: 0, splits: []
     };
   }
@@ -47,6 +48,7 @@
   function spawn(g, type, x, y, elite = false) {
     const d = defs[type];
     const isBoss = type === "blue" || type === "zombie" || type === "prod";
+    const mob = isBoss ? null : g.director.mobTier;
     if (Number.isFinite(x) === false || Number.isFinite(y) === false) {
       const angle = Math.random() * TAU;
       const margin = Math.min(140, 65 + Math.random() * 80);
@@ -56,9 +58,8 @@
       x = g.camera.x + dx * (edge + margin);
       y = g.camera.y + dy * (edge + margin);
     }
-    const minutes = g.director.minutes;
     let hp = d.hp;
-    if (!isBoss) hp = d.hp * (1 + minutes * 0.075 + Math.max(0, minutes - 11) * 0.038) * (elite ? 4.5 : 1);
+    if (mob) hp *= mob.hp * (elite ? 4.5 : 1);
     else if (g.endless) {
       const round = g.mode.endlessRound(g);
       hp = defs.prod.hp * (1 + round * 0.31 + round * round * 0.04);
@@ -66,7 +67,7 @@
     const id = ++g.director.uid;
     const enemy = g.enemyPool.use({
       id, type, x, y, r: d.r * (elite ? 1.24 : 1),
-      hp, maxHp: hp, elite, boss: isBoss, phase: 1, attack: 0, phaseAttack: 0, phaseReady: Infinity,
+      hp, maxHp: hp, elite, boss: isBoss, mob, phase: 1, attack: 0, phaseAttack: 0, phaseReady: Infinity,
       birth: g.time, hit: 0, face: 1, vx: 0, vy: 0, pushX: 0, pushY: 0,
       sepX: 0, sepY: 0, pullX: 0, pullY: 0, aim: 0,
       cooldown: isBoss ? 2.9 : (type === "spam" ? 1.5 : 1.1) + Math.random() * 1.55,
@@ -115,11 +116,17 @@
     const mode = g.mode;
     const pressure = s.pressure = mode.pressure(g);
     const minutes = s.minutes = mode.minutes(pressure);
+    const tier = A.mobTier(g);
+    if (tier !== s.mobTier) {
+      s.tierNoticeUntil = tier.tier > s.mobTier.tier ? g.time + 3 : 0;
+      s.mobTier = tier;
+    }
     let waveIndex = 0;
     while (waveIndex + 1 < waves.length && pressure >= mode.waveThresholds[waveIndex + 1]) waveIndex++;
     const wave = waves[waveIndex];
     const rate = mode.waveRates[waveIndex];
-    s.credit = Math.min(3, s.credit + dt * Math.min(13, rate + minutes * 0.15 + Math.max(0, minutes - 15) * 0.17));
+    const spawnRate = rate + minutes * 0.15 + Math.max(0, minutes - 15) * 0.17;
+    s.credit = Math.min(3, s.credit + dt * Math.min(13, spawnRate * tier.spawn));
     const limit = g.settings.quality === "low" ? 210 : 290;
     const far = Math.hypot(g.width, g.height) / (2 * g.zoom) + 640;
     if (s.opening && g.time >= openingTime) {
@@ -158,7 +165,7 @@
       spawnBoss(g, nextBoss - 1);
     }
     if (g.time >= s.nextElite) {
-      s.nextElite = mode.eliteBase(g) + Math.max(27, 58 - minutes * 1.5);
+      s.nextElite = mode.eliteBase(g) + Math.max(27, 58 - minutes * 1.5) / tier.elite;
       const elite = spawn(g, weighted(wave), undefined, undefined, true);
       if (elite && !g.boss) g.announce("菁英異常", "擊倒菁英可開啟寶箱", 1.8);
     }
@@ -287,7 +294,7 @@
       const aim = Math.atan2(dy, dx);
       const age = g.time - e.birth;
       let heading = aim;
-      let speed = d.speed * (e.elite ? 1.09 : 1) * (1 + Math.min(0.39, g.time * 0.00024));
+      let speed = d.speed * (e.elite ? 1.09 : 1) * (e.mob?.speed ?? (1 + Math.min(0.39, g.time * 0.00024)));
       if (e.type === "ghost") heading += Math.sin(age * 2.8 + e.id) * 0.37;
       if (e.type === "loop") heading += Math.sin(age * 2.35 + e.id) * 1.1;
       e.windup = Math.max(0, e.windup - dt);
@@ -298,7 +305,7 @@
           e.cooldown -= dt;
           if (e.cooldown < 0) {
             const a = e.aim;
-            bullet(g, e.x, e.y, a, 132, e.type, 6, d.damage);
+            bullet(g, e.x, e.y, a, 132, e.type, 6, d.damage * e.mob.dmg);
             e.cooldown = 2.2 + Math.random() * 0.7;
           } else if (e.cooldown < 0.48 && e.windup === 0) {
             e.aim = aim;
@@ -400,7 +407,7 @@
     for (const e of threats) {
       if (p.invuln > 0) break;
       if ((e.x - p.x) ** 2 + (e.y - p.y) ** 2 < (p.r + e.r * 0.87) ** 2) {
-        g.hurt(defs[e.type].damage * (e.elite ? 1.35 : 1));
+        g.hurt(defs[e.type].damage * (e.elite ? 1.35 : 1) * (e.mob?.dmg ?? 1));
       }
     }
   }

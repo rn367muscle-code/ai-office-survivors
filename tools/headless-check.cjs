@@ -9,7 +9,7 @@ const { setTimeout: wait } = require("node:timers/promises");
 
 const root = path.resolve(__dirname, "..");
 const scratch = path.join(root, "_codex", "tmp");
-const output = path.join(root, "_codex", "test");
+const output = path.resolve(root, process.env.AOS_TEST_OUTPUT || "_codex/test");
 const gameUrl = pathToFileURL(path.join(root, "index.html")).href;
 const chrome = process.argv[2];
 const testCases = [
@@ -17,7 +17,7 @@ const testCases = [
   ["portrait", 390, 844, true],
   ["landscape", 844, 390, true]
 ];
-const classicCaptures = new Set(["01a-mode-selector", "06-gameplay", "07-pause", "10-boss", "11-gameover", "13-victory", "14-crowd"]);
+const classicCaptures = new Set(["01a-mode-selector", "06-gameplay", "07-pause", "10-boss", "10a-threat", "11-gameover", "13-victory", "14-crowd"]);
 const launchFlags = [
   "--headless", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check",
   "--disable-background-networking", "--disable-component-update", "--disable-sync",
@@ -729,6 +729,16 @@ async function check(name, width, height, mobile, mode) {
       const bar = document.querySelector(".boss-health").getBoundingClientRect();
       return gear.bottom < bar.top || gear.right < bar.left || bar.right < gear.left;
     })()`), "Boss health does not cover full inventory");
+    await eventually(`document.querySelector('.hud-threat').textContent === '威脅等級 3' &&
+      document.querySelector('.hud-threat-toast').textContent === '威脅等級 3' && !document.querySelector('.boss-notice').hidden`);
+    assert.ok(await evaluate(`(() => {
+      const toast = document.querySelector('.hud-threat-toast').getBoundingClientRect();
+      const boss = document.querySelector('.boss-health').getBoundingClientRect();
+      const banner = document.querySelector('.boss-notice').getBoundingClientRect();
+      return toast.bottom <= Math.min(boss.top, banner.top) && toast.x >= 0 && toast.right <= innerWidth;
+    })()`), "The tier toast fits above boss health and the boss announcement");
+    await capture("10a-threat");
+    checks.push("threat-toast-and-boss-announcement-visible-together");
     await evaluate("__game.player.invuln = 0; testGame.hurt(__game.player.maxHp * 2)");
     await state("gameover");
     assert.equal(await evaluate("document.querySelector('.result-mode')?.textContent.trim()"), modeName);
@@ -834,7 +844,9 @@ async function check(name, width, height, mobile, mode) {
     await eventually("__game.state === 'playing' && testGame.endless");
     if (classic) {
       const blue = await classicMilestone(1200, "blue");
+      assert.equal(await evaluate("testGame.director.mobTier.tier"), 9);
       const zombie = await classicMilestone(1500, "zombie");
+      assert.equal(await evaluate("testGame.director.mobTier.tier"), 11);
       assert.ok(blue.maxHp > report.firstBoss.maxHp);
       assert.ok(zombie.maxHp > blue.maxHp);
       report.endless = [blue, zombie];
@@ -842,8 +854,10 @@ async function check(name, width, height, mobile, mode) {
     } else {
       assert.equal(await evaluate("testGame.energyLoop"), 1);
       assert.ok(await evaluate("testGame.energyPct < 30"));
+      await eventually("testGame.director.mobTier.tier === 8");
       await evaluate("__game.setEnergy(30)");
       await eventually("testGame.boss?.type === 'blue' && testGame.boss.maxHp > AOS.EnemyDefs.blue.hp");
+      assert.equal(await evaluate("testGame.director.mobTier.tier"), 10);
       checks.push("endless-energy-loop-spawns-stronger-repeat-boss");
     }
     await send("Page.reload");
@@ -917,13 +931,88 @@ async function check(name, width, height, mobile, mode) {
     await state("playing");
     await send("Emulation.setEmulatedMedia", { features: [] });
     checks.push("reduced-motion-chest-is-immediate");
+    report.threat = await evaluate(`(() => {
+      const g = testGame;
+      const classic = ${classic};
+      g.start(0, ${JSON.stringify(mode)});
+      g.player.weapons = {};
+      g.player.nextXp = Infinity;
+      g.player.invuln = 30;
+      const thresholds = classic ? [150, 300, 450, 600, 750, 900] : [15, 30, 45, 60, 75, 90];
+      if (!classic) g.setTime(900);
+      const step = value => {
+        if (classic) g.setTime(value);
+        else g.setEnergy(value);
+        AOS.Enemies.schedule(g, 0);
+        return g.director.mobTier.tier;
+      };
+      const initial = step(0);
+      g.director.credit = 1;
+      AOS.Enemies.schedule(g, 0);
+      const existing = g.enemyPool.items.find(enemy => !enemy.boss);
+      const hits = thresholds.map(at => ({ before: step(at - .01), at: step(at) }));
+      const retainedTier = existing.mob.tier;
+      for (const enemy of g.enemyPool.items.slice().reverse()) if (!enemy.boss) g.enemyPool.remove(enemy);
+      g.director.credit = 0;
+      AOS.Enemies.schedule(g, .1);
+      const rate = g.director.credit / .1;
+      const random = Math.random;
+      try {
+        Math.random = () => .68;
+        g.director.credit = 1;
+        g.director.nextElite = g.time;
+        AOS.Enemies.schedule(g, 0);
+      } finally {
+        Math.random = random;
+      }
+      const p = g.player;
+      const mobs = g.enemyPool.items.filter(e => !e.boss);
+      for (const e of mobs) e.cooldown = Infinity;
+      const stats = mobs.map(e => {
+        e.x = p.x + 100;
+        e.y = p.y;
+        e.cooldown = 0;
+        AOS.Enemies.move(g, 1 / 60);
+        const projectile = g.enemyBullets.items[0]?.damage;
+        e.cooldown = Infinity;
+        g.enemyBullets.clear();
+        e.x = p.x;
+        e.y = p.y;
+        p.invuln = 0;
+        p.hp = p.maxHp;
+        g.grid.rebuild([e]);
+        AOS.Enemies.hazards(g, 1 / 60);
+        return { type: e.type, elite: e.elite, hp: e.hp, maxHp: e.maxHp, projectile, contact: p.maxHp - p.hp };
+      });
+      p.invuln = 10;
+      return { initial, hits, retainedTier, rate, normal: stats.find(e => !e.elite), elite: stats.find(e => e.elite) };
+    })()`);
+    assert.equal(report.threat.initial, 1);
+    assert.deepEqual(report.threat.hits, Array.from({ length: 6 }, (_, i) => ({ before: i + 1, at: i + 2 })));
+    assert.equal(report.threat.retainedTier, 1);
+    assert.ok(Math.abs(report.threat.rate - (classic ? 9.72 : 9.41625)) < 1e-8);
+    const lateHp = classic ? 2.95 : 2.80;
+    const lateDmg = classic ? 2.02 : 1.90;
+    for (const sample of [report.threat.normal, report.threat.elite]) {
+      assert.equal(sample.type, "popup");
+      assert.ok(Math.abs(sample.maxHp - 57 * lateHp * (sample.elite ? 4.5 : 1)) < 1e-8);
+      assert.equal(sample.hp, sample.maxHp);
+      assert.ok(Math.abs(sample.projectile - 15 * lateDmg) < 1e-8);
+      assert.ok(Math.abs(sample.contact - 15 * lateDmg * (sample.elite ? 1.35 : 1)) < 1e-8);
+    }
+    checks.push("every-main-threat-gate-and-spawn-time-tier", "tier-seven-spawn-hp-contact-and-projectile-scaling");
+    await evaluate("testGame.setTime(testGame.director.tierNoticeUntil + .01)");
+    await eventually("document.querySelector('.hud-threat-toast').textContent === '' && document.querySelector('.hud-threat').textContent === '威脅等級 7'");
+    checks.push("threat-toast-expires-and-hud-keeps-current-tier");
     const initialEnemies = await evaluate(`(() => {
       const game = testGame;
+      game.start(0, ${JSON.stringify(mode)});
       const p = game.player;
       p.invuln = 10;
       p.nextXp = Infinity;
-      __game.setTime(535);
-      __game.setEnergy(24);
+      __game.setTime(${classic ? 900 : 650});
+      __game.setEnergy(90);
+      game.director.nextSwarm = Infinity;
       __game.setSpeed(2);
       for (const id of ["pulse", "laser", "cloud", "coffee"]) {
         for (let lv = 0; lv < 5; lv++) AOS.Upgrades.apply(game, { kind: "weapon", id });
@@ -941,9 +1030,15 @@ async function check(name, width, height, mobile, mode) {
       return game.enemyPool.items.length;
     })()`);
     assert.ok(initialEnemies >= 76);
-    report.crowd = { initialEnemies, ...await speedSample(2) };
+    const mobTier = await evaluate("testGame.director.mobTier.tier");
+    assert.equal(mobTier, 7);
+    report.crowd = { initialEnemies, mobTier, ...await speedSample(2) };
     assert.ok(report.crowd.fps >= 50 && report.crowd.fps <= 70 && report.crowd.speed === 2);
     assert.ok(report.crowd.averageEnemies >= 40, "The FPS sample contains a sustained crowd");
+    if (mobile && width > height) {
+      assert.ok(await evaluate("document.querySelector('.boss-health').getBoundingClientRect().bottom < innerHeight / 2"),
+        "The boss health bar leaves the player visible during the tier toast in landscape");
+    }
     // A critical hit intentionally consumes fixed steps for hit-stop without calling update.
     assert.ok(Math.abs(report.crowd.frameStepRatio - 2) < .15, "Dense combat still receives fixed steps at 2x");
     await capture("14-crowd");

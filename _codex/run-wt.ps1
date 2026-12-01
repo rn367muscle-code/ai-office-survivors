@@ -1,5 +1,5 @@
 ﻿param([string]$Run="run2",[string]$Prompt="brief.md")
-$P="D:\GAME\survivors-web-run9"
+$P="D:\GAME\survivors-web-work"
 $cx="C:\Program Files\WindowsApps\OpenAI.Codex_26.1120.6357.0_x64__2p2nqsd0c76g0\app\resources\codex.exe"
 $env:TEMP="$P\_codex\tmp"; $env:TMP=$env:TEMP
 $env:PATH="C:\Users\User\Documents\音樂\tools\node;"+$env:PATH

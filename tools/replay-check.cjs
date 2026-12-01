@@ -26,18 +26,23 @@ if (requestedMode && !["energy", "classic", "both"].includes(requestedMode)) thr
 if (viewport !== "all" && !Object.hasOwn(viewports, viewport)) throw new Error("Unsupported viewport: " + viewport);
 if (only.some(index => !Number.isInteger(index) || index < 0 || index > 4)) throw new Error("Choose characters 0–4");
 
-function readSource(relative) {
+function readSource(relative, fromRevision) {
   const file = path.join(root, relative);
-  const source = revision ? execFileSync("git", ["show", `${revision}:${relative}`], { cwd: root, encoding: "utf8" }) : fs.readFileSync(file, "utf8");
+  const source = fromRevision ? execFileSync("git", ["show", `${fromRevision}:${relative}`], { cwd: root, encoding: "utf8" }) : fs.readFileSync(file, "utf8");
   return { file, source };
 }
 
-const sources = [...readSource("index.html").source.matchAll(/<script src="(js\/[^\"]+)"/g)]
-  .map(([, file]) => file)
-  .filter(file => !["js/audio.js", "js/sprites.js", "js/ui.js", "js/main.js"].includes(file))
-  .map(readSource);
+function readSources(fromRevision) {
+  return [...readSource("index.html", fromRevision).source.matchAll(/<script src="(js\/[^\"]+)"/g)]
+    .map(([, file]) => file)
+    .filter(file => !["js/audio.js", "js/sprites.js", "js/ui.js", "js/main.js"].includes(file))
+    .map(file => readSource(file, fromRevision));
+}
 
-function instance(seed, dimensions, storage = new Map()) {
+const sources = readSources(revision);
+const bossBaselineRevision = "92e73d5";
+
+function instance(seed, dimensions, storage = new Map(), scripts = sources) {
   const [width, height] = dimensions;
   const sandbox = vm.createContext({
     innerWidth: width, innerHeight: height, devicePixelRatio: 1,
@@ -50,7 +55,7 @@ function instance(seed, dimensions, storage = new Map()) {
   sandbox.window = sandbox;
   vm.runInContext(`let seed = ${seed};
     Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);`, sandbox);
-  for (const { file, source } of sources) vm.runInContext(source, sandbox, { filename: file });
+  for (const { file, source } of scripts) vm.runInContext(source, sandbox, { filename: file });
   sandbox.AOS.UI = { init: () => ({ render() {}, update() {} }) };
   sandbox.AOS.Audio = { play() {}, update() {} };
   const game = new sandbox.AOS.Game({ getContext: () => ({}), addEventListener() {} });
@@ -136,6 +141,21 @@ function replay(seed, character, mode, dimensions) {
   const levelsByHalf = [0, 0];
   const pacing = { initialNextXp: game.player.nextXp, firstWaveSeconds: null, firstLevelUpSeconds: null, at60: null, at120: null };
   const hasEnergy = mode === "energy";
+  const pressureByTier = {};
+  if (A.mobTier) {
+    const enterTier = () => pressureByTier[game.director.mobTier.tier] ??= { hpLost: 0, deaths: 0 };
+    enterTier();
+    const hurt = game.hurt.bind(game);
+    game.hurt = amount => {
+      const before = game.player.hp;
+      const tookHit = game.state === "playing" && game.player.invuln <= 0;
+      hurt(amount);
+      if (!tookHit) return;
+      const sample = enterTier();
+      sample.hpLost += Math.min(before, amount);
+      if (game.state === "gameover") sample.deaths++;
+    };
+  }
   let midpointSeconds = null;
   let firstKillEnergy = null;
   let minimumLateBossHp = 100;
@@ -145,6 +165,8 @@ function replay(seed, character, mode, dimensions) {
   for (let step = 0; step < limit * 60; step++) {
     if (step % steerEvery === 0 || !game.joystick.dx && !game.joystick.dy && step % (steerEvery / 2) === 0) steer(game, seed);
     game.update(tick);
+    const tier = game.director?.mobTier?.tier;
+    if (tier) pressureByTier[tier] ??= { hpLost: 0, deaths: 0 };
     game.animate(tick);
     ms += tick * 1000;
     if (pacing.firstWaveSeconds === null && game.enemyPool.items.length) pacing.firstWaveSeconds = game.time;
@@ -207,9 +229,75 @@ function replay(seed, character, mode, dimensions) {
     kills: game.kills, level: game.player.level, energyPct: hasEnergy ? game.energyPct : null, firstKillEnergy,
     pacing, levelsByHalf, midpointSeconds, prompts, promptsAt8, bossFights, bossKills: game.bossKills,
     finalHpPercent: 100 * game.player.hp / game.player.maxHp, minimumAfter8Hp, minimumLateBossHp,
+    ...(A.mobTier && { pressureByTier }),
     topDps: topWeapon ? { weapon: topWeapon[0], percent: 100 * topWeapon[1] } : null,
     damage: damageShares, stages: shares(stages)
   };
+}
+
+function bossSnapshot(mode, dimensions, scripts) {
+  const { game, A } = instance(seeds[0], dimensions, new Map(), scripts);
+  const classic = mode === "classic";
+  game.start(0, mode);
+  const p = game.player;
+  const snapshots = [];
+  for (let index = 0; index < 6; index++) {
+    const time = classic ? (index + 1) * 300 : 240 + index * 210;
+    const pct = classic ? null : (index % 3 + 1) * 30;
+    game.setTime(time);
+    if (!classic) game.setEnergy(pct);
+    // Isolate the boss's behavior while using the real director for its spawn.
+    game.director.opening = false;
+    game.director.nextElite = game.director.nextSwarm = Infinity;
+    A.Enemies.schedule(game, 0);
+    const e = game.boss;
+    assert.equal(e?.type, A.BossTypes[index % 3]);
+    assert.equal(e.milestone, index);
+    assert.ok(!e.mob, "Bosses must not carry a mob tier");
+    const { hp, maxHp, r, x, y, elite, cooldown, phase, attack, phaseAttack, windup, rush } = e;
+    const spawn = { hp, maxHp, r, x, y, elite, cooldown, phase, attack, phaseAttack, windup, rush };
+    game.grid.rebuild([e]);
+    let contact;
+    const hurt = game.hurt;
+    game.hurt = amount => { contact = amount; };
+    const position = { x: p.x, y: p.y };
+    p.x = x;
+    p.y = y;
+    p.invuln = 0;
+    A.Enemies.hazards(game, tick);
+    Object.assign(p, position);
+    game.hurt = hurt;
+    assert.ok(contact > 0);
+    const phases = [];
+    let speed;
+    for (let step = 0; step < 32 * 60 && phases[2]?.readyFloor === undefined; step++) {
+      game.time += tick;
+      const previousAttack = e.attack;
+      A.Enemies.move(game, tick);
+      if (step === 0) speed = Math.hypot(e.vx, e.vy) / .23;
+      const entry = phases[e.phase - 1] ??= { blockedFloor: A.Enemies.healthFloor(game, e), attacks: [] };
+      if (e.attack !== previousAttack) {
+        const bullets = Array.from(game.enemyBullets.items, ({ vx, vy, r, damage, life }) => ({ vx, vy, r, damage, life }));
+        const warnings = Array.from(game.warnings.items, ({ type, angle, size, delay, damage }) => ({ type, angle, size, delay, damage }));
+        const summons = Array.from(game.enemyPool.items.filter(enemy => enemy !== e), enemy => enemy.type);
+        entry.attacks.push({ cooldown: e.cooldown, rush: e.rush, bullets, warnings, summons });
+        game.enemyBullets.clear();
+        game.warnings.clear();
+        for (const summon of game.enemyPool.items.slice().reverse()) if (summon !== e) game.enemyPool.remove(summon);
+      }
+      if (entry.attacks.length >= 2 && game.time >= e.phaseReady) {
+        entry.readyFloor = A.Enemies.healthFloor(game, e);
+        if (e.phase < 3) e.hp = entry.readyFloor;
+      }
+    }
+    assert.equal(phases[2]?.readyFloor, 0, "Sample both attacks and the health gate in all three phases");
+    const before = game.energy;
+    game.damage(e, e.maxHp * 3, "code");
+    assert.equal(game.boss, null, `Sample defeats ${e.type} through Game.damage`);
+    snapshots.push({ type: e.type, time, pct, spawn, contact, speed, phases, energyReward: game.energy - before });
+    if (index === 2) game.continueEndless();
+  }
+  return snapshots;
 }
 
 function rulesProbe(mode, dimensions) {
@@ -379,6 +467,7 @@ function scenario(mode, name, dimensions, verifyRules) {
     }
   }
   const victories = runs.filter(run => run.state === "victory");
+  const tiers = [...new Set(runs.flatMap(run => Object.keys(run.pressureByTier || {}).map(Number)))].sort((a, b) => a - b);
   const summary = {
     victories: victories.length, deaths: runs.filter(run => run.state === "gameover").length,
     timeouts: openingOnly ? 0 : runs.filter(run => run.state === "playing").length,
@@ -394,10 +483,20 @@ function scenario(mode, name, dimensions, verifyRules) {
     levelUpsAfter8Minutes: distribution(victories.map(run => run.promptsAt8.level[1])),
     topDpsPercent: distribution(victories.map(run => run.topDps?.percent))
   };
+  if (tiers.length) summary.pressureByTier = tiers.map(tier => {
+    const samples = runs.flatMap(run => run.pressureByTier[tier] ? [run.pressureByTier[tier]] : []);
+    const deathCounts = samples.map(sample => sample.deaths);
+    return { tier, runs: samples.length, deaths: deathCounts.reduce((sum, count) => sum + count, 0),
+      medianDeaths: distribution(deathCounts).median, hpLost: distribution(samples.map(sample => sample.hpLost)) };
+  });
   if (verifyRules && !only.length && !casual) {
     assert.equal(summary.firstLevelUpSeconds.n, runs.length, `${mode}/${name} reaches level 2 in every replay`);
     assert.ok(summary.firstLevelUpSeconds.median <= 9,
       `${mode}/${name} median first level-up ${summary.firstLevelUpSeconds.median}s exceeds 9s`);
+  }
+  if (tiers.length && !only.length) {
+    assert.ok(summary.firstLevelUpSeconds.median <= 9, `${mode}/${name} median first level-up exceeds 9s`);
+    if (!openingOnly) assert.ok(summary.victories / runs.length >= (casual ? .75 : .90), `${mode}/${name} misses the clear-rate target`);
   }
   console.log(`${mode}/${name} ${JSON.stringify(summary)}`);
   return { mode, viewport: name, dimensions, midpoint: mode === "energy" ? "50% energy" : "7:30", summary, ...(probes && { probes }), runs };
@@ -408,11 +507,26 @@ const availableModes = A.Modes ? ["classic", "energy"] : [Number.isFinite(game.e
 const modes = requestedMode === "both" ? ["classic", "energy"] : [requestedMode || game.mode?.id || availableModes[0]];
 for (const mode of modes) if (!availableModes.includes(mode)) throw new Error("Selected revision does not support " + mode);
 const names = viewport === "all" ? Object.keys(viewports) : [viewport];
+let bossRegression;
+if (!revision && A.mobTier) {
+  const baseline = readSources(bossBaselineRevision);
+  const snapshots = Object.fromEntries(modes.map(mode => {
+    const actual = bossSnapshot(mode, viewports.portrait, sources);
+    assert.deepEqual(actual, bossSnapshot(mode, viewports.portrait, baseline), `${mode} bosses diverged from ${bossBaselineRevision}`);
+    return [mode, actual.map(({ phases, ...entry }) => ({ ...entry,
+      phases: phases.map(({ blockedFloor, readyFloor, attacks }) => ({ blockedFloor, readyFloor,
+        attacks: attacks.map(({ cooldown, rush, bullets, warnings, summons }) => ({ cooldown, rush,
+          projectiles: bullets.length, warnings: warnings.length, summons })) })) }))];
+  }));
+  bossRegression = { baseline: bossBaselineRevision, snapshots };
+  console.log(`Boss snapshots match ${bossBaselineRevision}: ${modes.map(mode => mode + " 6/6").join(", ")}`);
+}
 const scenarios = modes.flatMap(mode => names.map(name => scenario(mode, name, viewports[name], Boolean(A.Modes))));
 const report = {
   steering: casual ? "600ms checks, 110-unit bullet scan" : "200ms checks, 160-unit bullet scan",
   initialSave: "empty", damageEnabled: true, maxSeconds: limit, revision: revision || null,
   tickSeconds: tick, seeds, openingOnly,
+  ...(bossRegression && { bossRegression }),
   ...(scenarios.length === 1 ? scenarios[0] : { scenarios })
 };
 if (output) fs.writeFileSync(path.join(root, "_codex", "test", path.basename(output)), JSON.stringify(report, null, 2) + "\n");

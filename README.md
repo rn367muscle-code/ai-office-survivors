@@ -13,6 +13,11 @@
 
 下一位頭目出現時，仍在場的前一位會撤離。除錯能量制的最終頭目在場時，普通敵人只提供原本 15% 的能量。
 
+戰場上方會顯示「威脅等級」，升階時會另外跳出短提示。新出現的普通敵人和菁英會變得更耐打，傷害與移動速度提高，普通敵人生成也會更密集。
+
+- **經典時間制**每 2 分 30 秒升一階，15:00 到達第 7 階，無盡模式於 25:00 到達第 11 階上限。
+- **除錯能量制**依本輪實際能量升階，15%、30%、45%、60%、75%、90% 各升一階。無盡模式開啟新一輪時再升一階，於第 2 輪超頻的 90% 到達第 21 階上限。
+
 ## 在電腦玩
 
 直接雙擊 `index.html`，用瀏覽器開啟即可離線遊玩。如果電腦已有 Python，也能在這個資料夾執行以下指令，再開啟 [http://127.0.0.1:8000](http://127.0.0.1:8000)。
@@ -66,6 +71,13 @@ Windows 可用電腦既有的 Node.js 和 Chrome 重跑驗收。在專案根目�
 .\tools\headless-check.ps1
 ```
 
-可用 `-Node` 或 `-Chrome` 指定執行檔路徑。在會阻止 Chrome 啟動子行程的受限測試環境，可加上 `-NoChromeSandbox` 測試本專案的本機頁面。
+可用 `-Node` 或 `-Chrome` 指定執行檔路徑。在會阻止 Chrome 啟動子行程的受限測試環境，可加上 `-NoChromeSandbox` 測試本專案的本機頁面。設定 `$env:AOS_TEST_OUTPUT = '_codex/tmp/headless'` 可將這次報告與截圖寫到指定目錄。
 
-可用 `node tools/replay-check.cjs replay-rev2.json --mode=both --viewport=all` 在三種尺寸重跑五個角色、三個種子的雙模式平衡重播。用 `node tools/replay-check.cjs replay-rev2-baseline.json --revision=9804624 --mode=classic --viewport=all` 重跑經典時間制的基準。報告會寫入 `_codex/test/`，包含首升時間、前兩分鐘的等級、首分鐘擊倒數、通關時間、後段升級次數及武器輸出占比。歷次驗收與測試條件見 [架構文件](docs/ARCHITECTURE.md)。
+下列指令用五個角色、三個種子重跑雙模式的標準與慢反應平衡測試，預設尺寸為 390 × 844。重播也會從 Git 讀取 `92e73d5`，比對主線與無盡頭目的數值及招式。
+
+```powershell
+node tools/replay-check.cjs replay-item1-standard.json --mode=both
+node tools/replay-check.cjs replay-item1-casual.json --mode=both --casual
+```
+
+報告會寫入 `_codex/test/`，包含首升、通關時間，以及各威脅等級的死亡與累計損血。歷次驗收與測試條件見 [架構文件](docs/ARCHITECTURE.md)。

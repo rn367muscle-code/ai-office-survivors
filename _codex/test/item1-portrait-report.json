@@ -1,0 +1,239 @@
+{
+  "name": "portrait",
+  "mode": "energy",
+  "width": 390,
+  "height": 844,
+  "checks": [
+    "01-title",
+    "01a-mode-selector",
+    "44px-mode-selector-by-pointer-and-keyboard-persists-after-navigation",
+    "02-character",
+    "03-shop",
+    "collection-explains-both-modes-and-switching",
+    "04-collection",
+    "05-settings",
+    "tutorial-explains-selected-mode",
+    "natural-first-wave-level-up-and-first-minute",
+    "floating-multitouch-and-fixed-pad",
+    "mode-name-and-milestones-fit-hud",
+    "hud-keyboard-and-settings-speed-cycle",
+    "fixed-step-and-single-draw-at-all-speeds",
+    "06-gameplay",
+    "sub-step-cap-drops-backlog-and-reduces-quality",
+    "accelerated-projectile-collision-without-tunneling",
+    "2x-visibility-pause-freezes-logic",
+    "07-pause",
+    "08-levelup",
+    "pause-preserves-level-up",
+    "chained-draft-double-activation",
+    "09a-chest-opening",
+    "09-four-choices",
+    "enemy-tiers-and-elite-kills-grant-original-energy-values",
+    "elapsed-time-is-secondary-and-30-percent-spawns-blue",
+    "10-boss",
+    "10a-threat",
+    "threat-toast-and-boss-announcement-visible-together",
+    "11-gameover",
+    "12-restart",
+    "60-and-90-percent-bosses-replace-and-clear-hazards",
+    "final-boss-energy-penalty-and-win-gate",
+    "boss-freezes-through-chest-and-pause",
+    "13-victory",
+    "endless-energy-loop-spawns-stronger-repeat-boss",
+    "mode-specific-records-and-speed-persist",
+    "autostart-mode-character-debug-and-shop-hooks",
+    "restart-interrupts-chest-animation",
+    "reduced-motion-chest-is-immediate",
+    "every-main-threat-gate-and-spawn-time-tier",
+    "tier-seven-spawn-hp-contact-and-projectile-scaling",
+    "threat-toast-expires-and-hud-keeps-current-tier",
+    "14-crowd",
+    "2x-crowd-renders-near-60-fps",
+    "v2-save-migrates-to-the-right-mode-without-losing-progress",
+    "v3-save-migrates-to-the-right-mode-without-losing-progress"
+  ],
+  "console": [],
+  "titleLayout": {
+    "stageHeight": 126.59375,
+    "artHeight": 124.59375,
+    "footerBottom": 833
+  },
+  "gameplay": {
+    "seconds": 60.01666666666454,
+    "enemies": 10,
+    "kills": 122,
+    "spawned": 132,
+    "fps": 60.01135139493781,
+    "firstSpawn": 0.4833333333333333,
+    "firstLevel": 7.733333333333311,
+    "firstChoices": [
+      "weapon",
+      "weapon",
+      "weapon"
+    ]
+  },
+  "hudLayout": {
+    "speedWidth": 93,
+    "speedHeight": 44,
+    "progressWidth": 145.265625,
+    "fits": true,
+    "ticks": [
+      30,
+      60,
+      90
+    ],
+    "mode": "除錯能量制",
+    "timer": null,
+    "energy": 1.8
+  },
+  "speedSamples": [
+    {
+      "speed": 1,
+      "fps": 60,
+      "updates": 75,
+      "draws": 75,
+      "invalidDt": 0,
+      "largest": 2,
+      "cap": 6,
+      "logicSteps": 75,
+      "minimumEnemies": 9,
+      "averageEnemies": 10.266666666666667,
+      "frameStepRatio": 1,
+      "stepsPerFrame": 1,
+      "simulationRatio": 1
+    },
+    {
+      "speed": 1.5,
+      "fps": 60.00480038403065,
+      "updates": 113,
+      "draws": 75,
+      "invalidDt": 0,
+      "largest": 2,
+      "cap": 6,
+      "logicSteps": 113,
+      "minimumEnemies": 8,
+      "averageEnemies": 8.72,
+      "frameStepRatio": 1.5067872096434365,
+      "stepsPerFrame": 1.5066666666666666,
+      "simulationRatio": 1.5067872096434365
+    },
+    {
+      "speed": 2,
+      "fps": 60,
+      "updates": 150,
+      "draws": 75,
+      "invalidDt": 0,
+      "largest": 2,
+      "cap": 6,
+      "logicSteps": 150,
+      "minimumEnemies": 2,
+      "averageEnemies": 5.24,
+      "frameStepRatio": 2,
+      "stepsPerFrame": 2,
+      "simulationRatio": 2
+    }
+  ],
+  "cappedFrames": {
+    "hits": 8,
+    "steps": [
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6
+    ],
+    "after": 2,
+    "cap": 6,
+    "initialQuality": 1,
+    "finalQuality": 0.8779766954060791
+  },
+  "killEnergy": {
+    "bug": 0.014000000000000234,
+    "ghost": 0.021999999999999797,
+    "syntax": 0.040000000000000036,
+    "elite": 0.16800000000000015,
+    "finalBossBug": 0.0020999999999986585
+  },
+  "victory": {
+    "time": 625.4333333333238,
+    "energy": 100,
+    "stats": [
+      "除錯能量",
+      "通關時間",
+      "等級",
+      "擊倒數",
+      "獲得算力點數"
+    ]
+  },
+  "threat": {
+    "initial": 1,
+    "hits": [
+      {
+        "before": 1,
+        "at": 2
+      },
+      {
+        "before": 2,
+        "at": 3
+      },
+      {
+        "before": 3,
+        "at": 4
+      },
+      {
+        "before": 4,
+        "at": 5
+      },
+      {
+        "before": 5,
+        "at": 6
+      },
+      {
+        "before": 6,
+        "at": 7
+      }
+    ],
+    "retainedTier": 1,
+    "rate": 9.41625,
+    "normal": {
+      "type": "popup",
+      "elite": false,
+      "hp": 159.6,
+      "maxHp": 159.6,
+      "projectile": 28.5,
+      "contact": 28.5
+    },
+    "elite": {
+      "type": "popup",
+      "elite": true,
+      "hp": 718.1999999999999,
+      "maxHp": 718.1999999999999,
+      "projectile": 28.5,
+      "contact": 38.475
+    }
+  },
+  "crowd": {
+    "initialEnemies": 77,
+    "mobTier": 7,
+    "speed": 2,
+    "fps": 60,
+    "updates": 142,
+    "draws": 75,
+    "invalidDt": 0,
+    "largest": 3,
+    "cap": 6,
+    "logicSteps": 142,
+    "minimumEnemies": 44,
+    "averageEnemies": 64.01333333333334,
+    "frameStepRatio": 2,
+    "stepsPerFrame": 1.8933333333333333,
+    "simulationRatio": 1.8933333333333335
+  },
+  "browserDiagnostics": [
+    "[28136:18916:1201/130518.305:ERROR:chrome\\installer\\util\\google_update_settings_win.cc:272] Failed opening key Software\\Google\\Update\\ClientStateMedium\\{8A69D345-D564-463c-AFF1-A69D9E530F96} to set usagestats; result: 5",
+    "[28136:21088:1201/130521.455:ERROR:services\\device\\public\\cpp\\geolocation\\system_geolocation_source_win.cc:124] Failed to create IAppCapability: 存取被拒。 (0x80070005)"
+  ]
+}

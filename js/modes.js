@@ -21,6 +21,55 @@
     ]
   };
 
+  // Each row is [threshold, HP, damage, speed, spawn rate, elite frequency].
+  function tierRows(rows) {
+    return rows.map(([at, hp, dmg, speed, spawn, elite], i) => Object.freeze({ at, tier: i + 1, hp, dmg, speed, spawn, elite }));
+  }
+
+  const classicTiers = tierRows([
+    [0,    1.00, 0.54, 1.00, 1.00, 1.00],
+    [150,  1.22, 1.08, 1.04, 1.05, 1.05],
+    [300,  1.52, 1.18, 1.09, 1.10, 1.10],
+    [450,  1.82, 1.35, 1.14, 1.16, 1.16],
+    [600,  2.20, 1.55, 1.20, 1.22, 1.24],
+    [750,  2.58, 1.78, 1.25, 1.28, 1.32],
+    [900,  2.95, 2.02, 1.30, 1.35, 1.42],
+    [1050, 3.23, 2.13, 1.33, 1.41, 1.48],
+    [1200, 3.51, 2.24, 1.36, 1.46, 1.54],
+    [1350, 3.78, 2.34, 1.39, 1.51, 1.60],
+    [1500, 4.05, 2.44, 1.42, 1.55, 1.65]
+  ]);
+
+  const energyTiers = tierRows([
+    [0,  1.00, 0.64, 1.00, 1.00, 1.00],
+    [15, 1.24, 1.07, 1.03, 1.05, 1.05],
+    [30, 1.53, 1.17, 1.06, 1.10, 1.10],
+    [45, 1.82, 1.32, 1.10, 1.16, 1.16],
+    [60, 2.14, 1.50, 1.15, 1.22, 1.24],
+    [75, 2.48, 1.71, 1.21, 1.28, 1.32],
+    [90, 2.80, 1.90, 1.27, 1.35, 1.38]
+  ]);
+  const overclockSteps = 14;
+  const overclockGain = { hp: .10, dmg: .04, speed: .01, spawn: .02, elite: .02 };
+  const lastEnergyTier = energyTiers.at(-1);
+  const overclockTiers = Array.from({ length: overclockSteps }, (_, i) => {
+    const step = i + 1;
+    const row = { tier: lastEnergyTier.tier + step };
+    for (const key of Object.keys(overclockGain)) row[key] = Math.round((lastEnergyTier[key] + step * overclockGain[key]) * 100) / 100;
+    return Object.freeze(row);
+  });
+
+  function mobTier(g) {
+    if (g.mode.id === "classic") {
+      const time = g.time + clockEpsilon;
+      return classicTiers.findLast(row => time >= row.at);
+    }
+    const { energyPct, energyLoop } = g;
+    const local = energyTiers.findLastIndex(row => energyPct >= row.at);
+    if (!energyLoop) return energyTiers[local];
+    return overclockTiers[Math.min(overclockSteps - 1, (energyLoop - 1) * energyTiers.length + local)];
+  }
+
   function energyThreshold(index) {
     const { milestones, perPercent, full } = Energy;
     return Math.floor(index / milestones.length) * full + milestones[index % milestones.length].pct * perPercent;
@@ -130,5 +179,5 @@
   });
 
   const Modes = Object.freeze({ __proto__: null, classic, energy });
-  Object.assign(A, { Modes, Energy, BossTypes });
+  Object.assign(A, { Modes, Energy, BossTypes, mobTier });
 })();

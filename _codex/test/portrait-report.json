@@ -31,6 +31,8 @@
     "enemy-tiers-and-elite-kills-grant-original-energy-values",
     "elapsed-time-is-secondary-and-30-percent-spawns-blue",
     "10-boss",
+    "10a-threat",
+    "threat-toast-and-boss-announcement-visible-together",
     "11-gameover",
     "12-restart",
     "60-and-90-percent-bosses-replace-and-clear-hazards",
@@ -42,6 +44,9 @@
     "autostart-mode-character-debug-and-shop-hooks",
     "restart-interrupts-chest-animation",
     "reduced-motion-chest-is-immediate",
+    "every-main-threat-gate-and-spawn-time-tier",
+    "tier-seven-spawn-hp-contact-and-projectile-scaling",
+    "threat-toast-expires-and-hud-keeps-current-tier",
     "14-crowd",
     "2x-crowd-renders-near-60-fps",
     "v2-save-migrates-to-the-right-mode-without-losing-progress",
@@ -54,11 +59,11 @@
     "footerBottom": 833
   },
   "gameplay": {
-    "seconds": 60.03333333333121,
-    "enemies": 9,
-    "kills": 123,
+    "seconds": 60.01666666666454,
+    "enemies": 10,
+    "kills": 122,
     "spawned": 132,
-    "fps": 60.00550384091174,
+    "fps": 60.00112519472212,
     "firstSpawn": 0.4833333333333333,
     "firstLevel": 7.733333333333311,
     "firstChoices": [
@@ -84,18 +89,18 @@
   "speedSamples": [
     {
       "speed": 1,
-      "fps": 60,
-      "updates": 75,
+      "fps": 60.004800384031,
+      "updates": 74,
       "draws": 75,
       "invalidDt": 0,
       "largest": 2,
       "cap": 6,
-      "logicSteps": 75,
+      "logicSteps": 74,
       "minimumEnemies": 9,
-      "averageEnemies": 9.88,
-      "frameStepRatio": 1,
-      "stepsPerFrame": 1,
-      "simulationRatio": 1
+      "averageEnemies": 10.466666666666667,
+      "frameStepRatio": 0.9867456063151766,
+      "stepsPerFrame": 0.9866666666666667,
+      "simulationRatio": 0.9867456063151766
     },
     {
       "speed": 1.5,
@@ -106,8 +111,8 @@
       "largest": 2,
       "cap": 6,
       "logicSteps": 112,
-      "minimumEnemies": 9,
-      "averageEnemies": 9.64,
+      "minimumEnemies": 8,
+      "averageEnemies": 8.986666666666666,
       "frameStepRatio": 1.4934528095580963,
       "stepsPerFrame": 1.4933333333333334,
       "simulationRatio": 1.4934528095580963
@@ -121,8 +126,8 @@
       "largest": 2,
       "cap": 6,
       "logicSteps": 150,
-      "minimumEnemies": 9,
-      "averageEnemies": 9.8,
+      "minimumEnemies": 6,
+      "averageEnemies": 7.28,
       "frameStepRatio": 2,
       "stepsPerFrame": 2,
       "simulationRatio": 2
@@ -138,18 +143,18 @@
       6,
       6,
       6,
-      3
+      6
     ],
     "after": 2,
     "cap": 6,
     "initialQuality": 1,
-    "finalQuality": 0.8779155972365358
+    "finalQuality": 0.8779622303715877
   },
   "killEnergy": {
-    "bug": 0.01399999999999979,
-    "ghost": 0.02200000000000024,
+    "bug": 0.014000000000000234,
+    "ghost": 0.021999999999999797,
     "syntax": 0.040000000000000036,
-    "elite": 0.1679999999999997,
+    "elite": 0.16800000000000015,
     "finalBossBug": 0.0020999999999986585
   },
   "victory": {
@@ -163,21 +168,69 @@
       "獲得算力點數"
     ]
   },
+  "threat": {
+    "initial": 1,
+    "hits": [
+      {
+        "before": 1,
+        "at": 2
+      },
+      {
+        "before": 2,
+        "at": 3
+      },
+      {
+        "before": 3,
+        "at": 4
+      },
+      {
+        "before": 4,
+        "at": 5
+      },
+      {
+        "before": 5,
+        "at": 6
+      },
+      {
+        "before": 6,
+        "at": 7
+      }
+    ],
+    "retainedTier": 1,
+    "rate": 9.41625,
+    "normal": {
+      "type": "popup",
+      "elite": false,
+      "hp": 159.6,
+      "maxHp": 159.6,
+      "projectile": 28.5,
+      "contact": 28.5
+    },
+    "elite": {
+      "type": "popup",
+      "elite": true,
+      "hp": 718.1999999999999,
+      "maxHp": 718.1999999999999,
+      "projectile": 28.5,
+      "contact": 38.475
+    }
+  },
   "crowd": {
-    "initialEnemies": 107,
+    "initialEnemies": 77,
+    "mobTier": 7,
     "speed": 2,
-    "fps": 60.00480038403073,
-    "updates": 144,
+    "fps": 60,
+    "updates": 138,
     "draws": 75,
     "invalidDt": 0,
     "largest": 3,
     "cap": 6,
-    "logicSteps": 144,
-    "minimumEnemies": 43,
-    "averageEnemies": 69.77333333333333,
-    "frameStepRatio": 2.0001600128010244,
-    "stepsPerFrame": 1.92,
-    "simulationRatio": 1.9201536122889833
+    "logicSteps": 138,
+    "minimumEnemies": 45,
+    "averageEnemies": 66.94666666666667,
+    "frameStepRatio": 2,
+    "stepsPerFrame": 1.84,
+    "simulationRatio": 1.84
   },
   "browserDiagnostics": []
 }
