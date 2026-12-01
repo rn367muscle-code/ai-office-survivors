@@ -2,6 +2,8 @@
 
 選一台辦公室機器人，到 AI 辦公室或深夜機房蒐集資料晶片、強化武器，擊倒場地的最終頭目。通關後可以繼續挑戰無盡模式。
 
+標題畫面與暫停選單的「設定」都可以即時切換繁體中文、English 和日本語。初次依瀏覽器語言顯示，切換後會記住選擇。可用 `?lang=zh-TW`、`?lang=en` 或 `?lang=ja` 指定這次開啟時的語言。
+
 ## 選擇地圖與模式
 
 在標題畫面選地圖、模式與角色，再按「開始遊戲」。地圖卡有場景預覽。鍵盤可按 **Tab** 移到地圖或模式選項，再按方向鍵切換。瀏覽器會記住地圖和模式。遊玩中可從暫停或結算回到標題切換。
@@ -86,7 +88,7 @@ python -m http.server 8000 --bind 0.0.0.0
 
 每局依存活時間、擊倒數、擊倒頭目數和達成的無盡里程碑獲得算力點數。在標題的升級商店可購買永久強化與解鎖角色。每個地圖與模式的組合分別記錄最久存活、最多擊倒、單局最高算力、最高無盡里程碑及主線通關次數。除錯能量制另有最高除錯能量及最快通關。時間以遊戲內戰鬥時間計。圖鑑會記下遇過的敵人和頭目，以及取得的武器、被動與進化。
 
-存檔保存在目前瀏覽器的 `localStorage`（鍵名 `aos.office-survival`）。第 6 版在讀取時把舊紀錄歸入 AI 辦公室的對應模式，包含第 5 版的無盡里程碑。第 3 版紀錄歸入除錯能量制，更早的時間和擊倒紀錄歸入經典時間制。單局最高算力、通關次數及深夜機房紀錄從 0 起算。算力點數、商店進度、圖鑑、教學和設定會保留，於下次儲存時寫入新版。本機檔案和區網伺服器通常各自使用獨立存檔。私密瀏覽或瀏覽器封鎖儲存時，紀錄可能只保留在這次頁面工作階段。
+存檔保存在目前瀏覽器的 `localStorage`（鍵名 `aos.office-survival`）。第 7 版新增語言偏好，保留第 6 版兩張地圖、兩種模式的紀錄、算力點數、商店進度、圖鑑、教學和設定。早於第 6 版的紀錄歸入 AI 辦公室。第 4／5 版保留各模式，包含第 5 版的里程碑。第 3 版紀錄歸入除錯能量制，更早的時間和擊倒紀錄歸入經典時間制。下次儲存時會寫入新版。本機檔案和區網伺服器通常各自使用獨立存檔。私密瀏覽或瀏覽器封鎖儲存時，紀錄可能只保留在這次頁面工作階段。
 
 設定可分別調整音效和音樂音量。點按或按鍵後啟用聲音，標題、一般戰鬥和頭目戰各有一段配樂，靜音同時關閉兩種聲音。瀏覽器啟用「減少動態效果」時，可立即選取寶箱強化。
 
@@ -96,6 +98,7 @@ python -m http.server 8000 --bind 0.0.0.0
 - `js/game.js`、`js/main.js`、`js/util.js` 負責遊戲循環、輸入、物件池與碰撞格網。
 - `js/modes.js` 定義兩種模式與地圖的頭目順序。`js/enemies.js`、`js/weapons.js`、`js/upgrades.js` 負責波次、敵人、攻擊與強化。
 - `js/sprites.js`、`js/server-floor.js`、`js/server-boss-art.js` 負責程序繪圖。`js/audio.js`、`js/ui.js`、`js/save.js` 負責聲音、介面與存檔。
+- `js/i18n.js` 集中管理三語字串、數字格式與語言回退。
 - `企劃書.md` 與 `docs/ARCHITECTURE.md` 紀錄設計與程式介面。
 
 測試時可在網址尾端加上 `?map=server` 或 `?map=office` 選地圖。加上 `mode=classic`、`mode=energy` 或 `autostart=1` 就直接開局，例如 `?map=server&mode=classic&char=0`。主控台可用 `__game.setMap("server")` 或 `__game.setMode("classic")` 在標題切換，也可用 `__game.start(0, "energy", "server")` 指定角色、模式與地圖開局。`setTime(seconds)` 可調整經過時間，`setEnergy(pct)` 可跳到本輪指定能量，`setSpeed(1.5)` 可調整速度。測試操作使用目前頁面的本機存檔。
@@ -108,7 +111,7 @@ Windows 可用電腦既有的 Node.js 和 Chrome 重跑驗收。在專案根目�
 .\tools\headless-check.ps1
 ```
 
-可用 `-Node` 或 `-Chrome` 指定執行檔路徑。在會阻止 Chrome 啟動子行程的受限測試環境，可加上 `-NoChromeSandbox` 測試本專案的本機頁面。設定 `$env:AOS_TEST_OUTPUT = '_codex/tmp/headless'` 可將這次報告與截圖寫到指定目錄。
+可用 `-Node` 或 `-Chrome` 指定執行檔路徑。在會阻止 Chrome 啟動子行程的受限測試環境，可加上 `-NoChromeSandbox` 測試本專案的本機頁面。用 `-I18nOnly` 可單獨重跑三語介面、語言切換和存檔測試。設定 `$env:AOS_TEST_OUTPUT = '_codex/tmp/headless'` 可指定報告與截圖目錄。執行 `node tools/i18n-check.cjs` 可檢查三語鍵、參數及程式中的硬編碼文字。
 
 下列指令用五個角色、三個種子重跑兩張地圖與兩種模式的平衡測試，預設尺寸為 390 × 844。`--afk` 與 `--afk-smart` 都全程站在出生點，使用標準組的選卡策略，也會選擇符合條件的進化。`--afk-smart` 額外帶入中期商店進度。AI 辦公室頭目快照與 Git 的 `92e73d5` 比對，深夜機房頭目快照與現有基準比對。 [機房頭目基準](tools/fixtures/boss-server.json)
 
@@ -130,3 +133,15 @@ node tools/replay-check.cjs pass5-afk-smart.json --mode=both --map=both --afk-sm
 | 威脅 1 傷害倍率（經典／能量） | 0.54／0.64 | 1.00／1.00 |
 | 菁英生命倍率 | 4.5 | 10，新增震波預警與短血條 |
 | 走位壓力敵人 | — | 1:45 排程轟炸器、1:58 超載掃描器 |
+
+## English · AI Office Survival
+
+Open `index.html` in your browser to play offline. Pick a robot, a map and either Classic Timer or Debug Energy. Move with **WASD** or the **arrow keys**, or drag the joystick on mobile. Your weapons fire automatically. Choose upgrades with **1–3** (**1–4** for chests) or tap a card. Press **Esc** or **P** to pause and **F** to cycle through game speeds.
+
+Choose **English** on the title screen or in **Pause → Settings**. Your choice is saved in the browser. Open `index.html?lang=en` to start in English.
+
+## 日本語 · AIオフィスサバイバル
+
+ブラウザーで `index.html` を開くと、オフラインで遊べます。ロボットとマップを選び、クラシックかデバッグエネルギーで出撃しましょう。**WASD** または**矢印キー**で移動します。スマートフォンではスティックをドラッグします。攻撃は自動です。強化はカードを押すか、**1～3**（宝箱は **1～4**）で選べます。**Esc** または **P** で一時停止、**F** でゲーム速度を切り替えられます。
+
+タイトル画面か**一時停止 → 設定**で**日本語**を選べます。選んだ言語はブラウザーに保存されます。`index.html?lang=ja` を開くと日本語で始められます。

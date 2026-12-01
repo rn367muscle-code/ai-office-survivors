@@ -5,65 +5,87 @@
   const TAU = Math.PI * 2;
   const GLOW = "#ffdf88";
 
-  function weapon(id, name, color, passive, evolution, evolutionDescription, levels) {
-    return { id, name, description: levels[0], color, passive, evolution, evolutionDescription, levels };
+  function weapon(id, nameKey, color, passive, evolutionKey, evolutionDescriptionKey, levelKeys) {
+    return { id, nameKey, descriptionKey: levelKeys[0], color, passive, evolutionKey, evolutionDescriptionKey, levelKeys };
   }
 
   const defs = {
-    code: weapon("code", "程式碼飛彈", "#61dfff", "mech", "全端轟炸",
-      "快速連發五路巨型括號，貫穿錯誤大軍。", [
-        "朝最近的敵人發射高速大括號。", "飛彈傷害提高。", "每次多發射一枚飛彈。", "飛彈可多穿透一個敵人。",
-        "發射間隔縮短，傷害提高。", "每次多發射一枚飛彈。", "飛彈更大、更快。", "傷害達到最高，可多穿透一個敵人。"
+    code: weapon("code", "weapon.code.name", "#61dfff", "mech", "weapon.code.evolution",
+      "weapon.code.evolutionDescription", [
+        "weapon.code.base", "weapon.code.damage",
+        "weapon.code.extraMissile", "weapon.code.pierce",
+        "weapon.code.faster", "weapon.code.extraMissile",
+        "weapon.code.larger", "weapon.code.max"
       ]),
-    coffee: weapon("coffee", "咖啡護盾", "#ffa4c7", "backup", "無限續杯",
-      "六杯特大咖啡加速環繞，命中時定期回復生命。", [
-        "讓咖啡杯繞著你轉，撞到敵人就造成傷害。", "咖啡杯轉得更快。", "增加一個咖啡杯。",
-        "杯子變大，單次傷害提高。", "擴大環繞半徑。", "增加一個咖啡杯。", "咖啡杯旋轉更快，傷害提高。", "增加一個咖啡杯，並擴大半徑。"
+    coffee: weapon("coffee", "weapon.coffee.name", "#ffa4c7", "backup", "weapon.coffee.evolution",
+      "weapon.coffee.evolutionDescription", [
+        "weapon.coffee.base", "weapon.coffee.faster",
+        "weapon.coffee.extraCup", "weapon.coffee.larger",
+        "weapon.coffee.orbit", "weapon.coffee.extraCup",
+        "weapon.coffee.stronger", "weapon.coffee.max"
       ]),
-    sticky: weapon("sticky", "便利貼迴旋鏢", "#ffd879", "screen", "看板風暴",
-      "五張便利貼以螺旋散開，去回兩程都會穿透敵人。", [
-        "投出能穿透敵人和折返回來的便利貼。", "增加去程距離和傷害。", "增加一張便利貼。", "飛行範圍更大。",
-        "縮短發射間隔。", "增加一張便利貼。", "便利貼更大，傷害提高。", "便利貼飛得更遠，也更頻繁。"
+    sticky: weapon("sticky", "weapon.sticky.name", "#ffd879", "screen", "weapon.sticky.evolution",
+      "weapon.sticky.evolutionDescription", [
+        "weapon.sticky.base", "weapon.sticky.damage",
+        "weapon.sticky.extraNote", "weapon.sticky.range",
+        "weapon.sticky.faster", "weapon.sticky.extraNote",
+        "weapon.sticky.larger", "weapon.sticky.max"
       ]),
-    pulse: weapon("pulse", "除錯光波", "#79f3d9", "fan", "全域重構",
-      "讓大範圍重構波向外擴散，接著追加一道掃描波。", [
-        "放出往外擴張的光波，傷害並擊退敵人。", "光波的傷害和範圍提高。", "光波能將敵人推得更遠。", "縮短發動間隔。",
-        "光波範圍成長。", "傷害提高，擊退更遠。", "發動更頻繁。", "提高傷害與最大半徑。"
+    pulse: weapon("pulse", "weapon.pulse.name", "#79f3d9", "fan", "weapon.pulse.evolution",
+      "weapon.pulse.evolutionDescription", [
+        "weapon.pulse.base", "weapon.pulse.stronger",
+        "weapon.pulse.knockback", "weapon.pulse.faster",
+        "weapon.pulse.range", "weapon.pulse.damage",
+        "weapon.pulse.frequent", "weapon.pulse.max"
       ]),
-    firewall: weapon("firewall", "防火牆", "#ff9272", "overtime", "零信任防護",
-      "展開一座跟著你的燃燒環，持續灼傷靠近的錯誤。", [
-        "在移動路線上留下會持續灼傷敵人的方格。", "提高每次灼傷的傷害。", "增大燃燒方格。", "更久才熄滅。",
-        "有時在附近敵人的位置額外點燃一格。", "燃燒造成更多傷害。", "留下燃燒方格的速度更快。", "火焰更旺，範圍與持續時間成長。"
+    firewall: weapon("firewall", "weapon.firewall.name", "#ff9272", "overtime", "weapon.firewall.evolution",
+      "weapon.firewall.evolutionDescription", [
+        "weapon.firewall.base", "weapon.firewall.damage",
+        "weapon.firewall.larger", "weapon.firewall.longer",
+        "weapon.firewall.extraTile", "weapon.firewall.stronger",
+        "weapon.firewall.faster", "weapon.firewall.max"
       ]),
-    laser: weapon("laser", "雷射指標", "#e5aaff", "network", "光纖網路",
-      "以彩色光纖連起大範圍內的敵人，無視連鎖衰減。", [
-        "雷射在附近的敵人之間跳躍。", "提高射程及傷害。", "多連鎖一個目標。", "延長連鎖距離。",
-        "多連鎖一個目標，縮短間隔。", "提高每次照射的傷害。", "多連鎖一個目標。", "連鎖更遠，照射更頻繁。"
+    laser: weapon("laser", "weapon.laser.name", "#e5aaff", "network", "weapon.laser.evolution",
+      "weapon.laser.evolutionDescription", [
+        "weapon.laser.base", "weapon.laser.rangeDamage",
+        "weapon.laser.extraTarget", "weapon.laser.range",
+        "weapon.laser.extraFaster", "weapon.laser.damage",
+        "weapon.laser.extraTarget", "weapon.laser.max"
       ]),
-    cloud: weapon("cloud", "雲端閃電", "#aab0ff", "cache", "跨區雷暴",
-      "召喚四道紫電。各次落雷留下帶電雲台，再放電兩次。", [
-        "標記最近敵人的腳下，片刻後降下範圍雷擊。", "增加落雷傷害。", "擴大雷擊範圍。", "追加一道閃電。",
-        "閃電更常落下。", "落雷更強，範圍更大。", "追加一道閃電。", "提高落雷傷害與射程。"
+    cloud: weapon("cloud", "weapon.cloud.name", "#aab0ff", "cache", "weapon.cloud.evolution",
+      "weapon.cloud.evolutionDescription", [
+        "weapon.cloud.base", "weapon.cloud.damage",
+        "weapon.cloud.area", "weapon.cloud.extraBolt",
+        "weapon.cloud.faster", "weapon.cloud.stronger",
+        "weapon.cloud.extraBolt", "weapon.cloud.max"
       ]),
-    merge: weapon("merge", "合併衝突", "#ffac99", "overtime", "強制推送",
-      "布下成對的超載地雷，每顆爆炸後都會引發兩次範圍餘震。", [
-        "沿途布下地雷，錯誤靠近就爆炸。", "強化爆炸傷害。", "爆炸範圍擴大。", "地雷可等候更久。",
-        "同一次可布下兩枚地雷。", "提高爆炸傷害及範圍。", "更快布雷。", "大幅提高爆炸傷害。"
+    merge: weapon("merge", "weapon.merge.name", "#ffac99", "overtime", "weapon.merge.evolution",
+      "weapon.merge.evolutionDescription", [
+        "weapon.merge.base", "weapon.merge.damage",
+        "weapon.merge.area", "weapon.merge.linger",
+        "weapon.merge.extraMine", "weapon.merge.stronger",
+        "weapon.merge.faster", "weapon.merge.max"
       ]),
-    keyboard: weapon("keyboard", "鍵盤連打", "#78d8ff", "mech", "快捷鍵狂潮",
-      "向四個方向掃射發光鍵帽，重度穿透錯誤群。", [
-        "朝敵人扇形射出一排近距離鍵帽。", "增加鍵帽傷害。", "增加兩顆鍵帽。", "增加射程。",
-        "縮短發射間隔。", "增加兩顆鍵帽。", "鍵帽能穿透一個敵人。", "火力和距離再提高。"
+    keyboard: weapon("keyboard", "weapon.keyboard.name", "#78d8ff", "mech", "weapon.keyboard.evolution",
+      "weapon.keyboard.evolutionDescription", [
+        "weapon.keyboard.base", "weapon.keyboard.damage",
+        "weapon.keyboard.extraCaps", "weapon.keyboard.range",
+        "weapon.keyboard.faster", "weapon.keyboard.extraCaps",
+        "weapon.keyboard.pierce", "weapon.keyboard.max"
       ]),
-    drone: weapon("drone", "自動化無人機", "#9ef2b6", "fan", "代理人編隊",
-      "四架代理人無人機高速巡航，每架同時發射兩枚光彈。", [
-        "無人機在身邊巡航，主動向附近敵人發射光彈。", "光彈射程和傷害提高。", "增加一架無人機。", "提高巡航半徑。",
-        "攻擊間隔縮短。", "增加一架無人機。", "光彈可多穿透一個敵人。", "提高光彈傷害和射速。"
+    drone: weapon("drone", "weapon.drone.name", "#9ef2b6", "fan", "weapon.drone.evolution",
+      "weapon.drone.evolutionDescription", [
+        "weapon.drone.base", "weapon.drone.rangeDamage",
+        "weapon.drone.extraDrone", "weapon.drone.orbit",
+        "weapon.drone.faster", "weapon.drone.extraDrone",
+        "weapon.drone.pierce", "weapon.drone.max"
       ]),
-    recycle: weapon("recycle", "回收桶", "#baabff", "focus", "垃圾回收奇點",
-      "以巨型奇點吸引敵人，留下壯觀的坍縮震波。", [
-        "投放吸住敵人的漩渦，結束時引發爆炸。", "擴大吸收範圍。", "強化碰觸傷害與吸引力。", "漩渦持續時間增加。",
-        "縮短發動間隔。", "坍縮爆炸強化，吸收範圍更大。", "漩渦吸力提高。", "漩渦和坍縮爆炸再強化。"
+    recycle: weapon("recycle", "weapon.recycle.name", "#baabff", "focus", "weapon.recycle.evolution",
+      "weapon.recycle.evolutionDescription", [
+        "weapon.recycle.base", "weapon.recycle.area",
+        "weapon.recycle.stronger", "weapon.recycle.longer",
+        "weapon.recycle.faster", "weapon.recycle.collapse",
+        "weapon.recycle.pull", "weapon.recycle.max"
       ])
   };
 

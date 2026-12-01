@@ -6,8 +6,8 @@
   const clockEpsilon = 1e-7;
   const Maps = Object.freeze({
     __proto__: null,
-    office: Object.freeze({ id: "office", name: "AI 辦公室", bosses: Object.freeze(["blue", "zombie", "prod"]) }),
-    server: Object.freeze({ id: "server", name: "深夜機房", bosses: Object.freeze(["heat", "router", "blackout"]) })
+    office: Object.freeze({ id: "office", nameKey: "map.office.name", bosses: Object.freeze(["blue", "zombie", "prod"]) }),
+    server: Object.freeze({ id: "server", nameKey: "map.server.name", bosses: Object.freeze(["heat", "router", "blackout"]) })
   });
   const BossTypes = Maps.office.bosses;
   const laterWaveRates = [4.75, 5.65, 6.60];
@@ -96,12 +96,12 @@
   }
 
   function announceDefeat(g, type) {
-    g.announce(A.EnemyDefs[type].name + "已排除", "拾取頭目留下的寶箱", 3.0);
+    g.announce("boss.defeated", "boss.pickupChest", 3.0, { name: { key: A.EnemyDefs[type].nameKey } });
   }
 
   const classic = Object.freeze({
     id: "classic",
-    name: "經典時間制",
+    nameKey: "mode.classic.name",
     milestones: Object.freeze([300, 600, 900]),
     waveThresholds: [0, 60, 120, 180, 360, 510],
     waveRates: [2.70, 3.20, 4.05, ...laterWaveRates],
@@ -130,9 +130,9 @@
     },
     xpRamp: g => (g.time - 480) / 120,
     isVictory: (g, type) => type === g.map.bosses.at(-1),
-    endlessHint: "下一位頭目將在五分鐘週期出現",
+    endlessHintKey: "mode.classic.endlessHint",
     announceDefeat(g, type) {
-      if (g.map.id === "office" && type === g.map.bosses[0]) g.announce("你撐過了第一次當機！", "拾取頭目留下的寶箱", 3.0);
+      if (g.map.id === "office" && type === g.map.bosses[0]) g.announce("boss.firstCrash", "boss.pickupChest", 3.0);
       else announceDefeat(g, type);
     },
     updateRecord: surviveRecord
@@ -140,7 +140,7 @@
 
   const energy = Object.freeze({
     id: "energy",
-    name: "除錯能量制",
+    nameKey: "mode.energy.name",
     milestones: Object.freeze(Energy.milestones.map(entry => entry.pct)),
     waveThresholds: [0, 3, 9, 19, 44, 66],
     waveRates: [2.70, 3.35, 4.15, ...laterWaveRates],
@@ -180,9 +180,9 @@
     },
     xpRamp: g => Math.max(classic.xpRamp(g), (g.energy / Energy.perPercent - 42) / 22),
     isVictory: g => g.energy === Energy.full,
-    endlessHint: "累積除錯能量，迎戰更強的超頻頭目",
+    endlessHintKey: "mode.energy.endlessHint",
     announceDefeat(g, type) {
-      if (type === g.map.bosses.at(-1)) g.announce("超頻完成", `進入第 ${g.energyLoop} 輪，拾取頭目留下的寶箱`, 3.0);
+      if (type === g.map.bosses.at(-1)) g.announce("boss.overclockComplete", "boss.overclockNext", 3.0, undefined, { round: g.energyLoop });
       else announceDefeat(g, type);
     },
     updateRecord(g, record) {

@@ -2,11 +2,12 @@
   "use strict";
 
   const AOS = window.AOS = window.AOS || {};
-  const integer = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 0 });
-  const number = n => integer.format(Number(n) || 0);
+  const { t, number: localNumber, list } = AOS.I18n;
+  const number = (value, options = { maximumFractionDigits: 0 }) => localNumber(Number(value) || 0, options);
   const escape = value => String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[char]);
+  const copy = (key, params) => escape(t(key, params));
   const formatTime = value => {
     const s = Math.max(0, Math.floor((value || 0) + 1e-7));
     return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
@@ -17,37 +18,35 @@
     const precision = value < 1 ? 100 : 10;
     return Math.floor(value * precision + 1e-9) / precision;
   };
-  const formatEnergy = value => displayedEnergy(value) + "%";
-  const speedLabel = value => value + "×";
-  const modeSwitchHint = "回到標題畫面可切換遊戲模式。";
-  const endlessRecordLabel = "最高無盡里程碑";
-  const scoreRecordLabel = "最高單局點數";
+  const formatEnergy = value => number(displayedEnergy(value), { maximumFractionDigits: 2 }) + "%";
+  const speedLabel = value => number(value, { maximumFractionDigits: 1 }) + "×";
+  const endlessRecordKey = "record.bestMilestone";
   const modeCopy = {
     classic: {
-      description: "15 分鐘生存挑戰",
-      tutorial: "頭目在 5:00、10:00、15:00 登場。",
-      win: "已擊倒 15:00 登場的最終頭目，",
-      lose: "值班結束。下次再挑戰最終頭目。",
-      endlessLose: "無盡值班結束。下次再挑戰下一位頭目。"
+      description: "mode.classic.summary",
+      tutorial: "mode.classic.tutorial",
+      win: "result.classic.win",
+      lose: "result.classic.lose",
+      endlessLose: "result.classic.endlessLose"
     },
     energy: {
-      description: "擊倒敵人，累積能量",
-      tutorial: "擊倒敵人累積能量，達到 30%、60%、90% 時頭目登場。",
-      win: "除錯能量已達 100%，",
-      lose: "值班結束。下次再累積能量挑戰頭目。",
-      endlessLose: "超頻值班結束。下次再挑戰下一輪頭目。"
+      description: "mode.energy.summary",
+      tutorial: "mode.energy.tutorial",
+      win: "result.energy.win",
+      lose: "result.energy.lose",
+      endlessLose: "result.energy.endlessLose"
     }
   };
   function recordStats(record, modeId, showEndless = false) {
     const stats = modeId === "energy"
-      ? [["最高除錯能量", formatEnergy(record.energy)], ["最快通關", record.clearTime ? formatTime(record.clearTime) : "尚未通關"]]
-      : [["最久存活", formatTime(record.time)], ["最多擊倒", number(record.kills)]];
-    if (showEndless) stats.push([endlessRecordLabel, number(record.endlessMilestone)]);
-    stats.push(["勝場", number(record.wins)]);
+      ? [["record.bestEnergy", formatEnergy(record.energy)], ["record.fastestClear", record.clearTime ? formatTime(record.clearTime) : copy("record.noClear")]]
+      : [["record.bestTime", formatTime(record.time)], ["record.bestKills", number(record.kills)]];
+    if (showEndless) stats.push([endlessRecordKey, number(record.endlessMilestone)]);
+    stats.push(["record.wins", number(record.wins)]);
     return stats;
   }
-  const collectionNames = { weapons: "武器", passives: "被動強化", enemies: "敵人", evolutions: "武器進化" };
-  const kindNames = { weapon: "武器", passive: "被動強化", evolution: "進化！", coins: "算力點數", heal: "回復生命" };
+  const collectionNames = { weapons: "item.weapon", passives: "item.passive", enemies: "codex.enemies", evolutions: "codex.evolutions" };
+  const kindNames = { weapon: "item.weapon", passive: "item.passive", evolution: "item.evolution", coins: "item.points", heal: "item.heal" };
   const chestDuration = 670;
 
   function button(action, label, classes = "", attrs = "") {
@@ -58,6 +57,12 @@
   const tone = color => /^#[a-f0-9]{3,8}$/i.test(color || "") ? 'style="--tone:' + color + '"' : "";
   const art = (kind, id = "", className = "") => '<canvas aria-hidden="true" class="ui-art ' + className +
     '" data-art="' + kind + '" data-id="' + escape(id) + '"></canvas>';
+  const langOptions = [
+    ["zh-TW", "language.zh-TW"], ["en", "language.en"], ["ja", "language.ja"]
+  ];
+  const languageSelect = () => '<select data-setting="language">' + langOptions.map(([locale, key]) =>
+    '<option value="' + locale + '" lang="' + locale + '"' + (locale === AOS.I18n.language ? ' selected' : '') + '>' +
+    copy(key) + '</option>').join("") + '</select>';
 
   AOS.UI = {
     init(g, root) {
@@ -103,32 +108,32 @@
 
       function muteButton() {
         const muted = g.settings.muted;
-        const label = muted ? "開啟音效" : "關閉音效";
+        const label = copy(muted ? "audio.unmute" : "audio.mute");
         return button("mute", '<span aria-hidden="true">' + (muted ? "🔇" : "🔊") + '</span>', "icon-button",
           'aria-label="' + label + '" title="' + label + '" aria-pressed="' + muted + '"');
       }
 
       function modeSelector() {
-        return '<fieldset class="mode-selector"><legend>遊戲模式</legend><div class="mode-options">' +
+        return '<fieldset class="mode-selector"><legend>' + copy("title.mode") + '</legend><div class="mode-options">' +
           ["classic", "energy"].map(id => {
             const input = "game-mode-" + id;
             const checked = g.mode.id === id ? " checked" : "";
             return '<div class="mode-choice"><input type="radio" name="game-mode" id="' + input + '" value="' + id +
               '" data-action="mode" ' + valueAttr(id) + ' aria-labelledby="' + input + '-name" aria-describedby="' +
               input + '-desc"' + checked + '><label class="mode-option" for="' + input + '"><strong id="' + input +
-              '-name">' + AOS.Modes[id].name + '</strong><small id="' + input + '-desc">' + modeCopy[id].description +
+              '-name">' + copy(AOS.Modes[id].nameKey) + '</strong><small id="' + input + '-desc">' + copy(modeCopy[id].description) +
               '</small></label></div>';
           }).join("") + '</div></fieldset>';
       }
 
       function mapSelector() {
-        return '<fieldset class="map-selector"><legend>選擇地圖</legend><div class="map-options">' +
-          Object.values(AOS.Maps).map(({ id, name }) => {
+        return '<fieldset class="map-selector"><legend>' + copy("title.map") + '</legend><div class="map-options">' +
+          Object.values(AOS.Maps).map(({ id, nameKey }) => {
             const input = "game-map-" + id;
             const checked = g.map.id === id ? " checked" : "";
             return '<div class="map-choice"><input type="radio" name="game-map" id="' + input + '" value="' + id +
               '" data-action="map" ' + valueAttr(id) + checked + '><label class="map-option" for="' + input + '">' +
-              art("map", id, "map-preview") + '<strong>' + escape(name) + '</strong></label></div>';
+              art("map", id, "map-preview") + '<strong>' + copy(nameKey) + '</strong></label></div>';
           }).join("") + '</div></fieldset>';
       }
 
@@ -139,100 +144,115 @@
         const cast = AOS.Characters.map((member, index) => {
           const locked = !unlocked(index);
           const active = index === selected;
-          return button("select", art("bot", index, "cast-mini") + '<span>' + escape(member.name) + '</span>' +
+          return button("select", art("bot", index, "cast-mini") + '<span>' + copy(member.nameKey) + '</span>' +
             (locked ? '<small aria-hidden="true">🔒</small>' : ''), 'cast-pick' + (active ? ' chosen' : '') + (locked ? ' is-locked' : ''),
-            valueAttr(index) + ' aria-pressed="' + active + '" aria-label="' + escape(member.name + (locked ? "，尚未解鎖" : "")) + '" ' + tone(member.color));
+            valueAttr(index) + ' aria-pressed="' + active + '" aria-label="' +
+            (locked ? copy("title.lockedCharacter", { name: t(member.nameKey) }) : copy(member.nameKey)) + '" ' + tone(member.color));
         }).join("");
         const cta = unlocked(selected)
-          ? button("start", '開始遊戲<span aria-hidden="true">→</span>', "primary launch", 'data-default="true"')
-          : button("shop", '前往商店解鎖<span aria-hidden="true">→</span>', "primary launch", 'data-default="true"');
+          ? button("start", copy("title.start") + '<span aria-hidden="true">→</span>', "primary launch", 'data-default="true"')
+          : button("shop", copy("title.unlockAtShop") + '<span aria-hidden="true">→</span>', "primary launch", 'data-default="true"');
 
         return '<div class="title-shell" ' + (page ? 'inert' : '') + '>' +
-          '<header class="deskbar"><div class="desk-brand"><span class="desk-symbol" aria-hidden="true">▥</span><span>辦公室內網</span></div>' +
-          '<nav class="desk-nav" aria-label="主選單">' +
-          '<span class="credit-count" title="算力點數 ' + number(g.save.points) + '"><span aria-hidden="true">◆</span> <strong>' +
-          number(g.save.points) + '</strong><span class="credit-word" aria-hidden="true"> 算力點數</span><span class="sr-only">算力點數</span></span>' +
-          button("shop", "升級商店", "flat") + button("collection", "圖鑑", "flat") + button("settings", "設定", "flat") + '</nav></header>' +
+          '<header class="deskbar"><div class="desk-brand"><span class="desk-symbol" aria-hidden="true">▥</span><span>' + copy("title.intranet") + '</span></div>' +
+          '<nav class="desk-nav" aria-label="' + copy("title.menu") + '">' +
+          '<span class="credit-count" title="' + copy("title.pointsBalance", { points: g.save.points }) + '"><span aria-hidden="true">◆</span> <strong>' +
+          number(g.save.points) + '</strong><span class="credit-word" aria-hidden="true"> ' + copy("item.points") +
+          '</span><span class="sr-only">' + copy("item.points") + '</span></span>' +
+          button("shop", copy("shop.title"), "flat") + button("collection", copy("codex.title"), "flat") +
+          button("settings", copy("settings.title"), "flat") + '</nav><label class="title-language">' +
+          '<span class="sr-only">' + copy("language.label") + '</span>' + languageSelect() + '</label></header>' +
           '<main class="title-board">' +
           '<div class="brief">' +
-          '<h1 class="sr-only">AI 辦公室求生記</h1>' + art("logo", "", "title-logo") + '</div>' +
-          '<section class="cast" aria-label="選擇角色" ' + tone(character.color) + '><div class="cast-top"><h2>選擇角色</h2><span>' +
-          AOS.Characters.filter((_, i) => unlocked(i)).length + ' / ' + AOS.Characters.length + ' 已解鎖</span></div>' +
+          '<h1 class="sr-only">' + copy("app.title") + '</h1>' + art("logo", "", "title-logo") + '</div>' +
+          '<section class="cast" aria-labelledby="cast-heading" ' + tone(character.color) +
+          '><div class="cast-top"><h2 id="cast-heading">' + copy("title.character") + '</h2><span>' +
+          copy("title.unlockedCount", { count: AOS.Characters.filter((_, i) => unlocked(i)).length, total: AOS.Characters.length }) + '</span></div>' +
           '<div class="cast-stage"><span class="stage-floor" aria-hidden="true"></span><span class="stage-beacon" aria-hidden="true"></span>' +
-          art("bot", selected, "cast-feature") + '<span class="cast-role">' + escape(character.role) + '</span></div>' +
-          '<div class="cast-details"><h3>' + escape(character.name) + '</h3><div class="starting-weapon">' +
-          art("icon", character.weapon) + '<div><small>起始武器</small><strong>' + escape(weapon.name) + '</strong></div></div>' +
-          '<p>' + escape(character.trait) + '</p></div><div class="cast-roster">' + cast + '</div></section>' +
+          art("bot", selected, "cast-feature") + '<span class="cast-role">' + copy(character.roleKey) + '</span></div>' +
+          '<div class="cast-details"><h3>' + copy(character.nameKey) + '</h3><div class="starting-weapon">' +
+          art("icon", character.weapon) + '<div><small>' + copy("title.startingWeapon") + '</small><strong>' + copy(weapon.nameKey) + '</strong></div></div>' +
+          '<p>' + copy(character.traitKey) + '</p></div><div class="cast-roster">' + cast + '</div></section>' +
           '<div class="title-actions">' + mapSelector() + modeSelector() + cta + '<section class="record" aria-labelledby="title-record-heading">' +
-          '<div class="record-heading"><h2 id="title-record-heading">' + escape(g.map.name) + ' · ' + g.mode.name + '最高紀錄</h2>' +
-          '<div class="record-score"><span>' + scoreRecordLabel + '</span><strong>' + number(record.score) + '</strong></div></div>' +
+          '<div class="record-heading"><h2 id="title-record-heading">' +
+          copy("record.heading", { map: t(g.map.nameKey), mode: t(g.mode.nameKey) }) + '</h2>' +
+          '<div class="record-score"><span>' + copy("record.bestScore") + '</span><strong>' + number(record.score) + '</strong></div></div>' +
           '<div class="record-stats">' + recordStats(record, g.mode.id, true)
-            .map(([name, value]) => '<div' + (name === endlessRecordLabel ? ' class="record-milestone"' : '') + '><span>' +
-              name + '</span><strong>' + value + '</strong></div>').join("") +
+            .map(([key, value]) => '<div' + (key === endlessRecordKey ? ' class="record-milestone"' : '') + '><span>' +
+              copy(key) + '</span><strong>' + value + '</strong></div>').join("") +
           '</div></section></div>' +
-          '</main><footer class="title-footer"><p><kbd>WASD</kbd> 或 <kbd>方向鍵</kbd> 移動 <span aria-hidden="true">·</span> 手機拖曳搖桿 <span aria-hidden="true">·</span> 武器自動攻擊</p>' +
+          '</main><footer class="title-footer"><p>' + t("help.keyboard", { wasd: '<kbd>WASD</kbd>', arrows: '<kbd>' + copy("help.arrows") + '</kbd>' }) +
+          ' <span aria-hidden="true">·</span> ' + copy("help.joystick") + ' <span aria-hidden="true">·</span> ' + copy("help.autoAttack") + '</p>' +
           muteButton() + '</footer></div>';
       }
 
       function pane(title, intro, contents, className = "") {
         return '<div class="shade"><section class="pane ' + className + '" role="dialog" aria-modal="true" aria-labelledby="pane-title">' +
           '<div class="pane-header"><div><h2 id="pane-title">' + title + '</h2>' + (intro ? '<p>' + intro + '</p>' : "") + '</div>' +
-          button("close-page", '<span aria-hidden="true">×</span>', "icon-button", 'aria-label="關閉"') + '</div>' + contents + '</section></div>';
+          button("close-page", '<span aria-hidden="true">×</span>', "icon-button", 'aria-label="' + copy("action.close") + '"') + '</div>' + contents + '</section></div>';
       }
 
       function shop() {
         const points = g.save.points || 0;
-        const buy = (action, value, cost, complete, completeLabel, label) =>
-          button(action, complete ? completeLabel : '<span>◆ ' + number(cost) + '</span>', "buy",
-            valueAttr(value) + ' aria-label="' + escape(complete ? label + "，" + completeLabel : label + "，需 " + number(cost) + " 算力點數") + '"' +
+        const buy = (action, value, cost, complete, completeKey, label) =>
+          button(action, complete ? copy(completeKey) : '<span>◆ ' + number(cost) + '</span>', "buy",
+            valueAttr(value) + ' aria-label="' + (complete
+              ? copy("shop.completedPurchase", { action: label, status: t(completeKey) })
+              : copy("shop.cost", { action: label, cost })) + '"' +
             (complete || cost > points ? " disabled" : ""));
         const perks = AOS.Shop.map(perk => {
           const level = g.save.perks[perk.id] || 0;
-          return '<li class="shop-row"><div><h3>' + escape(perk.name) + ' <small>' + level + ' / ' + perk.max + '</small></h3><p>' +
-            escape(perk.description) + '</p></div>' +
-            buy("purchase", perk.id, perk.cost * (level + 1), level >= perk.max, "已升滿", "升級" + perk.name) + '</li>';
+          return '<li class="shop-row"><div><h3>' + copy(perk.nameKey) + ' <small>' + number(level) + ' / ' + number(perk.max) + '</small></h3><p>' +
+            copy(perk.descriptionKey) + '</p></div>' +
+            buy("purchase", perk.id, perk.cost * (level + 1), level >= perk.max, "shop.maxed", t("shop.upgrade", { name: t(perk.nameKey) })) + '</li>';
         }).join("");
         const members = AOS.Characters.map((character, index) => {
           if (!character.cost) return "";
           return '<li class="shop-row" ' + tone(character.color) + '>' + art("bot", index, "shop-character") +
-            '<div><h3>' + escape(character.name) + ' <small>' + escape(character.role) + '</small></h3><p>' + escape(character.trait) + '</p></div>' +
-            buy("unlock", index, character.cost, unlocked(index), "已解鎖", "解鎖" + character.name) + '</li>';
+            '<div><h3>' + copy(character.nameKey) + ' <small>' + copy(character.roleKey) + '</small></h3><p>' + copy(character.traitKey) + '</p></div>' +
+            buy("unlock", index, character.cost, unlocked(index), "shop.unlocked", t("shop.unlock", { name: t(character.nameKey) })) + '</li>';
         }).join("");
-        return pane("升級商店", "購買永久升級，讓下一次值班更有把握。",
-          '<div class="pane-scroll"><div class="shop-balance"><span aria-hidden="true">◆</span> 可用算力點數 <strong>' + number(points) + '</strong></div>' +
-          '<h3 class="section-title">解鎖角色</h3><ul class="shop-list">' + members + '</ul>' +
-          '<h3 class="section-title">永久升級</h3><ul class="shop-list">' + perks + '</ul></div>', "wide shop-pane");
+        return pane(copy("shop.title"), copy("shop.intro"),
+          '<div class="pane-scroll"><div class="shop-balance"><span aria-hidden="true">◆</span> ' +
+          copy("shop.balance") + ' <strong>' + number(points) + '</strong></div>' +
+          '<h3 class="section-title">' + copy("shop.characters") + '</h3><ul class="shop-list">' + members + '</ul>' +
+          '<h3 class="section-title">' + copy("shop.permanent") + '</h3><ul class="shop-list">' + perks + '</ul></div>', "wide shop-pane");
       }
 
 
       function settings() {
         const s = g.settings;
-        const sliders = [["sfx", "音效音量"], ["music", "音樂音量"]].map(([key, name]) => {
+        const language = '<label class="setting-row"><span>' + copy("language.label") + '</span>' + languageSelect() + '</label>';
+        const sliders = [["sfx", "audio.sfxVolume"], ["music", "audio.musicVolume"]].map(([key, name]) => {
           const volume = Math.round(s[key] * 100);
-          return '<label class="setting-row"><span>' + name + '</span><input type="range" min="0" max="100" value="' + volume +
-            '" data-volume="' + key + '"><output>' + volume + '%</output></label>';
+          return '<label class="setting-row"><span>' + copy(name) + '</span><input type="range" min="0" max="100" value="' + volume +
+            '" data-volume="' + key + '"><output>' + number(volume) + '%</output></label>';
         }).join("");
-        const toggles = [["muted", "音效", !s.muted], ["shake", "畫面震動", s.shake], ["numbers", "傷害數字", s.numbers], ["fps", "顯示 FPS", s.fps]].map(([key, name, active]) => {
-          return '<div class="setting-row"><span id="setting-' + key + '">' + name + '</span>' +
-            button("toggle", '<span aria-hidden="true" class="switch"></span>' + (active ? '開' : '關'), "toggle",
+        const toggles = [
+          ["muted", "audio.sfx", !s.muted], ["shake", "settings.shake", s.shake],
+          ["numbers", "settings.damageNumbers", s.numbers], ["fps", "settings.fps", s.fps]
+        ].map(([key, name, active]) => {
+          return '<div class="setting-row"><span id="setting-' + key + '">' + copy(name) + '</span>' +
+            button("toggle", '<span aria-hidden="true" class="switch"></span>' + copy(active ? "settings.on" : "settings.off"), "toggle",
               valueAttr(key) + ' role="switch" aria-checked="' + Boolean(active) + '" aria-labelledby="setting-' + key + '"') + '</div>';
         }).join("");
         const selects = [
-          ["speed", "遊戲速度（F）", AOS.GameSpeeds.map(value => [value, speedLabel(value)])],
-          ["quality", "畫質", [["auto", "自動"], ["high", "高"], ["low", "低"]]],
-          ["joystick", "搖桿位置", [["floating", "浮動"], ["fixed", "固定"]]]
-        ].map(([key, name, options]) => '<label class="setting-row"><span>' + name + '</span><select data-setting="' + key + '">' +
+          ["speed", "settings.speed", AOS.GameSpeeds.map(value => [value, speedLabel(value)])],
+          ["quality", "settings.quality", [["auto", copy("settings.auto")], ["high", copy("settings.high")], ["low", copy("settings.low")]]],
+          ["joystick", "settings.joystick", [["floating", copy("settings.floating")], ["fixed", copy("settings.fixed")]]]
+        ].map(([key, name, options]) => '<label class="setting-row"><span>' + copy(name) + '</span><select data-setting="' + key + '">' +
           options.map(([value, label]) => '<option value="' + value + '"' + (s[key] === value ? ' selected' : '') + '>' + label + '</option>').join("") +
           '</select></label>').join("");
         let reset = "";
         if (g.state === "title") {
           reset = confirmReset
-            ? '<div class="reset-panel"><p>要清除最高紀錄、算力點數、圖鑑與所有設定嗎？</p><div>' +
-              button("cancel-reset", "取消", "flat") + button("confirm-reset", "清除存檔", "danger") + '</div></div>'
-            : '<div class="reset-panel">' + button("ask-reset", "重設存檔", "flat danger-text") + '</div>';
+            ? '<div class="reset-panel"><p>' + copy("settings.resetQuestion") + '</p><div>' +
+              button("cancel-reset", copy("action.cancel"), "flat") +
+              button("confirm-reset", copy("settings.eraseSave"), "danger") + '</div></div>'
+            : '<div class="reset-panel">' + button("ask-reset", copy("settings.resetSave"), "flat danger-text") + '</div>';
         }
 
-        return pane("設定", "", '<div class="pane-scroll settings-list">' + sliders + selects + toggles + reset + '</div>', "settings-pane");
+        return pane(copy("settings.title"), "", '<div class="pane-scroll settings-list">' + language + sliders + selects + toggles + reset + '</div>', "settings-pane");
       }
 
       function catalog() {
@@ -241,55 +261,58 @@
         };
         const discovered = g.save.seen[collection] || [];
         const entries = Object.entries(registry[collection]);
-        const tabs = Object.entries(collectionNames).map(([id, name]) =>
-          button("collection-tab", name, "catalog-tab", valueAttr(id) + ' aria-pressed="' + (id === collection) + '"')).join("");
+        const tabs = Object.entries(collectionNames).map(([id, nameKey]) =>
+          button("collection-tab", copy(nameKey), "catalog-tab", valueAttr(id) + ' aria-pressed="' + (id === collection) + '"')).join("");
         let count = 0;
         const items = entries.map(([id, def]) => {
           const evolves = collection === "evolutions";
-          const known = discovered.includes(id) || discovered.includes(def.id) || (evolves && discovered.includes(def.evolution));
+          const known = discovered.includes(id) || discovered.includes(def.id);
           if (known) count++;
-          const title = known ? (evolves ? def.evolution : def.name) : "未發現";
-          const description = known ? (evolves ? def.evolutionDescription : def.description) : "";
-          const recipe = known && def.passive ? "武器達等級 8 ＋ " + AOS.Passives[def.passive].name : "";
+          const title = copy(known ? (evolves ? def.evolutionKey : def.nameKey) : "codex.unknown");
+          const description = known ? copy(evolves ? def.evolutionDescriptionKey : def.descriptionKey) : "";
+          const recipe = known && def.passive ? copy("codex.recipe", { passive: t(AOS.Passives[def.passive].nameKey) }) : "";
           return '<li class="catalog-card' + (known ? ' known' : '') + '" ' + tone(def.color) + '>' +
             (known ? art("icon", id, "catalog-art") : '<span class="catalog-unknown" aria-hidden="true">?</span>') +
-            '<div><h3>' + escape(title) + '</h3>' + (description ? '<p>' + escape(description) + '</p>' : '') +
-            (recipe ? '<p class="evolution-hint">' + escape(recipe) + '</p>' : '') + '</div></li>';
+            '<div><h3>' + title + '</h3>' + (description ? '<p>' + description + '</p>' : '') +
+            (recipe ? '<p class="evolution-hint">' + recipe + '</p>' : '') + '</div></li>';
         }).join("");
         const intro = collection === "enemies"
-          ? AOS.Modes.classic.name + '的' + modeCopy.classic.tutorial +
-            '在' + AOS.Modes.energy.name + '中，' + modeCopy.energy.tutorial + '兩張地圖各有三位專屬頭目。威脅等級 4 起，波次會出現強化變種。' + modeSwitchHint
+          ? copy("codex.enemyIntro", {
+            classic: t(AOS.Modes.classic.nameKey), classicHelp: t(modeCopy.classic.tutorial),
+            energy: t(AOS.Modes.energy.nameKey), energyHelp: t(modeCopy.energy.tutorial),
+            switchHint: t("help.switchMode")
+          })
           : "";
-        return pane("圖鑑", intro, '<nav class="catalog-tabs" aria-label="圖鑑分類">' + tabs + '</nav>' +
-          '<div class="pane-scroll"><p class="discovery-count">已發現 ' + count + ' / ' + entries.length + '</p>' +
+        return pane(copy("codex.title"), intro, '<nav class="catalog-tabs" aria-label="' + copy("codex.categories") + '">' + tabs + '</nav>' +
+          '<div class="pane-scroll"><p class="discovery-count">' + copy("codex.discovered", { count, total: entries.length }) + '</p>' +
           '<ul class="catalog-grid">' + items + '</ul></div>', "wide catalog-pane");
       }
 
       function pauseView() {
-        const energy = g.mode.id === "energy" ? " · 除錯能量 " + formatEnergy(g.energyPct) : "";
+        const energy = g.mode.id === "energy" ? " · " + copy("run.energyProgress", { percent: formatEnergy(g.energyPct) }) : "";
         return '<div class="shade"><section class="pane pause-pane" role="dialog" aria-modal="true" aria-labelledby="pane-title">' +
-          '<div class="pause-mark" aria-hidden="true">Ⅱ</div><h2 id="pane-title">暫停</h2><span class="pause-mode">' +
-          g.mode.name + '</span><p>存活 ' + formatTime(g.time) + energy + '</p>' +
-          '<div class="vertical-actions">' + button("resume", "繼續", "primary", 'data-default="true"') +
-          button("restart", "重新開始", "flat") + button("settings", "設定", "flat") +
-          button("title", "回到標題", "flat") + '</div><div class="pause-audio">' +
-          muteButton() + '<span>音效 ' + (g.settings.muted ? "關" : "開") + '</span><kbd>Esc</kbd></div></section></div>';
+          '<div class="pause-mark" aria-hidden="true">Ⅱ</div><h2 id="pane-title">' + copy("action.pause") + '</h2><span class="pause-mode">' +
+          copy(g.mode.nameKey) + '</span><p>' + copy("run.survived", { time: formatTime(g.time) }) + energy + '</p>' +
+          '<div class="vertical-actions">' + button("resume", copy("action.resume"), "primary", 'data-default="true"') +
+          button("restart", copy("action.restart"), "flat") + button("settings", copy("settings.title"), "flat") +
+          button("title", copy("action.backToTitle"), "flat") + '</div><div class="pause-audio">' +
+          muteButton() + '<span>' + copy(g.settings.muted ? "audio.sfxOff" : "audio.sfxOn") + '</span><kbd>Esc</kbd></div></section></div>';
       }
 
       function choiceCard(choice, index) {
         const evolved = choice.kind === "evolution";
         const canBanish = choice.kind === "weapon" || choice.kind === "passive";
-        const badge = evolved || !choice.level ? kindNames[choice.kind] : "等級 " + choice.level;
+        const badge = evolved || !choice.level ? copy(kindNames[choice.kind]) : copy("run.levelNumber", { level: choice.level });
         const weapon = AOS.WeaponDefs[choice.id];
-        const hint = choice.kind === "weapon" ? "進化搭配 " + AOS.Passives[weapon.passive].name :
-          choice.kind === "passive" ? Object.keys(g.player.weapons)
+        const hint = choice.kind === "weapon" ? copy("draft.pairing", { passive: t(AOS.Passives[weapon.passive].nameKey) }) :
+          choice.kind === "passive" ? escape(list(Object.keys(g.player.weapons)
             .filter(id => !g.player.weapons[id].evolved && AOS.WeaponDefs[id].passive === choice.id)
-            .map(id => AOS.WeaponDefs[id].name + "可進化").join("、") : "";
-        return button("choice", '<span class="choice-card-top"><kbd>' + (index + 1) + '</kbd>' +
-          '<span>' + escape(badge) + '</span></span><span class="choice-icon">' +
+            .map(id => t("draft.canEvolve", { weapon: t(AOS.WeaponDefs[id].nameKey) })))) : "";
+        return button("choice", '<span class="choice-card-top"><kbd>' + number(index + 1) + '</kbd>' +
+          '<span>' + badge + '</span></span><span class="choice-icon">' +
           art("icon", choice.icon || choice.id, "choice-art") + '</span><span class="choice-copy">' +
-          '<strong>' + escape(choice.name) + '</strong><small>' + escape(choice.description) + '</small>' +
-          (hint ? '<span class="evolution-hint">' + escape(hint) + '</span>' : '') + '</span>', "choice-card" + (evolved ? " evolution" : ""),
+          '<strong>' + copy(choice.nameKey) + '</strong><small>' + copy(choice.descriptionKey) + '</small>' +
+          (hint ? '<span class="evolution-hint">' + hint + '</span>' : '') + '</span>', "choice-card" + (evolved ? " evolution" : ""),
           valueAttr(index) + ' ' + tone(choice.color) + (index === 0 ? ' data-default="true"' : '') +
           (banishing && !canBanish ? ' disabled' : ''));
       }
@@ -302,11 +325,12 @@
         const locked = isLocked ? " inert" : "";
         const tools = g.tools || {};
         const canBanish = g.choices.some(choice => choice.kind === "weapon" || choice.kind === "passive");
-        const controls = [["reroll", "重抽"], ["skip", "跳過"], ["banish", "封印"]].filter(([key]) => tools[key] > 0 || g.save.perks[key] > 0).map(([key, label]) => {
+        const controls = [["reroll", "shop.reroll.name"], ["skip", "shop.skip.name"], ["banish", "shop.banish.name"]]
+          .filter(([key]) => tools[key] > 0 || g.save.perks[key] > 0).map(([key, labelKey]) => {
           const uses = tools[key] || 0;
           const disabled = !uses || (key === "banish" && !canBanish);
-          return button(key, label + ' <span>' + uses + '</span>', "flat draft-tool" + (key === "banish" && banishing ? " armed" : ""),
-            'aria-label="' + label + '（剩餘 ' + uses + ' 次）"' + (key === "banish" ? ' aria-pressed="' + banishing + '"' : "") +
+          return button(key, copy(labelKey) + ' <span>' + number(uses) + '</span>', "flat draft-tool" + (key === "banish" && banishing ? " armed" : ""),
+            'aria-label="' + copy("draft.remainingUses", { tool: t(labelKey), count: uses }) + '"' + (key === "banish" ? ' aria-pressed="' + banishing + '"' : "") +
             (disabled ? " disabled" : ""));
         }).join("");
         return '<div class="shade"><section class="pane wide draft-pane' + (chest ? ' chest-draft' : '') +
@@ -314,10 +338,10 @@
           '" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="pane-title">' +
           (opening ? '<div class="chest-reveal" aria-hidden="true" style="--elapsed:' + -elapsed + 'ms"><div class="chest-rays"></div>' +
             '<div class="chest-box"><span class="chest-core"></span><span class="chest-base"></span><span class="chest-lid"></span></div></div>' : "") +
-          '<div class="draft-header"><span>' + (chest ? "拾獲寶箱" : '等級 ' + g.player.level + ' · 升級') + '</span><h2 id="pane-title">' +
-          (banishing ? "選擇要封印的項目" : "選擇一項強化") + '</h2></div>' +
+          '<div class="draft-header"><span>' + (chest ? copy("draft.chest") : copy("draft.levelUp", { level: g.player.level })) +
+          '</span><h2 id="pane-title">' + copy(banishing ? "draft.pickToBanish" : "draft.pick") + '</h2></div>' +
           '<div class="pane-scroll draft-scroll"' + locked + '><div class="choice-grid choices-' + g.choices.length + '">' + g.choices.map(choiceCard).join("") + '</div></div>' +
-          (controls ? '<div class="draft-tools" aria-label="調整強化選項"' + locked + '>' + controls + '</div>' : "") + '</section></div>';
+          (controls ? '<div class="draft-tools" aria-label="' + copy("draft.tools") + '"' + locked + '>' + controls + '</div>' : "") + '</section></div>';
       }
 
       function weaponsChart() {
@@ -326,11 +350,11 @@
         const entries = [...equipped].map(id => [id, totals[id] || 0]).sort((a, b) => b[1] - a[1]);
         if (entries.length === 0) return "";
         const top = entries[0][1];
-        return '<section class="damage-section"><h3>武器傷害</h3><ul class="damage-list">' + entries.map(([id, value]) => {
+        return '<section class="damage-section"><h3>' + copy("result.weaponDamage") + '</h3><ul class="damage-list">' + entries.map(([id, value]) => {
           const weapon = AOS.WeaponDefs[id];
           const evolved = g.player.weapons[id]?.evolved;
-          const name = weapon ? (evolved ? weapon.evolution : weapon.name) : "其他傷害";
-          return '<li ' + tone(weapon?.color) + '><span>' + escape(name) + '</span><span class="damage-track" aria-hidden="true"><i style="width:' +
+          const nameKey = weapon ? (evolved ? weapon.evolutionKey : weapon.nameKey) : "result.otherDamage";
+          return '<li ' + tone(weapon?.color) + '><span>' + copy(nameKey) + '</span><span class="damage-track" aria-hidden="true"><i style="width:' +
             (100 * ratio(value, top)).toFixed(1) + '%"></i></span><strong>' + number(value) + '</strong></li>';
         }).join("") + '</ul></section>';
       }
@@ -339,68 +363,69 @@
         const won = g.state === "victory";
         const energy = g.mode.id === "energy";
         const record = g.save.records[g.map.id][g.mode.id];
-        const stats = [[won ? "通關時間" : "存活時間", formatTime(won ? g.clearTime : g.time)],
-          ["等級", g.player.level], ["擊倒數", number(g.kills)]];
-        if (g.endless) stats.push(["達成里程碑", number(g.endlessMilestones?.count)], ["里程碑點數", "+" + number(g.endlessMilestonePoints)]);
-        stats.push(["獲得算力點數", "+" + number(g.earned)]);
+        const stats = [[copy(won ? "result.clearTime" : "run.survivalTime"), formatTime(won ? g.clearTime : g.time)],
+          [copy("run.level"), number(g.player.level)], [copy("run.kills"), number(g.kills)]];
+        if (g.endless) stats.push([copy("result.milestones"), number(g.endlessMilestones?.count)], [copy("result.milestonePoints"), "+" + number(g.endlessMilestonePoints)]);
+        stats.push([copy("result.pointsEarned"), "+" + number(g.earned)]);
         if (energy) {
-          if (g.endless) stats.unshift(["超頻第 " + g.energyLoop + " 輪", formatEnergy(g.energyPct)]);
-          stats.unshift(["除錯能量", formatEnergy(g.endless ? 100 : g.energyPct)]);
+          if (g.endless) stats.unshift([copy("run.overclockLoop", { round: g.energyLoop }), formatEnergy(g.energyPct)]);
+          stats.unshift([copy("run.energy"), formatEnergy(g.endless ? 100 : g.energyPct)]);
         }
-        const copy = modeCopy[g.mode.id];
-        const restored = g.map.id === "server" ? "機房恢復供電！" : "生產環境重新上線！";
-        const message = won ? copy.win + restored : g.endless ? copy.endlessLose : copy.lose;
+        const modeText = modeCopy[g.mode.id];
+        const restoredKey = g.map.id === "server" ? "result.powerRestored" : "result.productionOnline";
+        const message = won ? copy(modeText.win, { restored: t(restoredKey) }) : copy(g.endless ? modeText.endlessLose : modeText.lose);
         return '<div class="shade"><section class="pane wide result-pane ' + (won ? 'win-pane' : 'lose-pane') + '" role="dialog" aria-modal="true" aria-labelledby="pane-title">' +
           '<div class="result-header"><span class="result-symbol" aria-hidden="true">' + (won ? '✓' : '×') + '</span><h2 id="pane-title">' +
-          (won ? "勝利" : "系統崩潰") + '</h2><div class="result-run"><span class="result-map">' + escape(g.map.name) +
-          '</span><span class="result-mode">' + g.mode.name + (g.endless ? ' · 無盡模式' : '') +
+          copy(won ? "result.victory" : "result.gameOver") + '</h2><div class="result-run"><span class="result-map">' + copy(g.map.nameKey) +
+          '</span><span class="result-mode">' + copy(g.mode.nameKey) + (g.endless ? ' · ' + copy("run.endless") : '') +
           '</span></div><p>' + message + '</p></div>' +
           '<div class="pane-scroll result-scroll"><div class="result-stats">' + stats.map(([name, value]) =>
             '<div><span>' + name + '</span><strong>' + value + '</strong></div>').join("") + '</div>' +
-          '<div class="result-record' + (g.newRecord ? ' new-record' : '') + '"><strong>' + (g.newRecord ? "新紀錄！" : "最高紀錄") + '</strong>' +
-          [...recordStats(record, g.mode.id, g.endless || record.endlessMilestone), [scoreRecordLabel, number(record.score)]]
-            .map(([name, value]) => '<span>' + name + ' <b>' + value + '</b></span>').join("") +
+          '<div class="result-record' + (g.newRecord ? ' new-record' : '') + '"><strong>' + copy(g.newRecord ? "record.new" : "record.best") + '</strong>' +
+          [...recordStats(record, g.mode.id, g.endless || record.endlessMilestone), ["record.bestScore", number(record.score)]]
+            .map(([key, value]) => '<span>' + copy(key) + ' <b>' + value + '</b></span>').join("") +
           '</div>' + weaponsChart() + '</div>' +
-          '<div class="result-actions">' + (won ? button("endless", "繼續無盡模式", "primary", 'data-default="true"') :
-            button("restart", "重新開始", "primary", 'data-default="true"')) + button("title", "回到標題", "flat") + '</div></section></div>';
+          '<div class="result-actions">' + (won ? button("endless", copy("action.continueEndless"), "primary", 'data-default="true"') :
+            button("restart", copy("action.restart"), "primary", 'data-default="true"')) +
+          button("title", copy("action.backToTitle"), "flat") + '</div></section></div>';
       }
 
 
       function hudLayout() {
         const energy = g.mode.id === "energy";
         const trackMax = energy ? 100 : g.mode.milestones.at(-1);
-        const heading = energy ? "除錯能量" : "存活時間";
+        const heading = copy(energy ? "run.energy" : "run.survivalTime");
         const milestones = g.mode.milestones.map((value, index) => {
           const type = g.map.bosses[index];
           const milestone = energy ? formatEnergy(value) : formatTime(value);
-          const label = milestone + " " + AOS.EnemyDefs[type].name;
+          const label = copy("hud.bossMilestone", { milestone, boss: t(AOS.EnemyDefs[type].nameKey) });
           return '<span class="hud-milestone ' + g.mode.id + '-tick" data-milestone="' + value + '" style="--milestone:' + (value / trackMax * 100) +
-            '%" title="' + escape(label) + '">' + art("icon", type, "energy-boss-art") +
-            '<small aria-hidden="true">' + milestone + '</small><span class="sr-only">' + escape(label) + '</span></span>';
+            '%" title="' + label + '">' + art("icon", type, "energy-boss-art") +
+            '<small aria-hidden="true">' + milestone + '</small><span class="sr-only">' + label + '</span></span>';
         }).join("");
         const valueClass = energy ? "hud-energy-value" : "hud-time";
-        const trackRole = energy ? ' role="progressbar" aria-label="除錯能量" aria-valuemin="0" aria-valuemax="100"' : ' aria-hidden="true"';
-        return '<div class="xp-track" role="progressbar" aria-label="經驗值" aria-valuemin="0" aria-valuemax="100"><i></i></div>' +
+        const trackRole = energy ? ' role="progressbar" aria-label="' + copy("run.energy") + '" aria-valuemin="0" aria-valuemax="100"' : ' aria-hidden="true"';
+        return '<div class="xp-track" role="progressbar" aria-label="' + copy("hud.xp") + '" aria-valuemin="0" aria-valuemax="100"><i></i></div>' +
           '<div class="hud-body"><div class="hud-player"><div class="hud-player-top"><strong class="hud-level"></strong><span class="hud-hp-number"></span></div>' +
-          '<div class="hp-track" role="progressbar" aria-label="生命值" aria-valuemin="0" aria-valuemax="100"><i></i></div>' +
-          '<div class="hud-gear" aria-label="已獲得的武器和被動強化"></div></div>' +
+          '<div class="hp-track" role="progressbar" aria-label="' + copy("hud.hp") + '" aria-valuemin="0" aria-valuemax="100"><i></i></div>' +
+          '<div class="hud-gear" aria-label="' + copy("hud.gear") + '"></div></div>' +
           '<div class="hud-progress hud-' + g.mode.id + '" data-mode="' + g.mode.id + '"><div class="hud-progress-heading"><strong>' + heading +
           '</strong><strong class="' + valueClass + '"></strong></div><div class="hud-milestones"><div class="hud-track ' + g.mode.id + '-track"' +
           trackRole + '><i></i></div><div class="hud-ticks">' + milestones + '</div></div><div class="hud-run-stats">' +
-          '<span class="hud-mode">' + g.mode.name + '</span><span class="hud-endless" hidden></span>' +
-          (energy ? '<span class="hud-time" aria-label="存活時間"></span>' : '') +
+          '<span class="hud-mode">' + copy(g.mode.nameKey) + '</span><span class="hud-endless" hidden></span>' +
+          (energy ? '<span class="hud-time" aria-label="' + copy("run.survivalTime") + '"></span>' : '') +
           '<span class="hud-kills"></span><span class="hud-threat"></span></div>' +
-          '<div class="hud-next-milestone" hidden><div><span>下個里程碑</span><strong class="hud-milestone-target"></strong></div>' +
-          '<div class="hud-track milestone-track" role="progressbar" aria-label="下一個無盡里程碑" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>' +
+          '<div class="hud-next-milestone" hidden><div><span>' + copy("hud.nextMilestone") + '</span><strong class="hud-milestone-target"></strong></div>' +
+          '<div class="hud-track milestone-track" role="progressbar" aria-label="' + copy("hud.nextMilestoneAria") + '" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>' +
           '<div class="hud-threat-notices"><div class="hud-threat-toast" role="status" aria-atomic="true"></div>' +
           '<div class="hud-variant-toast" role="status" aria-atomic="true"></div></div></div><div class="hud-actions">' + muteButton() +
-          button("pause", '<span aria-hidden="true">Ⅱ</span>', 'icon-button', 'title="暫停（Esc／P）" aria-label="暫停"') +
+          button("pause", '<span aria-hidden="true">Ⅱ</span>', 'icon-button', 'title="' + copy("hud.pauseHint") + '" aria-label="' + copy("action.pause") + '"') +
           button("speed", speedLabel(g.settings.speed), "speed-button") +
           '<span class="fps-meter" hidden></span></div><div class="boss-health" hidden><div><strong></strong><span></span></div>' +
-          '<div class="boss-track" role="progressbar" aria-label="頭目生命值" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>' +
-          '<div class="tutorial-panel" hidden><div><strong>拖曳搖桿或按方向鍵移動</strong><small>武器會自動攻擊。靠近資料晶片即可吸取經驗。' +
-          modeCopy[g.mode.id].tutorial + modeSwitchHint + '</small></div>' +
-          button("tutorial", '<span aria-hidden="true">×</span>', 'icon-button', 'aria-label="關閉操作提示"') + '</div>';
+          '<div class="boss-track" role="progressbar" aria-label="' + copy("hud.bossHp") + '" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>' +
+          '<div class="tutorial-panel" hidden><div><strong>' + copy("help.move") + '</strong><small>' +
+          copy("help.tutorial", { modeHelp: t(modeCopy[g.mode.id].tutorial), switchHint: t("help.switchMode") }) + '</small></div>' +
+          button("tutorial", '<span aria-hidden="true">×</span>', 'icon-button', 'aria-label="' + copy("help.dismiss") + '"') + '</div>';
       }
 
       const setText = (element, value) => {
@@ -430,7 +455,7 @@
         for (const tick of parts.ticks) tick.classList.toggle("reached", value >= Number(tick.dataset.milestone));
         const endless = parts["hud-endless"];
         endless.hidden = !g.endless;
-        if (g.endless) setText(endless, energy ? "超頻第 " + g.energyLoop + " 輪" : "無盡模式");
+        if (g.endless) setText(endless, energy ? t("run.overclockLoop", { round: g.energyLoop }) : t("run.endless"));
         const milestones = g.endlessMilestones;
         parts["hud-next-milestone"].hidden = !milestones;
         if (!milestones) return;
@@ -447,22 +472,23 @@
         if (hud.hidden || !g.player) return;
         const player = g.player;
         const parts = hudParts;
-        setText(parts["hud-level"], "等級 " + player.level);
-        setText(parts["hud-hp-number"], Math.ceil(player.hp) + " / " + Math.ceil(player.maxHp));
+        setText(parts["hud-level"], t("run.levelNumber", { level: player.level }));
+        setText(parts["hud-hp-number"], number(Math.ceil(player.hp)) + " / " + number(Math.ceil(player.maxHp)));
         refreshModeHud(parts);
         setText(parts["hud-time"], formatTime(g.time));
-        setText(parts["hud-kills"], "擊倒 " + number(g.kills));
+        setText(parts["hud-kills"], t("hud.killCount", { count: g.kills }));
         const { mobTier, tierNoticeUntil, variantNotice, variantNoticeUntil } = g.director;
-        const threat = "威脅等級 " + mobTier.tier;
+        const threat = t("hud.threat", { tier: mobTier.tier });
         setText(parts["hud-threat"], threat);
         setText(parts["hud-threat-toast"], g.state === "playing" && g.time < tierNoticeUntil ? threat : "");
-        setText(parts["hud-variant-toast"], g.state === "playing" && variantNotice && g.time < variantNoticeUntil ? "新威脅：" + variantNotice.name : "");
+        setText(parts["hud-variant-toast"], g.state === "playing" && variantNotice && g.time < variantNoticeUntil
+          ? t("hud.newThreat", { name: t(variantNotice.nameKey) }) : "");
         const speed = parts["speed-button"];
         const speedText = speedLabel(g.settings.speed);
         if (speed.textContent !== speedText || !speed.hasAttribute("aria-label")) {
           setText(speed, speedText);
-          speed.setAttribute("aria-label", "目前速度 " + g.settings.speed + " 倍，切換遊戲速度（F）");
-          speed.title = "切換遊戲速度（F）";
+          speed.setAttribute("aria-label", t("hud.speedStatus", { speed: g.settings.speed }));
+          speed.title = t("hud.speedHint");
         }
         progress(parts["xp-track"], ratio(player.xp, player.nextXp));
         progress(parts["hp-track"], ratio(player.hp, player.maxHp));
@@ -474,9 +500,9 @@
             .concat(Object.entries(player.passives).map(([id, level]) => [id, level, false, true]));
           parts["hud-gear"].innerHTML = gear.map(([id, level, evolved, passive]) => {
             const def = passive ? AOS.Passives[id] : AOS.WeaponDefs[id];
-            const label = (evolved ? def.evolution : def.name) + " 等級 " + level;
-            return '<span class="gear-slot' + (evolved ? ' evolved' : '') + '" title="' + escape(label) + '" ' + tone(def.color) +
-              '>' + art("icon", id, "gear-art") + '<b aria-hidden="true">' + level + '</b><span class="sr-only">' + escape(label) + '</span></span>';
+            const label = copy("hud.gearLevel", { name: t(evolved ? def.evolutionKey : def.nameKey), level });
+            return '<span class="gear-slot' + (evolved ? ' evolved' : '') + '" title="' + label + '" ' + tone(def.color) +
+              '>' + art("icon", id, "gear-art") + '<b aria-hidden="true">' + number(level) + '</b><span class="sr-only">' + label + '</span></span>';
           }).join("");
           collectArt();
         }
@@ -484,13 +510,13 @@
         parts["tutorial-panel"].hidden = !g.tutorial || g.state !== "playing";
         const fps = parts["fps-meter"];
         fps.hidden = !g.settings.fps && !g.debug;
-        if (!fps.hidden) setText(fps, number(g.fps) + " FPS");
+        if (!fps.hidden) setText(fps, t("hud.fps", { fps: number(g.fps) }));
 
         const hp = parts["boss-health"];
         hp.hidden = !g.boss;
         if (g.boss) {
-          setText(hp.querySelector("strong"), AOS.EnemyDefs[g.boss.type]?.name || "頭目");
-          setText(hp.querySelector("span"), g.boss.phase ? "階段 " + g.boss.phase : "");
+          setText(hp.querySelector("strong"), t(AOS.EnemyDefs[g.boss.type]?.nameKey || "hud.boss"));
+          setText(hp.querySelector("span"), g.boss.phase ? t("hud.phase", { phase: g.boss.phase }) : "");
           progress(parts["boss-track"], ratio(g.boss.hp, g.boss.maxHp));
         }
       }
@@ -542,16 +568,18 @@
           announcementKey = "";
           return;
         }
-        const stamp = info.until + "/" + info.title;
+        const stamp = info.until + "/" + info.titleKey + "/" + AOS.I18n.language;
         if (stamp === announcementKey) return;
         announcementKey = stamp;
-        const bossIntro = info.subtitle?.includes("頭目出現");
-        banner.classList.toggle("is-intro", Boolean(bossIntro));
-        setText(bannerCopy.querySelector("span"), bossIntro ? "頭目出現" : "戰況警示");
-        setText(bannerCopy.querySelector("strong"), info.title);
-        setText(bannerCopy.querySelector("small"), bossIntro && info.subtitle === "頭目出現" ? "" : info.subtitle || "");
+        const bossIntro = info.subtitleKey === "boss.appearance" || info.subtitleKey === "boss.endlessAppearance";
+        const title = t(info.titleKey, info.titleParams);
+        const subtitle = info.subtitleKey ? t(info.subtitleKey, info.subtitleParams) : "";
+        banner.classList.toggle("is-intro", bossIntro);
+        setText(bannerCopy.querySelector("span"), t(bossIntro ? "boss.appearance" : "banner.alert"));
+        setText(bannerCopy.querySelector("strong"), title);
+        setText(bannerCopy.querySelector("small"), info.subtitleKey === "boss.appearance" ? "" : subtitle);
         banner.querySelector(".notice-icon span").textContent = bossIntro ? "!" : "·";
-        setText(notice, [info.title, info.subtitle].filter(Boolean).join("。"));
+        setText(notice, subtitle ? t("banner.readout", { title, subtitle }) : title);
       }
 
       function updateMilestoneBanner() {
@@ -560,10 +588,10 @@
         const visible = g.state === "playing" && reward && g.time < reward.until;
         milestoneBanner.hidden = !visible;
         if (!visible) return;
-        setText(milestoneTitle, "無盡里程碑 " + number(milestones.count));
-        const heal = reward.healed ? " · 回復 " + number(reward.healed) + " HP" : "";
-        setText(milestoneReward, "算力 +" + number(reward.points) + heal + " · 傷害 +" +
-          milestones.damagePercent + "%" + (reward.supplyDropped ? " · 補給咖啡已掉落" : ""));
+        setText(milestoneTitle, t("banner.endlessMilestone", { count: milestones.count }));
+        const heal = reward.healed ? " · " + t("banner.milestoneHeal", { hp: reward.healed }) : "";
+        const supply = reward.supplyDropped ? " · " + t("banner.milestoneSupply") : "";
+        setText(milestoneReward, t("banner.milestoneReward", { points: reward.points, heal, damage: milestones.damagePercent, supply }));
       }
 
       function unlockDraft() {
@@ -589,7 +617,7 @@
 
       function render() {
         const focused = document.activeElement;
-        const keepFocus = focused && root.contains(focused) ? [focused.dataset.action, focused.dataset.value] : null;
+        const keepFocus = focused && root.contains(focused) ? focused.dataset : null;
         const oldScroll = gameScreen.querySelector(".pane-scroll")?.scrollTop || 0;
         const oldTitle = gameScreen.querySelector(".title-shell");
         if (oldTitle) titleScroll = oldTitle.scrollTop;
@@ -602,10 +630,12 @@
         }
         const nextView = g.state + "/" + page;
         const showHud = g.state !== "title";
-        if (showHud && (hud.hidden || hud.dataset.mode !== g.mode.id || hud.dataset.map !== g.map.id)) {
+        if (showHud && (hud.hidden || hud.dataset.mode !== g.mode.id || hud.dataset.map !== g.map.id ||
+            hud.dataset.language !== AOS.I18n.language)) {
           hud.innerHTML = hudLayout();
           hud.dataset.mode = g.mode.id;
           hud.dataset.map = g.map.id;
+          hud.dataset.language = AOS.I18n.language;
           const names = ["hud-level", "hud-hp-number", "hud-endless", "hud-time", "hud-kills", "hud-energy-value", "hud-threat", "hud-threat-toast", "hud-variant-toast",
             "hud-next-milestone", "hud-milestone-target", "milestone-track", "xp-track", "hp-track", "hud-track", "speed-button",
             "hud-gear", "tutorial-panel", "fps-meter", "boss-health", "boss-track"];
@@ -621,7 +651,7 @@
         if (showHud) {
           const mute = hud.querySelector('[data-action="mute"]');
           const muted = g.settings.muted;
-          const label = muted ? "開啟音效" : "關閉音效";
+          const label = t(muted ? "audio.unmute" : "audio.mute");
           mute.firstElementChild.textContent = muted ? "🔇" : "🔊";
           mute.setAttribute("aria-pressed", muted);
           mute.setAttribute("aria-label", label);
@@ -652,10 +682,11 @@
           const target = lockedDraft ||
             dialog.querySelector("[data-default]:not(:disabled)") || dialog.querySelector("button:not(:disabled)");
           target?.focus({ preventScroll: true });
-        } else if (keepFocus && keepFocus[0]) {
-          const controls = Array.from(gameScreen.querySelectorAll('button:not(:disabled), input[type="radio"]:checked'));
-          const same = controls.find(item => item.dataset.action === keepFocus[0] &&
-            (item.type === "radio" || item.dataset.value === keepFocus[1]) && !item.closest("[inert]"));
+        } else if (keepFocus && (keepFocus.action || keepFocus.setting)) {
+          const controls = Array.from(gameScreen.querySelectorAll('button:not(:disabled), input[type="radio"]:checked, select[data-setting]'));
+          const same = controls.find(item => !item.closest("[inert]") && (keepFocus.setting
+            ? item.dataset.setting === keepFocus.setting
+            : item.dataset.action === keepFocus.action && (item.type === "radio" || item.dataset.value === keepFocus.value)));
           if (same) {
             same.focus({ preventScroll: true });
             restored = true;
@@ -745,7 +776,7 @@
         if (!slider.dataset.volume) return;
         const volume = Number(slider.value);
         g.changeSetting(slider.dataset.volume, volume / 100);
-        slider.parentElement.querySelector("output").value = volume + "%";
+        slider.parentElement.querySelector("output").value = number(volume) + "%";
       });
 
       root.addEventListener("change", event => {
@@ -761,7 +792,10 @@
           return;
         }
         const key = select.dataset.setting;
-        if (key === "speed") {
+        if (key === "language") {
+          g.sound("click");
+          g.setLanguage(select.value);
+        } else if (key === "speed") {
           g.setSpeed(Number(select.value));
           refreshHud();
         } else if (key) g.changeSetting(key, select.value);

@@ -1,0 +1,73 @@
+{
+  "name": "desktop",
+  "width": 1280,
+  "height": 800,
+  "languages": {
+    "zh-TW": [
+      "title",
+      "characters",
+      "selectors",
+      "title-settings",
+      "shop",
+      "codex-weapons",
+      "codex-passives",
+      "codex-evolutions",
+      "codex-enemies",
+      "tutorial",
+      "hud",
+      "level-up",
+      "pause",
+      "pause-settings",
+      "victory",
+      "endless",
+      "settlement",
+      "live-switch-without-reload-and-zero-missing-keys"
+    ],
+    "en": [
+      "title",
+      "characters",
+      "selectors",
+      "title-settings",
+      "shop",
+      "codex-weapons",
+      "codex-passives",
+      "codex-evolutions",
+      "codex-enemies",
+      "tutorial",
+      "hud",
+      "level-up",
+      "pause",
+      "pause-settings",
+      "victory",
+      "endless",
+      "settlement",
+      "live-switch-without-reload-and-zero-missing-keys"
+    ],
+    "ja": [
+      "title",
+      "characters",
+      "selectors",
+      "title-settings",
+      "shop",
+      "codex-weapons",
+      "codex-passives",
+      "codex-evolutions",
+      "codex-enemies",
+      "tutorial",
+      "hud",
+      "level-up",
+      "pause",
+      "pause-settings",
+      "victory",
+      "endless",
+      "settlement",
+      "live-switch-without-reload-and-zero-missing-keys"
+    ]
+  },
+  "checks": [
+    "browser-locale-resolution-and-invalid-query-fallback",
+    "v6-migration-with-both-maps-and-mixed-evolution-ids-query-override-and-persistence"
+  ],
+  "console": [],
+  "browserDiagnostics": []
+}

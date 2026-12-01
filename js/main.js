@@ -1,7 +1,9 @@
 (() => {
   "use strict";
   const A = window.AOS;
-  const game = new A.Game(document.getElementById("world"), document.getElementById("ui"));
+  const query = new URLSearchParams(location.search);
+  if (query.get("debug") === "1") A.I18n.trackMissing();
+  const game = new A.Game(document.getElementById("world"), document.getElementById("ui"), query.get("lang"));
   window.__game = {
     get state() { return game.state; },
     get player() { return game.player; },
@@ -9,6 +11,7 @@
     get fps() { return game.fps; },
     get mode() { return game.mode.id; },
     get map() { return game.map.id; },
+    get language() { return A.I18n.language; },
     get energyPct() { return game.energyPct; },
     get energyLoop() { return game.energyLoop; },
     get speed() { return game.settings.speed; },
@@ -19,6 +22,7 @@
     start(charIndex = 0, mode, map) { game.start(charIndex, mode, map); },
     setMode(mode) { return game.setMode(mode); },
     setMap(map) { return game.setMap(map); },
+    setLanguage(locale) { return game.setLanguage(locale); },
     forceLevelUp() { game.forceLevelUp(); },
     setTime(seconds) { game.setTime(seconds); },
     setEnergy(pct) { return game.setEnergy(pct); },
@@ -27,7 +31,6 @@
     openShop() { game.ui.openShop(); }
   };
 
-  const query = new URLSearchParams(location.search);
   const requestedMode = query.get("mode");
   const mode = Object.hasOwn(A.Modes, requestedMode) ? requestedMode : undefined;
   const map = query.get("map");

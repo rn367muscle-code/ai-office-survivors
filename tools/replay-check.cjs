@@ -14,6 +14,8 @@ const args = process.argv.slice(2);
 const [output, ...characters] = args.filter(arg => !arg.startsWith("--"));
 const option = name => args.find(arg => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const revision = option("revision");
+const language = option("lang");
+const compare = option("compare");
 const afk = args.includes("--afk");
 const afkSmart = args.includes("--afk-smart");
 const casual = args.includes("--casual");
@@ -44,6 +46,7 @@ if (recordServerBaseline && (requestedMap === "office" || revision || requestedM
   throw new Error("Recording the server baseline requires the worktree, --mode=both and --map=server|both");
 }
 if (viewport !== "all" && !Object.hasOwn(viewports, viewport)) throw new Error("Unsupported viewport: " + viewport);
+if (language && !["zh-TW", "en", "ja"].includes(language)) throw new Error("Unsupported language: " + language);
 if (only.some(index => !Number.isInteger(index) || index < 0 || index > 4)) throw new Error("Choose characters 0–4");
 
 function readSource(relative, fromRevision) {
@@ -80,7 +83,7 @@ function instance(seed, dimensions, storage = new Map(), scripts = sources) {
   for (const { file, source } of scripts) vm.runInContext(source, sandbox, { filename: file });
   sandbox.AOS.UI = { init: () => ({ render() {}, update() {} }) };
   sandbox.AOS.Audio = { play() {}, update() {} };
-  const game = new sandbox.AOS.Game({ getContext: () => ({}), addEventListener() {} });
+  const game = new sandbox.AOS.Game({ getContext: () => ({}), addEventListener() {} }, undefined, language);
   return { game, A: sandbox.AOS, clock: sandbox.performance };
 }
 
@@ -349,8 +352,9 @@ function replay(seed, character, map, mode, dimensions) {
   const shares = values => Object.fromEntries(Object.entries(values).map(([id, amount]) => [id, amount / total]));
   const damageShares = shares(game.weaponDamage);
   const [topWeapon] = Object.entries(damageShares).sort((a, b) => b[1] - a[1]);
+  const name = A.Characters[character].name ?? A.I18n.original(A.Characters[character].nameKey);
   const run = {
-    seed, character, name: A.Characters[character].name, state: game.state, seconds: game.time,
+    seed, character, name, state: game.state, seconds: game.time,
     kills: game.kills, level: game.player.level, energyPct: hasEnergy ? game.energyPct : null, firstKillEnergy,
     ...(parkAfter !== null && { parkedAtSeconds: parkedAt?.time ?? null }),
     ...(afkSmart && { evolutions: Object.keys(game.player.weapons).filter(id => game.player.weapons[id].evolved) }),
@@ -629,19 +633,22 @@ function saveProbe(map, mode, dimensions) {
     assert.deepEqual(plain(officeRecords(loaded.save)[target]), { ...record, ...freshFields });
   }
   const migratedVersions = fixtures.map(({ data }) => data.version);
-  for (const previous of [4, 5].filter(previous => version > previous)) {
+  for (const previous of [4, 5, 6].filter(previous => version > previous)) {
     const fixture = require(`./fixtures/save-v${previous}.json`);
     const storage = new Map([[key, JSON.stringify(fixture)]]);
     const { game } = instance(seeds[0], dimensions, storage);
-    const oldRecords = {
-      classic: { ...freshFields, ...fixture.records.classic },
-      energy: { ...freshFields, ...fixture.records.energy }
-    };
-    const expected = { ...fixture, version, records: oldRecords };
-    if (version >= 6) {
-      expected.records = { office: oldRecords, server: plain(A.Save.fresh().records.server) };
-      expected.settings = { ...fixture.settings, map: "office" };
+    const expected = { ...fixture, version, settings: { ...fixture.settings } };
+    if (previous < 6) {
+      const oldRecords = {
+        classic: { ...freshFields, ...fixture.records.classic },
+        energy: { ...freshFields, ...fixture.records.energy }
+      };
+      expected.records = version >= 6 ? { office: oldRecords, server: plain(A.Save.fresh().records.server) } : oldRecords;
+      if (version >= 6) expected.settings.map = "office";
+    } else {
+      expected.seen = { ...fixture.seen, evolutions: ["pulse", "laser"] };
     }
+    if (version >= 7) expected.settings.language = null;
     assert.deepEqual(plain(game.save), expected);
     game.grantMeta(1);
     assert.deepEqual(JSON.parse(storage.get(key)), { ...expected, points: fixture.points + 1 });
@@ -839,12 +846,21 @@ const report = {
   steering,
   initialSave: smartSave ? { version: smartSave.version, perks: smartPerks, unlocked: smartSave.unlocked, spentPoints: smartCost } : "empty",
   damageEnabled: true, maxSeconds: limit, revision: revision || null,
+  ...(language && { language }),
   tickSeconds: tick, seeds, openingOnly, mainOnly, afk, afkSmart, parkAfter, balanceMisses: misses,
   ...(afkSummary && { afkSummary }),
   ...(bossRegression && { bossRegression }),
   ...(serverBossRegression && { serverBossRegression }),
   ...(scenarios.length === 1 ? scenarios[0] : { scenarios })
 };
+if (compare) {
+  const baseline = JSON.parse(fs.readFileSync(path.join(root, "_codex", "test", path.basename(compare)), "utf8"));
+  const oldScenarios = baseline.scenarios ?? [baseline];
+  const comparable = ({ probes, ...results }) => ({ ...results, rules: probes?.rules, speed: probes?.speed });
+  assert.deepEqual(scenarios.map(comparable), oldScenarios.map(comparable), "The seeded replay differs from " + compare);
+  report.comparison = { baseline: path.basename(compare), matchingRuns: scenarios.reduce((sum, item) => sum + item.runs.length, 0) };
+  console.log(`Seeded replay matches ${compare}: ${report.comparison.matchingRuns} runs`);
+}
 if (output) fs.writeFileSync(path.join(root, "_codex", "test", path.basename(output)), JSON.stringify(report, null, 2) + "\n");
 if (afkSummary) console.log(`${afkSmart ? "AFK-smart" : "AFK"}: ${afkSummary.deaths}/${afkSummary.runs} deaths, median ${afkSummary.deathSeconds.median ?? "-"}s`);
 for (const miss of misses) console.error(miss);

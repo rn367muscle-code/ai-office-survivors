@@ -1,0 +1,19 @@
+{
+  "version": 6,
+  "points": 1328,
+  "records": {
+    "office": {
+      "classic": {"time": 1200.5, "kills": 2048, "endlessMilestone": 2, "wins": 4, "score": 985},
+      "energy": {"time": 891, "kills": 3521, "energy": 100, "clearTime": 603.5, "endlessMilestone": 4, "wins": 6, "score": 1351}
+    },
+    "server": {
+      "classic": {"time": 980.25, "kills": 1876, "endlessMilestone": 0, "wins": 1, "score": 720},
+      "energy": {"time": 1012.75, "kills": 2136, "energy": 100, "clearTime": 620, "endlessMilestone": 3, "wins": 3, "score": 1024}
+    }
+  },
+  "perks": {"hp": 2, "attack": 3, "revive": 1, "reroll": 1},
+  "unlocked": [0, 1, 2, 3, 4],
+  "seen": {"weapons": ["pulse", "laser"], "passives": ["fan", "network"], "enemies": ["router", "mortar", "dash"], "evolutions": ["全域重構", "pulse", "laser"]},
+  "settings": {"muted": true, "sfx": 0.58, "music": 0.31, "shake": false, "numbers": true, "quality": "auto", "joystick": "fixed", "fps": true, "speed": 1.5, "mode": "classic", "map": "server"},
+  "tutorialSeen": true
+}

@@ -16,11 +16,14 @@
   const MILESTONE_STACK_CAP = 5;
 
   class Game {
-    constructor(canvas, root) {
+    constructor(canvas, root, languageOverride = null) {
       this.canvas = canvas;
       this.ctx = canvas.getContext("2d", { alpha: false });
       this.save = A.Save.load();
       this.settings = this.save.settings;
+      this.languageOverride = A.I18n.valid(languageOverride) ? languageOverride : null;
+      this.browserLanguage = A.I18n.fromBrowser(window.navigator?.language);
+      this.applyLanguage();
       this.enemyPool = new A.Pool(300);
       this.gems = new A.Pool(1100);
       this.effects = new A.Pool(670);
@@ -304,7 +307,7 @@
       const next = start + step * Math.max(1, 1 + Math.floor((progress(this) - start) / step));
       this.endlessMilestones = { count: 0, next, damagePercent: 0, notice: null };
       this.player.invuln = Math.max(this.player.invuln, 1.4);
-      this.announce("開啟無盡模式", this.mode.endlessHint, 2.5);
+      this.announce("run.endlessStarted", this.mode.endlessHintKey, 2.5);
       this.transition("playing");
     }
 
@@ -378,8 +381,8 @@
       this.ui.update();
     }
 
-    announce(title, subtitle, duration = 2) {
-      this.announcement = { title, subtitle, until: performance.now() + duration * 1000 };
+    announce(titleKey, subtitleKey, duration = 2, titleParams, subtitleParams) {
+      this.announcement = { titleKey, subtitleKey, titleParams, subtitleParams, until: performance.now() + duration * 1000 };
     }
 
     discover(group, id) {
@@ -401,6 +404,18 @@
     syncSave(save) {
       this.save = save;
       this.settings = save.settings;
+      if (this.applyLanguage()) this.ui.render();
+    }
+
+    applyLanguage() {
+      return A.I18n.setLanguage(this.languageOverride ?? this.settings.language ?? this.browserLanguage);
+    }
+
+    setLanguage(locale) {
+      if (!A.I18n.valid(locale)) return false;
+      this.languageOverride = null;
+      this.commitSave(save => { save.settings.language = locale; });
+      return true;
     }
 
     commitSave(change) {
@@ -418,7 +433,10 @@
 
     changeSetting(key, value) {
       if (!Object.prototype.hasOwnProperty.call(this.settings, key)) return;
-      if (key === "music" || key === "sfx") {
+      if (key === "language") {
+        this.setLanguage(value);
+        return;
+      } else if (key === "music" || key === "sfx") {
         const volume = Number(value);
         if (!Number.isFinite(volume)) return;
         value = clamp(volume, 0, 1);
@@ -607,7 +625,7 @@
         this.tools.revive--;
         p.hp = p.maxHp * 0.55;
         p.invuln = 2.4;
-        this.announce("備援電池啟動", "回復 55% 生命值", 1.9);
+        this.announce("run.revive", "run.reviveHeal", 1.9);
         this.effect("revive", p.x, p.y, "#aefed1", 35);
         this.sound("revive");
         return;

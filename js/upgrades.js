@@ -6,25 +6,30 @@
   const MAX_PASSIVE = 5;
   const MAX_WEAPON = 8;
 
-  const passive = (name, description, step, color) => ({ name, description, step, color });
+  const passive = (nameKey, descriptionKey, stepKey, color) => ({ nameKey, descriptionKey, stepKey, color });
   const passives = {
-    mech: passive("機械鍵盤", "提高武器的攻擊頻率。", "攻擊頻率 +7%", "#8ceeff"),
-    screen: passive("大螢幕", "擴大武器的攻擊範圍。", "攻擊範圍 +10%", "#a6b6ff"),
-    network: passive("高速網路", "提高移動速度。", "移動速度 +7%", "#70e9b6"),
-    backup: passive("雲端備份", "增加最大生命值，並持續回血。", "最大生命 +15，每秒回復 +0.32", "#ff9abd"),
-    mouse: passive("磁吸滑鼠", "從更遠的地方吸取資料晶片。", "拾取範圍 +20", "#d4aaff"),
-    overtime: passive("加班模式", "提高所有武器傷害。", "攻擊力 +11%", "#ffc46f"),
-    fan: passive("散熱風扇", "縮短武器攻擊之間的等待時間。", "武器冷卻 −5.5%", "#aee5fa"),
-    cache: passive("高速快取", "獲得額外經驗，延長場地型武器的作用時間。", "經驗 +8%，效果持續時間 +6%", "#96f4cb"),
-    focus: passive("專注模式", "提高暴擊機率。", "暴擊率 +4.5 個百分點", "#ffdc82")
+    mech: passive("passive.mech.name", "passive.mech.description", "passive.mech.step", "#8ceeff"),
+    screen: passive("passive.screen.name", "passive.screen.description", "passive.screen.step", "#a6b6ff"),
+    network: passive("passive.network.name", "passive.network.description", "passive.network.step", "#70e9b6"),
+    backup: passive("passive.backup.name", "passive.backup.description", "passive.backup.step", "#ff9abd"),
+    mouse: passive("passive.mouse.name", "passive.mouse.description", "passive.mouse.step", "#d4aaff"),
+    overtime: passive("passive.overtime.name", "passive.overtime.description", "passive.overtime.step", "#ffc46f"),
+    fan: passive("passive.fan.name", "passive.fan.description", "passive.fan.step", "#aee5fa"),
+    cache: passive("passive.cache.name", "passive.cache.description", "passive.cache.step", "#96f4cb"),
+    focus: passive("passive.focus.name", "passive.focus.description", "passive.focus.step", "#ffdc82")
   };
 
   const characters = [
-    { name: "小摳", role: "程式代理人", weapon: "code", trait: "攻擊力 +10%", color: "#74c8ff", cost: 0 },
-    { name: "曉晴", role: "行政助理", weapon: "coffee", trait: "最大生命 +20，每秒回復 0.55", color: "#ff91c2", cost: 0 },
-    { name: "阿米", role: "設計助理", weapon: "sticky", trait: "攻擊範圍 +12%", color: "#ffcf71", cost: 0 },
-    { name: "皮皮", role: "像素美術", weapon: "cloud", trait: "暴擊率 +9 個百分點", color: "#aa97ff", cost: 180 },
-    { name: "小管", role: "專案經理", weapon: "drone", trait: "攻擊頻率 +13%", color: "#80e3b7", cost: 300 }
+    { nameKey: "character.ko.name", roleKey: "character.ko.role", weapon: "code",
+      traitKey: "character.ko.trait", color: "#74c8ff", cost: 0 },
+    { nameKey: "character.xiaoqing.name", roleKey: "character.xiaoqing.role", weapon: "coffee",
+      traitKey: "character.xiaoqing.trait", color: "#ff91c2", cost: 0 },
+    { nameKey: "character.ami.name", roleKey: "character.ami.role", weapon: "sticky",
+      traitKey: "character.ami.trait", color: "#ffcf71", cost: 0 },
+    { nameKey: "character.pipi.name", roleKey: "character.pipi.role", weapon: "cloud",
+      traitKey: "character.pipi.trait", color: "#aa97ff", cost: 180 },
+    { nameKey: "character.guan.name", roleKey: "character.guan.role", weapon: "drone",
+      traitKey: "character.guan.trait", color: "#80e3b7", cost: 300 }
   ];
 
   function recalculate(g) {
@@ -50,8 +55,8 @@
     };
   }
 
-  function card(kind, id, name, description, level, color, icon = id) {
-    return { kind, id, name, description, level, color, icon };
+  function card(kind, id, nameKey, descriptionKey, level, color, icon = id) {
+    return { kind, id, nameKey, descriptionKey, level, color, icon };
   }
 
   function shuffle(items) {
@@ -76,18 +81,18 @@
       if (g.banned.has(def.id)) continue;
       const weapon = weapons[def.id];
       if (weapon?.level === MAX_WEAPON && !weapon.evolved && ownedPassives[def.passive]) {
-        evolutionCards.push(card("evolution", def.id, def.evolution, def.evolutionDescription, 8, "#ffe18b"));
+        evolutionCards.push(card("evolution", def.id, def.evolutionKey, def.evolutionDescriptionKey, 8, "#ffe18b"));
       }
       if (weapon?.level === MAX_WEAPON || (!weapon && !hasWeaponSlot)) continue;
       const level = (weapon?.level || 0) + 1;
-      const choice = card("weapon", def.id, def.name, def.levels[level - 1], level, def.color);
+      const choice = card("weapon", def.id, def.nameKey, def.levelKeys[level - 1], level, def.color);
       (weapon ? ownedCards : newCards).push(choice);
     }
 
     for (const [id, def] of Object.entries(passives)) {
       const oldLevel = ownedPassives[id] || 0;
       if (g.banned.has(id) || oldLevel === MAX_PASSIVE || (!oldLevel && !hasPassiveSlot)) continue;
-      const choice = card("passive", id, def.name, def.step, oldLevel + 1, def.color);
+      const choice = card("passive", id, def.nameKey, def.stepKey, oldLevel + 1, def.color);
       (oldLevel ? ownedCards : newCards).push(choice);
     }
 
@@ -114,10 +119,10 @@
     }
 
     if (draft.length < count) {
-      draft.push(card("coins", "coins", "算力點數", "結算時額外獲得 12 點算力點數。", 0, "#ffe18b"));
+      draft.push(card("coins", "coins", "reward.coins.name", "reward.coins.description", 0, "#ffe18b"));
     }
     if (draft.length < count) {
-      draft.push(card("heal", "heal", "咖啡補給", "回復 35% 最大生命值。", 0, "#adf4c9", "coffee"));
+      draft.push(card("heal", "heal", "reward.heal.name", "reward.heal.description", 0, "#adf4c9", "coffee"));
     }
     return draft;
   }

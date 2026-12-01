@@ -77,7 +77,7 @@
   function label(ctx, text, x, y, size, color) {
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'center';
-    ctx.font = `900 ${size}px "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif`;
+    ctx.font = `900 ${size}px ${AOS.I18n.font}`;
     ctx.fillStyle = color;
     ctx.fillText(text, x, y);
   }
@@ -953,7 +953,7 @@
       ctx.globalAlpha = Math.min(1, fraction * 2.4);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = `900 ${n.crit ? 16 : 12}px system-ui, sans-serif`;
+      ctx.font = `900 ${n.crit ? 16 : 12}px ${AOS.I18n.font}`;
       ctx.lineJoin = 'round';
       ctx.strokeStyle = '#162236';
       ctx.lineWidth = n.crit ? 3.1 : 2.5;
@@ -1134,23 +1134,31 @@
   }
 
   function logo(ctx, width, height) {
-    if (width < 1 || height < 1) return;
+    if (width <= 2 || height < 1) return;
     ctx.save();
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
-    const size = Math.min(width / 4.9, height * .50);
-    ctx.font = `900 ${size}px "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif`;
+    const { t, font } = AOS.I18n;
+    const first = t('canvas.titleLine1');
+    const second = t('canvas.titleLine2');
+    let size = Math.min(width / 4.9, height * .50);
+    ctx.font = `900 ${size}px ${font}`;
+    const longest = Math.max(ctx.measureText(first).width, ctx.measureText(second).width);
+    if (longest > width - 2) {
+      size *= (width - 2) / longest;
+      ctx.font = `900 ${size}px ${font}`;
+    }
     const top = Math.max(1, (height - size * 1.85) / 2);
     let y = top + size * .84;
     ctx.fillStyle = '#f1f7ff';
-    ctx.fillText('AI 辦公室', 1, y);
+    ctx.fillText(first, 1, y);
     y += size * .97;
     const gradient = ctx.createLinearGradient(0,0,size*3.1,0);
     gradient.addColorStop(0,'#99f2ce');
     gradient.addColorStop(.49,'#a5e6ff');
     gradient.addColorStop(1,'#b9a8ff');
     ctx.fillStyle = gradient;
-    ctx.fillText('求生記', 1, y);
+    ctx.fillText(second, 1, y);
     ctx.restore();
   }
 

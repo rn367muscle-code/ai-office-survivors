@@ -2,6 +2,7 @@ param(
     [string]$Chrome = "$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
     [string]$Node,
     [switch]$NoChromeSandbox,
+    [switch]$I18nOnly,
     [ValidateSet('office', 'server')][string]$Map,
     [ValidateSet('classic', 'energy')][string]$Mode,
     [ValidateSet('desktop', 'portrait', 'landscape')][string]$View
@@ -25,6 +26,7 @@ $env:TEMP = $testTempPath
 $env:TMP = $testTempPath
 $browserArgs = @(
     if ($NoChromeSandbox) { '--no-sandbox' }
+    if ($I18nOnly) { '--i18n-only' }
     if ($Map) { "--map=$Map" }
     if ($Mode) { "--mode=$Mode" }
     if ($View) { "--view=$View" }

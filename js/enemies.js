@@ -3,46 +3,46 @@
   const A = window.AOS;
   const { TAU, clamp } = A;
   const defs = {};
-  function define(id, name, description, color, r, hp, speed, damage, xp) {
-    defs[id] = { id, name, description, color, r, hp, speed, damage, xp };
+  function define(id, nameKey, descriptionKey, color, r, hp, speed, damage, xp) {
+    defs[id] = { id, nameKey, descriptionKey, color, r, hp, speed, damage, xp };
   }
 
-  define("bug", "小蟲", "跟著你跑的小毛病。", "#96eb95", 14, 18, 92, 10, 1);
-  define("ghost", "404 幽靈", "找不到自己的位置，會飄來找你。", "#c1b6ff", 16, 34, 94, 13, 2);
-  define("syntax", "語法錯誤", "走得慢，挨得住。大括號少一邊的後果很嚴重。", "#ff7c80", 21, 100, 56, 20, 5);
-  define("leak", "記憶體洩漏", "倒下後會分裂成兩團小洩漏。", "#80dfc7", 24, 65, 69, 17, 4);
-  define("leakling", "小洩漏", "從記憶體洩漏分裂而來，跑得特別快。", "#8be9c2", 11, 16, 124, 9, 1);
-  define("loop", "無限迴圈", "沿著曲線逼近，持續改變進攻方向。", "#ffae77", 17, 49, 121, 15, 3);
-  define("popup", "彈出視窗", "保持距離，瞄準後發射慢速彈。", "#ffe688", 19, 57, 85, 15, 4);
-  define("spam", "垃圾訊息", "讀取進度跑滿時會向前衝刺。", "#f397c2", 16, 76, 89, 18, 4);
-  define("crash", "無回應程式", "疑似當機，受到重擊時仍會向前推進。", "#94c5ff", 27, 190, 52, 24, 8);
-  define("mortar", "排程轟炸器", "約 1:45 起出現。鎖定你當下的位置，準心變成實線時灼燒落點。看到瞄準圈就離開。", "#ff9b53", 21, 210, 112, 16, 6);
-  define("scanner", "超載掃描器", "約 1:58 起出現。沿鎖定方向掃出高壓光帶，看到青色虛線時往兩側閃避。", "#70e3ff", 19, 245, 127, 15, 6);
-  define("blue", "藍色當機畫面", "經典時間制 5:00、除錯能量制 30% 時登場。隨生命下降加入環射、區域攻擊與召喚。", "#67acff", 52, 5200, 70, 22, 25);
-  define("zombie", "殭屍程序", "經典時間制 10:00、除錯能量制 60% 時登場。會召喚殘存程序並發動扇形攻勢。", "#b2ef9d", 55, 12500, 78, 27, 34);
-  define("prod", "生產環境爆炸", "經典時間制 15:00、除錯能量制 90% 時登場。火線與環射隨階段交錯，擊倒後過關。", "#ff9176", 59, 24500, 85, 33, 44);
-  define("heat", "機櫃過熱核心", "深夜機房 5:00／30% 頭目。散熱孔噴發、熱波向外擴散，第三階段會連續標記過熱區。", "#ffb56f", 52, 5200, 70, 22, 25);
-  define("router", "斷線路由巨獸", "深夜機房 10:00／60% 頭目。發射封包光束，沿連線節點轉移，最後帶來四枚失控封包。", "#c7b6ff", 55, 12500, 78, 27, 34);
-  define("blackout", "機房總斷電災難", "深夜機房 15:00／90% 頭目。避開電力突波，停電時進入綠色緊急照明區。擊倒後過關。", "#ff9490", 59, 24500, 85, 33, 44);
-  define("packet", "失控封包", "斷線路由巨獸轉移時放出的快速封包。", "#c7b6ff", 11, 14, 137, 7, 1);
+  define("bug", "enemy.bug.name", "enemy.bug.description", "#96eb95", 14, 18, 92, 10, 1);
+  define("ghost", "enemy.ghost.name", "enemy.ghost.description", "#c1b6ff", 16, 34, 94, 13, 2);
+  define("syntax", "enemy.syntax.name", "enemy.syntax.description", "#ff7c80", 21, 100, 56, 20, 5);
+  define("leak", "enemy.leak.name", "enemy.leak.description", "#80dfc7", 24, 65, 69, 17, 4);
+  define("leakling", "enemy.leakling.name", "enemy.leakling.description", "#8be9c2", 11, 16, 124, 9, 1);
+  define("loop", "enemy.loop.name", "enemy.loop.description", "#ffae77", 17, 49, 121, 15, 3);
+  define("popup", "enemy.popup.name", "enemy.popup.description", "#ffe688", 19, 57, 85, 15, 4);
+  define("spam", "enemy.spam.name", "enemy.spam.description", "#f397c2", 16, 76, 89, 18, 4);
+  define("crash", "enemy.crash.name", "enemy.crash.description", "#94c5ff", 27, 190, 52, 24, 8);
+  define("mortar", "enemy.mortar.name", "enemy.mortar.description", "#ff9b53", 21, 210, 112, 16, 6);
+  define("scanner", "enemy.scanner.name", "enemy.scanner.description", "#70e3ff", 19, 245, 127, 15, 6);
+  define("blue", "enemy.blue.name", "enemy.blue.description", "#67acff", 52, 5200, 70, 22, 25);
+  define("zombie", "enemy.zombie.name", "enemy.zombie.description", "#b2ef9d", 55, 12500, 78, 27, 34);
+  define("prod", "enemy.prod.name", "enemy.prod.description", "#ff9176", 59, 24500, 85, 33, 44);
+  define("heat", "enemy.heat.name", "enemy.heat.description", "#ffb56f", 52, 5200, 70, 22, 25);
+  define("router", "enemy.router.name", "enemy.router.description", "#c7b6ff", 55, 12500, 78, 27, 34);
+  define("blackout", "enemy.blackout.name", "enemy.blackout.description", "#ff9490", 59, 24500, 85, 33, 44);
+  define("packet", "enemy.packet.name", "enemy.packet.description", "#c7b6ff", 11, 14, 137, 7, 1);
 
   for (const id of ["blue", "zombie", "prod", "heat", "router", "blackout"]) defs[id].boss = true;
 
   // Weight columns cover tiers 4, 5–6, 7–9 and 10+ respectively.
   const variants = {
-    armor: { id: "armor", name: "裝甲 Bug", color: "#bceaff", tier: 4, weights: [4, 4, 4, 4],
+    armor: { id: "armor", nameKey: "variant.armor.name", color: "#bceaff", tier: 4, weights: [4, 4, 4, 4],
       hp: 1.08, dmg: 1, xp: 1.25, energy: 1.15, hits: 4, damageTaken: 0.5, knockback: 0.2,
-      description: "威脅等級 4 起。銀藍護板減半前四次命中的傷害，並抵抗擊退。護板碎裂後就能全力輸出。" },
-    dash: { id: "dash", name: "超頻 Bug", color: "#ff9a63", tier: 4, weights: [3, 4, 4, 5],
+      descriptionKey: "variant.armor.description" },
+    dash: { id: "dash", nameKey: "variant.dash.name", color: "#ff9a63", tier: 4, weights: [3, 4, 4, 5],
       hp: 1.06, dmg: 1.06, xp: 1.20, energy: 1.12, windup: 0.68, range: 295, speed: 345, duration: 0.38, recovery: 3.5,
-      description: "威脅等級 4 起。橘紅拖尾，蓄力後沿虛線直衝。看到預警就往側邊閃。" },
-    split: { id: "split", name: "分裂 Bug", color: "#f3a7ff", tier: 4, weights: [3, 3, 4, 4],
+      descriptionKey: "variant.dash.description" },
+    split: { id: "split", nameKey: "variant.split.name", color: "#f3a7ff", tier: 4, weights: [3, 3, 4, 4],
       hp: 1.06, dmg: 0.95, xp: 1.20, energy: 1.12, fragments: 2,
-      description: "威脅等級 4 起。紫紅裂紋，擊倒後散成兩個快速碎片。碎片沒有晶片或除錯能量。" },
-    burst: { id: "burst", name: "連射 Bug", color: "#f9e677", tier: 4, weights: [2, 3, 4, 5],
+      descriptionKey: "variant.split.description" },
+    burst: { id: "burst", nameKey: "variant.burst.name", color: "#f9e677", tier: 4, weights: [2, 3, 4, 5],
       hp: 1.08, dmg: 1, xp: 1.25, energy: 1.15, windup: 0.72, range: 370, shotSpeed: 182,
       shotDamage: 0.68, shotLife: 2.35, shotInterval: 0.14, shotAngles: [-0.10, 0, 0.10], recovery: 3.4,
-      description: "威脅等級 4 起。亮黃雙天線，亮出扇形瞄準線後連發三顆光彈。" }
+      descriptionKey: "variant.burst.description" }
   };
   const variantList = Object.values(variants);
   const fragmentLimit = 12;
@@ -180,7 +180,7 @@
     g.boss = spawn(g, type, g.player.x - dx * g.player.face, g.player.y + dy * (shortLandscape ? 0.72 : -1));
     if (!g.boss) return;
     g.boss.milestone = index;
-    g.announce(defs[type].name, index < bosses.length ? "頭目出現" : "無盡模式｜頭目出現", 2.8);
+    g.announce(defs[type].nameKey, index < bosses.length ? "boss.appearance" : "boss.endlessAppearance", 2.8);
     g.sound("warning");
     g.effect("boss", g.boss.x, g.boss.y, defs[type].color, 26);
   }
@@ -254,7 +254,7 @@
     if (g.time >= s.nextElite) {
       s.nextElite = mode.eliteBase(g) + Math.max(27, 58 - minutes * 1.5) / tier.elite;
       const elite = spawn(g, weighted(wave), undefined, undefined, true);
-      if (elite && !g.boss) g.announce("菁英異常", "避開震波，擊倒後可開啟寶箱", 1.8);
+      if (elite && !g.boss) g.announce("elite.warning", "elite.warningTip", 1.8);
     }
     if (mode.swarmDue(g)) {
       s.nextSwarm = mode.advanceSwarm(g);
@@ -270,7 +270,7 @@
         const type = i % 5 < (flanks ? 2 : 1) ? heavy : i % 5 < 4 ? fast : "bug";
         spawn(g, type, p.x + Math.cos(a) * distance, p.y + Math.sin(a) * distance, false, true);
       }
-      if (!g.boss) g.announce(flanks ? "三面夾擊" : "小蟲包圍", "沿缺口移動，別讓怪群合攏", 2.0);
+      if (!g.boss) g.announce(flanks ? "swarm.flanks" : "swarm.ring", "swarm.escape", 2.0);
     }
     if (g.time + 1e-7 >= s.nextPressure) {
       spawnPressure(g, "mortar", mortar, g.time < 150 ? 1 : g.time < 225 ? 2 : 3);
@@ -417,9 +417,12 @@
       e.phaseAttack = 0;
       e.phaseReady = Infinity;
       e.cooldown = Math.min(e.cooldown, 1.3);
-      const stage = e.phase === 2 ? "第二階段" : "第三階段";
-      const tip = e.type === "blackout" ? stage + "｜停電時進入綠色照明區" : stage;
-      g.announce(defs[e.type].name, tip, 1.8);
+      const phaseKey = e.phase === 2 ? "boss.phase2" : "boss.phase3";
+      if (e.type === "blackout") {
+        g.announce(defs[e.type].nameKey, "boss.blackoutPhase", 1.8, undefined, { phase: { key: phaseKey } });
+      } else {
+        g.announce(defs[e.type].nameKey, phaseKey, 1.8);
+      }
       g.effect("boss", e.x, e.y, defs[e.type].color, 24);
       g.sound("warning");
     }

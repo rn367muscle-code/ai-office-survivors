@@ -1,0 +1,19 @@
+Pass 6 已在 `pass6-i18n` 完成。直接開啟 [index.html](D:/GAME/survivors-web-work/index.html)，即可在標題畫面或「暫停 → 設定」即時切換繁體中文、English、日本語。切換會保留焦點、捲動位置與待選強化卡。
+
+每種語言各 **398 個字串鍵**，涵蓋選角、地圖、模式、武器與進化、敵人與六位頭目、戰場提示、教學、商店、圖鑑及結算，也包含頁名與無障礙標籤。字串集中於 [js/i18n.js](D:/GAME/survivors-web-work/js/i18n.js)，支援插值、數字格式與單複數，缺譯時回退到繁中。遊戲資料沿用原有 ID。
+
+**存檔 v7** 保留兩張地圖與兩種模式的紀錄、算力、永久強化、解鎖、圖鑑、教學和設定。v4／v5／v6 遷移皆通過。開啟時依序採用有效的 `?lang`、已儲存的選擇、瀏覽器語言。網址參數只影響當次開啟，從選單切換才會儲存。
+
+| 畫幅 | 繁中 | English | 日本語 | 報告 |
+|---|---:|---:|---:|---|
+| 1280 × 800 | 18/18 | 18/18 | 18/18 | [桌面](D:/GAME/survivors-web-work/_codex/test/pass6-languages-desktop-report.json) |
+| 390 × 844 | 18/18 | 18/18 | 18/18 | [直向](D:/GAME/survivors-web-work/_codex/test/pass6-languages-portrait-report.json) |
+| 844 × 390 | 18/18 | 18/18 | 18/18 | [橫向](D:/GAME/survivors-web-work/_codex/test/pass6-languages-landscape-report.json) |
+
+原有 **710 項回歸**與新增 **168 項三語檢查**皆通過。頁面 Console 為 0 錯誤、0 警告，三語畫面檢查無文字溢出或缺鍵回退。17 支 JS／CJS 語法檢查與字串靜態檢查通過。90 筆效能取樣平均 **59.97 FPS**，範圍 58.44–60.02。已留存 153 張三語截圖。 [英文直向標題](D:/GAME/survivors-web-work/_codex/test/pass6-en-portrait-title.png) · [日文橫向無盡](D:/GAME/survivors-web-work/_codex/test/pass6-ja-landscape-endless.png)
+
+**重播與頭目**｜三種語言各 60 局，逐局與 `master`（`f291707`）一致。AI 辦公室對照 `92e73d5`、深夜機房對照既有基準，兩張地圖的經典與能量模式皆各吻合 **6/6** 個頭目快照。 [基準重播](D:/GAME/survivors-web-work/_codex/test/pass6-master.json) · [繁中](D:/GAME/survivors-web-work/_codex/test/pass6-replay-zh-TW.json) · [English](D:/GAME/survivors-web-work/_codex/test/pass6-replay-en.json) · [日本語](D:/GAME/survivors-web-work/_codex/test/pass6-replay-ja.json)
+
+**變更範圍**｜`index.html`、`style.css`、`js/` 的介面、存檔、繪圖與遊戲資料模組，以及 `tools/` 的靜態檢查、瀏覽器驗收、重播與 v6 存檔樣本。同步更新 [README](D:/GAME/survivors-web-work/README.md)、[企劃書](D:/GAME/survivors-web-work/企劃書.md) 與[架構審查第十輪](D:/GAME/survivors-web-work/docs/ARCHITECTURE.md)。
+
+**仍待驗證**｜手機畫幅由桌面 Chrome 模擬，手機實機與 iOS Safari 的字型、觸控及效能尚待量測。

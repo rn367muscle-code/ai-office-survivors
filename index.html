@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant-TW">
+<html lang="zh-TW">
 <head>
   <meta charset="utf-8">
   <link rel="icon" href="data:,">
@@ -11,8 +11,15 @@
 <body>
   <canvas id="world" aria-hidden="true"></canvas>
   <div id="ui"></div>
-  <noscript>請啟用 JavaScript 才能開始遊戲。</noscript>
+  <noscript>
+    <div class="script-help">
+      <p lang="zh-TW">請啟用 JavaScript 才能開始遊戲。</p>
+      <p lang="en">Enable JavaScript to play.</p>
+      <p lang="ja">プレイするにはJavaScriptを有効にしてください。</p>
+    </div>
+  </noscript>
   <script src="js/util.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/modes.js"></script>
   <script src="js/save.js"></script>
   <script src="js/audio.js"></script>

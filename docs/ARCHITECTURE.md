@@ -2,6 +2,8 @@
 
 所有檔案經由 `index.html` 的傳統 script 依序載入。各模組只掛載自己的 API 到 `window.AOS`。只有 `main.js` 會啟動遊戲。畫布 `#world` 覆蓋視窗，DOM 介面細節由 `#ui` 承載。無網路、外部素材、建置或安裝需求。
 
+`js/i18n.js` 在 `util.js` 後載入。`AOS.I18n.t(key, params)` 依目前語言取字串，支援插入數字、文字和巢狀字串鍵。數字用 `Intl.NumberFormat`，具單複數變體的字串用 `Intl.PluralRules` 選擇。缺翻譯時使用繁體中文，`?debug=1` 可用 `AOS.I18n.missingKeys()` 查詢缺鍵或缺參數。資料表使用 `nameKey`、`descriptionKey` 等欄位，畫面重繪時解出文字。
+
 ## 執行與資料
 
 - `Game` 擁有狀態、存檔、輸入及畫布。`main.js` 定義 `window.__game`。每個 1/60 秒的戰鬥更新依序計時、移動玩家、生成及移動敵人、重建格網、更新武器、檢查無盡里程碑、處理敵方碰撞與拾取。每個畫面把經過時間乘上速度後存入累加器，最多消耗六個固定子步並繪製一次。保留零頭，捨棄超過上限的完整子步。命中停頓也消耗固定子步，期間跳過戰鬥更新。暫停、升級、寶箱與離開視窗時會凍結戰鬥並清空累加器。反覆達到上限會降低自動畫質的粒子量。
@@ -9,27 +11,27 @@
 - `g.grid` 為空間格網。`g.grid.query(x,y,r,out)` 清空 out，再填入附近格子裡仍持有原入格 ID 的存活敵人。呼叫端自行做精確半徑判定，巢狀查詢使用各自的 out。分裂後的子敵人於下一步加入，黑洞位移也於重建格網前套用。
 - `g.player` 包含 `x,y,r,hp,maxHp,level,xp,nextXp,weapons,passives,stats,invuln,face`。武器是以 ID 當鍵的物件，每項為 `{level,evolved,cd,angle}`，各武器可附加欄位。被動是 `{[id]: level}`。 `stats` 含 `speed,attack,haste,area,pickup,regen,xp,crit,duration`，其中 haste 為攻擊頻率倍率，area、attack、xp、duration 為倍率，pickup 為世界距離，crit 為機率。 `g.charIndex` 為 0–4。
 - `g.time` 為戰鬥秒數，`g.dt` 固定為 1/60。除錯能量制的 `g.energy` 以整數儲存累積能量，10,000 單位為 1 個百分點。`g.energyPct` 為本輪進度，`g.energyLoop` 於主線為 0，進入無盡後自 1 起算。`g.camera` 含世界中心座標 x/y，`g.width / g.height` 為 CSS 像素，`g.zoom` 為世界至 CSS 像素的比例。`g.enemyPool.items` 及 `g.gems.items` 是敵人與拾取物。敵人共用欄位 `id,type,x,y,r,hp,maxHp,hit,elite,boss,face`。拾取物有 `x,y,value,type`，type 為 gem / coffee / magnet / supply / chest。
-- 共用 `g.damage(enemy,amount,weaponId,knockback=0)` 回傳實際傷害。 `g.hurt(amount)` 套用受傷。 `g.spawnLoot(type,x,y,value=1)` 產生拾取物。 `g.effect(kind,x,y,color,count=8)`、`g.sound(name,value)`、`g.discover(group,id)`、`g.announce(title,subtitle,duration)` 處理回饋。敵人防護與擊殺由 Game 收尾。
+- 共用 `g.damage(enemy,amount,weaponId,knockback=0)` 回傳實際傷害。 `g.hurt(amount)` 套用受傷。 `g.spawnLoot(type,x,y,value=1)` 產生拾取物。 `g.effect(kind,x,y,color,count=8)`、`g.sound(name,value)`、`g.discover(group,id)`、`g.announce(titleKey,subtitleKey,duration,titleParams,subtitleParams)` 處理回饋。敵人防護與擊殺由 Game 收尾。
 - `g.effects` / `g.numbers` 各為池。粒子欄位 `kind,x,y,vx,vy,life,maxLife,color,size`，飄字 `x,y,life,maxLife,text,color,crit`。 `g.settings` 為目前生效設定。 `g.state` 為 title/playing/levelup/paused/gameover/victory。
 
 ## 渲染與武器
 
 - `AOS.Art` 提供 `floor(ctx,g)`、`player(ctx,p,charIndex,t)`、`enemy(ctx,e,t)`、`loot(ctx,item,t)`、`effects(ctx,g,halfW,halfH)`、`overlay(ctx,g)`、`title(ctx,g)`。前五項已套用世界轉換，overlay/title 使用 CSS 像素。 `bot(ctx,index,x,y,size,t)`、`icon(ctx,id,x,y,size)` 使用中心座標且供 UI 呼叫。`mapPreview(ctx,id,width,height)` 從畫布左上角繪製地圖卡縮圖。主角在敵人、粒子與飄字之後繪製，敵彈和危險區描邊則顯示在最上層。Canvas 繪製不修改實體狀態。
-- `AOS.WeaponDefs` 為物件，鍵依序為 `code,coffee,sticky,pulse,firewall,laser,cloud,merge,keyboard,drone,recycle`。每筆 `{id,name,description,color,passive,evolution,evolutionDescription,levels}`，levels 為從第一級到第八級的說明陣列。每把武器使用獨立的機制，共享投射物與視效池。
+- `AOS.WeaponDefs` 為物件，鍵依序為 `code,coffee,sticky,pulse,firewall,laser,cloud,merge,keyboard,drone,recycle`。每筆 `{id,nameKey,descriptionKey,color,passive,evolutionKey,evolutionDescriptionKey,levelKeys}`，`levelKeys` 為從第一級到第八級的說明鍵陣列。每把武器使用獨立的機制，共享投射物與視效池。
 - `AOS.Weapons.init(g)` 初始化池，`update(g,dt)` 每幀執行，`draw(ctx,g)` 在世界座標、畫完地板之後執行。主程式敵人渲染於武器之上。武器自行管理發射物與接觸間隔，禁止使用 UI 或更動遊戲狀態。
 - `AOS.Passives` 紀錄 `mech,screen,network,backup,mouse,overtime,fan,cache,focus` 的介面說明與數值。 `AOS.Upgrades` 提供角色資料 `AOS.Characters`、產生候選、套用選擇、重算數值。
 - `AOS.Modes` 依 ID 提供 `classic` 與 `energy` 規則。規則處理波次、頭目門檻、擊倒後進度、後段晶片經驗與結算紀錄。`AOS.Maps` 依 ID 提供 `office` 和 `server` 的名稱與頭目順序。`g.mode`、`g.map` 在開局固定當局規則與地圖。兩張地圖共用波次及頭目門檻。`AOS.Energy` 定義能量制各敵種的能量、菁英倍率與最終頭目在場時的折減。能量制的波次進度取累積能量和時間下限的較高者。
 - `AOS.mobTier(g)` 依時間或實際本輪能量傳回階級與 `{hp,dmg,speed,spawn,elite}` 倍率。`g.director.mobTier` 紀錄當前階級，小怪在出生時將該列存為 `enemy.mob`，頭目的 `enemy.mob` 為 `null`。HUD 使用 `g.director.tierNoticeUntil` 的戰鬥時間顯示升階提示。
-- `AOS.Enemies` 擁有普通種、菁英、頭目、敵方投射物、預警更新與繪製。`schedule(g,dt)` 套用當局規則，重用生成、淘汰與召喚流程。`draw(ctx,g,halfW,halfH,foreground)` 分兩個圖層，區域填色在角色下方，預警描邊與敵彈在角色和視效上方。頭目招式以頭目 ID 標記，撤離或擊倒時由 `clearHazards(g,owner)` 清理。`healthFloor(g,e)` 保留階段血量門檻，直到該階段第一個招式完成。`AOS.EnemyDefs` 提供 UI 欄位 `{id,name,description,color}`。死亡回呼 `onDeath(g,enemy)` 於池移除後同步讀取掉落資料。
+- `AOS.Enemies` 擁有普通種、菁英、頭目、敵方投射物、預警更新與繪製。`schedule(g,dt)` 套用當局規則，重用生成、淘汰與召喚流程。`draw(ctx,g,halfW,halfH,foreground)` 分兩個圖層，區域填色在角色下方，預警描邊與敵彈在角色和視效上方。頭目招式以頭目 ID 標記，撤離或擊倒時由 `clearHazards(g,owner)` 清理。`healthFloor(g,e)` 保留階段血量門檻，直到該階段第一個招式完成。`AOS.EnemyDefs` 提供 UI 欄位 `{id,nameKey,descriptionKey,color}`。死亡回呼 `onDeath(g,enemy)` 於池移除後同步讀取掉落資料。
 
 ## 介面、存檔與控制
 
-- `AOS.UI.init(g,root)` 回傳 `{render(),update(),openShop(),key(event)}`。render 在狀態變化時執行，update 用於 HUD、計數與動畫。UI 呼叫 Game 方法 `setMap(id), setMode(id), start, pause, resume, toTitle, choose(index), reroll, skip, banish(index), continueEndless, changeSetting(key,value), purchase(id), unlock(index), resetSave, dismissTutorial, sound`。Enter/Esc 導覽由 UI.key 消化，成功時回 true。主程式負責遊戲鍵、單獨處理 Esc/P 暫停、1–4 選卡以及觸控。 `banish(index)` 移除本局候選並扣一次封印。UI 可先切換挑選封印模式。
-- `g.choices` 為 `{kind,id,name,description,level,color,icon}` 陣列。kind 為 weapon / passive / evolution / heal / coins。 `g.reward` 為 level / chest。 `g.tools` 含 reroll, skip, banish 剩餘次數。開箱起點 `g.chestAnim` 與可操作時間 `g.rewardReadyAt` 使用 performance.now() 時基，介面和獎勵操作共用 `g.canChooseReward()`。暫停可由 playing 或 levelup 進入，`g.resumeState` 紀錄返回的畫面。
-- `AOS.Characters` 陣列每筆 `{name,role,weapon,trait,color,cost}`。 `AOS.Shop` 陣列每筆 `{id,name,description,max,cost}`，cost 為第一級成本，再乘（已擁有等級 + 1）。
-- `g.save` v6 結構 `{version,points,records,perks,unlocked,seen,settings,tutorialSeen}`。`records[mapId][modeId]` 包含 `time,kills,score,endlessMilestone,wins`，依序為最久存活秒數、最多擊倒、單局最高算力、單局最高里程碑及主線勝場。能量制另記 `energy,clearTime`，`clearTime: 0` 表示尚無最快通關紀錄。舊紀錄移入 `office`。v1／v2 歸入 `classic`，v3 歸入 `energy`，v4／v5 保留雙模式紀錄。未曾儲存的欄位以 0 起算。首次讀取在記憶體中轉換，下次儲存寫入 v6。商店點數、能力、解鎖、圖鑑與教學進度共用。
-- `settings` 鍵為 `muted,sfx,music,shake,numbers,quality,joystick,fps,speed,mode,map`。音量範圍 0–1，quality 可為 auto/high/low，joystick 可為 floating/fixed，speed 可為 1、1.5 或 2，mode 可為 classic/energy，map 可為 office/server，其餘為布林。`g.setMode(id)`、`g.setMap(id)` 保存標題選擇，初始為除錯能量制和 AI 辦公室。
-- `g.kills`、`g.earned`、`g.weaponDamage`（武器 ID 對應傷害）、`g.newRecord`、`g.endless`、`g.fps`、`g.boss`、`g.announcement`（title/subtitle/until，until 為 performance.now() 時基）及 `g.tutorial` 供 UI 讀取。
+- `AOS.UI.init(g,root)` 回傳 `{render(),update(),openShop(),key(event)}`。render 在狀態變化時執行，update 用於 HUD、計數與動畫。UI 呼叫 Game 方法 `setMap(id), setMode(id), setLanguage(locale), start, pause, resume, toTitle, choose(index), reroll, skip, banish(index), continueEndless, changeSetting(key,value), purchase(id), unlock(index), resetSave, dismissTutorial, sound`。Enter/Esc 導覽由 UI.key 消化，成功時回 true。主程式負責遊戲鍵、單獨處理 Esc/P 暫停、1–4 選卡以及觸控。 `banish(index)` 移除本局候選並扣一次封印。UI 可先切換挑選封印模式。
+- `g.choices` 為 `{kind,id,nameKey,descriptionKey,level,color,icon}` 陣列。kind 為 weapon / passive / evolution / heal / coins。 `g.reward` 為 level / chest。 `g.tools` 含 reroll, skip, banish 剩餘次數。開箱起點 `g.chestAnim` 與可操作時間 `g.rewardReadyAt` 使用 performance.now() 時基，介面和獎勵操作共用 `g.canChooseReward()`。暫停可由 playing 或 levelup 進入，`g.resumeState` 紀錄返回的畫面。
+- `AOS.Characters` 陣列每筆 `{nameKey,roleKey,weapon,traitKey,color,cost}`。 `AOS.Shop` 陣列每筆 `{id,nameKey,descriptionKey,max,cost}`，cost 為第一級成本，再乘（已擁有等級 + 1）。
+- `g.save` v7 結構 `{version,points,records,perks,unlocked,seen,settings,tutorialSeen}`。`records[mapId][modeId]` 包含 `time,kills,score,endlessMilestone,wins`，依序為最久存活秒數、最多擊倒、單局最高算力、單局最高里程碑及主線勝場。能量制另記 `energy,clearTime`，`clearTime: 0` 表示尚無最快通關紀錄。早於 v6 的紀錄移入 `office`。v1／v2 歸入 `classic`，v3 歸入 `energy`，v4／v5 保留雙模式紀錄。未曾儲存的數值以 0 起算。首次讀取在記憶體中轉換，下次儲存寫入 v7。商店點數、能力、解鎖、圖鑑與教學進度共用。舊圖鑑裡的繁中進化名稱在載入時轉成武器 ID。
+- `settings` 鍵為 `muted,sfx,music,shake,numbers,quality,joystick,fps,speed,mode,map,language`。音量範圍 0–1，quality 可為 auto/high/low，joystick 可為 floating/fixed，speed 可為 1、1.5 或 2，mode 可為 classic/energy，map 可為 office/server，language 可為 `null`、`zh-TW`、`en`、`ja`，其餘為布林。`g.setMode(id)`、`g.setMap(id)` 保存標題選擇，初始為除錯能量制和 AI 辦公室。`g.setLanguage(locale)` 儲存語言並即時重繪，網址 `?lang=` 只在開啟時覆寫顯示語言。
+- `g.kills`、`g.earned`、`g.weaponDamage`（武器 ID 對應傷害）、`g.newRecord`、`g.endless`、`g.fps`、`g.boss`、`g.announcement`（`titleKey,subtitleKey,titleParams,subtitleParams,until`，`until` 為 `performance.now()` 時基）及 `g.tutorial` 供 UI 讀取。
 - 開啟無盡時，`g.endlessMilestones` 記錄達成數、下一個門檻、武器傷害加成及橫幅資料。橫幅到期時間使用戰鬥秒數。`g.endlessMilestonePoints` 為本局里程碑結算點數。
 - `AOS.Audio` 提供 `unlock()`、`play(name,value)`、`update(settings,state,bossActive)`，音效 ID 為 click, shoot, hit, die, gem, level, hurt, warning, win, chest, revive, milestone。
 - `window.__game` 公開測試入口，支援 `file://` 以及網址查詢參數。`setMode(id)`、`setMap(id)` 可在標題選擇。`start(charIndex, mode, map)` 可指定模式與地圖，省略時沿用設定。`?map=office`、`?map=server` 在標題選地圖。`?mode=classic`、`?mode=energy` 直接開局，可加上 `&char=0` 至 `&char=4`。`?autostart=1` 依設定的模式開局。`setTime(seconds)` 調戰鬥時間。`setEnergy(pct)` 調能量制的本輪能量，頭目於下一次固定更新登場。`setSpeed(value)` 設定加速倍率。`forceLevelUp()`、`grantMeta(amount)`、`openShop()` 可測強化、點數和商店。`logicSteps`、`frameSteps` 分別記錄累計與最近一幀的戰鬥更新次數，`stepCapHits` 計算達到上限的幀數。測試可直接試用角色，正常標題選單遵循商店解鎖規則。
@@ -561,3 +563,29 @@
 `99fbd26` 的同組標準通關率為 15／15、14／15、15／15、15／15。死亡集中在後段加壓與最終頭目附近，前 5 分鐘沒有主動操作的死亡。
 
 瀏覽器驗收（`tools/headless-check.ps1`，`file://`）：AI 辦公室每組 87–88 項、深夜機房每組 30–33 項，共 710 項通過，Console 0 錯誤、0 警告。90 筆 FPS 取樣最低 57.7，其中 2 筆低於 59，皆為 75 幀的短取樣。一次並行驗收中，深夜機房桌面 2× 密集頭目戰曾量到 42 FPS 而未過門檻，重跑後通過，列為待實機確認項目。
+
+## 審查紀錄 第十輪（多語系）
+
+### 字串、畫面與存檔
+
+繁體中文、English、日本語各 398 個鍵。範圍包含標題、設定、選角、地圖、模式、武器及進化、強化卡、普通敵人、四種變種、菁英、兩種走位壓力敵人、六位頭目、戰場各類橫幅、教學、商店、圖鑑、勝利及結算。瀏覽器頁名和介面的無障礙標籤也隨語言變更。標題 Canvas 以系統字型繪製，依實測字寬縮放。三種畫幅的版面由同一組 UI 樣式處理。
+
+語言選擇優先順序為有效的 `?lang`、存檔、瀏覽器語言。瀏覽器為 `zh*` 時使用繁體中文，為 `ja*` 時使用日本語，其餘使用 English。標題與暫停設定的下拉選單可立即重繪並儲存選擇。切換保留焦點、所在頁面和暫停前的待選強化卡。網址覆寫只影響開啟頁面時的語言，使用下拉選單才會寫入語言偏好。
+
+第 7 版沿用同一存檔鍵，保留 v6 的地圖與模式紀錄、點數、能力、解鎖、圖鑑、教學和設定。`settings.language` 預設 `null`，代表尚未選擇。v4／v5 紀錄繼續移至辦公室的對應模式。舊版圖鑑中的繁中進化名和武器 ID 合併為同一筆發現，首次讀取只在記憶體遷移。
+
+### 驗收
+
+17 支 JS／CJS 通過 `node --check`。`tools/i18n-check.cjs` 驗證三語鍵、插值參數、使用情形及遊戲腳本中的硬編碼中日文。以桌面 Chrome 從 `file://` 驗證，三種畫幅的頁面 Console 均為 0 錯誤、0 警告。每組語言與畫幅有 18 項檢查，另有每個畫幅的語言優先順序和 v6 遷移檢查。截圖檢查包含欄位寬度、標題列與標誌、同時顯示的頭目和里程碑橫幅。
+
+| 視窗尺寸 | 繁體中文 | English | 日本語 | 報告 |
+| --- | ---: | ---: | ---: | --- |
+| 1280 × 800 | 18 | 18 | 18 | [桌面](../_codex/test/pass6-languages-desktop-report.json) |
+| 390 × 844 | 18 | 18 | 18 | [直向](../_codex/test/pass6-languages-portrait-report.json) |
+| 844 × 390 | 18 | 18 | 18 | [橫向](../_codex/test/pass6-languages-landscape-report.json) |
+
+原有 710 項回歸、三語新增 168 項檢查皆通過。原有回歸覆蓋兩張地圖、兩種玩法及三種畫幅，包含 v4／v5 遷移、輸入、波次、頭目與效能取樣。90 筆 FPS 取樣為 58.44–60.02，平均 59.97。手機使用桌面 Chrome 模擬，實機字型、觸控與效能仍待量測。 [繁中標題](../_codex/test/pass6-zh-TW-desktop-title.png)、[英文直向標題](../_codex/test/pass6-en-portrait-title.png)、[日文橫向無盡](../_codex/test/pass6-ja-landscape-endless.png)
+
+### 固定種子重播
+
+標準操控在兩張地圖、兩種模式、五名角色和三個種子下，每種語言的 60 局均與 `master`（`f291707`）逐局一致，含結局、時間、擊倒、傷害及無盡里程碑。AI 辦公室對照 `92e73d5`，經典／能量頭目快照各 6／6。深夜機房對照既有快照，兩模式也各 6／6。 [master](../_codex/test/pass6-master.json)、[繁中重播](../_codex/test/pass6-replay-zh-TW.json)、[English replay](../_codex/test/pass6-replay-en.json)、[日本語リプレイ](../_codex/test/pass6-replay-ja.json)

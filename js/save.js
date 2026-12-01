@@ -2,18 +2,18 @@
   "use strict";
   const A = window.AOS;
   const KEY = "aos.office-survival";
-  const VERSION = 6;
+  const VERSION = 7;
   const GameSpeeds = Object.freeze([1, 1.5, 2]);
   const Shop = [
-    { id: "hp", name: "耐用機殼", description: "每級增加最大生命值 10 點", max: 5, cost: 90 },
-    { id: "attack", name: "運算加速", description: "每級增加傷害 5%", max: 5, cost: 110 },
-    { id: "speed", name: "滑輪底座", description: "每級增加移動速度 4%", max: 5, cost: 85 },
-    { id: "pickup", name: "訊號放大", description: "每級增加拾取範圍 10", max: 5, cost: 75 },
-    { id: "xp", name: "學習率調校", description: "每級增加獲得經驗 5%", max: 5, cost: 125 },
-    { id: "revive", name: "備援電池", description: "每級每局多一次復活機會", max: 2, cost: 350 },
-    { id: "reroll", name: "重抽", description: "每級每局可重抽一次強化選項", max: 3, cost: 95 },
-    { id: "skip", name: "跳過", description: "每級每局可跳過一次升級", max: 3, cost: 80 },
-    { id: "banish", name: "封印", description: "每級每局可封印一個強化選項", max: 3, cost: 105 }
+    { id: "hp", nameKey: "shop.hp.name", descriptionKey: "shop.hp.description", max: 5, cost: 90 },
+    { id: "attack", nameKey: "shop.attack.name", descriptionKey: "shop.attack.description", max: 5, cost: 110 },
+    { id: "speed", nameKey: "shop.speed.name", descriptionKey: "shop.speed.description", max: 5, cost: 85 },
+    { id: "pickup", nameKey: "shop.pickup.name", descriptionKey: "shop.pickup.description", max: 5, cost: 75 },
+    { id: "xp", nameKey: "shop.xp.name", descriptionKey: "shop.xp.description", max: 5, cost: 125 },
+    { id: "revive", nameKey: "shop.revive.name", descriptionKey: "shop.revive.description", max: 2, cost: 350 },
+    { id: "reroll", nameKey: "shop.reroll.name", descriptionKey: "shop.reroll.description", max: 3, cost: 95 },
+    { id: "skip", nameKey: "shop.skip.name", descriptionKey: "shop.skip.description", max: 3, cost: 80 },
+    { id: "banish", nameKey: "shop.banish.name", descriptionKey: "shop.banish.description", max: 3, cost: 105 }
   ];
 
   function mapRecords() {
@@ -33,7 +33,7 @@
       seen: { weapons: [], passives: [], enemies: [], evolutions: [] },
       settings: {
         muted: false, sfx: 0.72, music: 0.46, shake: true, numbers: true,
-        quality: "auto", joystick: "floating", fps: false, speed: GameSpeeds[0], mode: "energy", map: "office"
+        quality: "auto", joystick: "floating", fps: false, speed: GameSpeeds[0], mode: "energy", map: "office", language: null
       },
       tutorialSeen: false
     };
@@ -76,7 +76,14 @@
     }
     for (const group of Object.keys(save.seen)) {
       if (Array.isArray(raw.seen?.[group])) {
-        save.seen[group] = [...new Set(raw.seen[group].slice(0, 150).filter(x => typeof x === "string"))];
+        const ids = raw.seen[group].slice(0, 150).filter(x => typeof x === "string");
+        if (group === "evolutions" && !(raw.version >= VERSION) && ids.length) {
+          // Older codex entries could be stored under the original display name.
+          const legacyNames = new Map(Object.values(A.WeaponDefs).map(def => [A.I18n.original(def.evolutionKey), def.id]));
+          save.seen[group] = [...new Set(ids.map(id => legacyNames.get(id) ?? id))];
+        } else {
+          save.seen[group] = [...new Set(ids)];
+        }
       }
     }
     const settings = raw.settings || {};
@@ -90,6 +97,7 @@
     if (GameSpeeds.includes(settings.speed)) save.settings.speed = settings.speed;
     if (settings.mode === "classic" || settings.mode === "energy") save.settings.mode = settings.mode;
     if (Object.hasOwn(A.Maps, settings.map)) save.settings.map = settings.map;
+    if (A.I18n.valid(settings.language)) save.settings.language = settings.language;
     save.tutorialSeen = raw.tutorialSeen === true;
     return save;
   }

@@ -953,11 +953,64 @@ class Browser {
   }
 }
 
+function exposeGame(browserLanguage) {
+  const mockedLanguage = new URLSearchParams(location.search).get("browserLocale") || browserLanguage;
+  Object.defineProperty(Navigator.prototype, "language", { configurable: true, get: () => mockedLanguage });
+  let namespace;
+  Object.defineProperty(window, "AOS", {
+    get() { return namespace; },
+    set(value) {
+      if (namespace === value) return;
+      namespace = value;
+      let Game;
+      Object.defineProperty(value, "Game", {
+        get() { return Game; },
+        set(value) {
+          Game = new Proxy(value, { construct(target, args) {
+            return window.testGame = Reflect.construct(target, args);
+          } });
+        }
+      });
+    }
+  });
+}
+
+async function openPage(browser, width, height, mobile, browserLanguage) {
+  const { targetInfos } = await browser.send("Target.getTargets");
+  const { sessionId } = await browser.send("Target.attachToTarget", {
+    targetId: targetInfos.find(target => target.type === "page").targetId, flatten: true
+  });
+  const send = (method, params) => browser.send(method, params, sessionId);
+  for (const domain of ["Page", "Log", "Runtime", "Network"]) await send(`${domain}.enable`);
+  await send("Network.setBlockedURLs", { urls: ["http://*", "https://*"] });
+  await send("Emulation.setDeviceMetricsOverride", {
+    width, height, deviceScaleFactor: 1, mobile, screenWidth: width, screenHeight: height,
+    screenOrientation: { type: width < height ? "portraitPrimary" : "landscapePrimary", angle: width < height ? 0 : 90 }
+  });
+  if (mobile) await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: `(${exposeGame})(${JSON.stringify(browserLanguage)})` });
+  const evaluate = async expression => {
+    const response = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+    if (response.exceptionDetails) throw new Error(response.exceptionDetails.exception?.description || response.exceptionDetails.text);
+    return response.result.value;
+  };
+  const eventually = async (expression, timeout = 12000) => {
+    const deadline = Date.now() + timeout;
+    while (Date.now() < deadline) {
+      const value = await evaluate(expression);
+      if (value) return value;
+      await wait(80);
+    }
+    throw new Error("Timed out: " + expression);
+  };
+  return { send, evaluate, eventually };
+}
+
 async function check(name, width, height, mobile, mode, map) {
   const classic = mode === "classic";
   const modeName = classic ? "經典時間制" : "除錯能量制";
   const otherMode = classic ? "energy" : "classic";
-  const prefix = `pass5-${name}-${map}-${mode}`;
+  const prefix = `pass6-regression-${name}-${map}-${mode}`;
   const selector = '.mode-selector input[name="game-mode"]';
   const profile = await fs.mkdtemp(path.join(scratch, "chrome-" + prefix + "-"));
   const browser = new Browser(profile);
@@ -965,25 +1018,8 @@ async function check(name, width, height, mobile, mode, map) {
   const report = { name, map, mode, width, height, checks, console: browser.console };
   let evaluate;
   try {
-    const { targetInfos } = await browser.send("Target.getTargets");
-    const { sessionId } = await browser.send("Target.attachToTarget", {
-      targetId: targetInfos.find(target => target.type === "page").targetId, flatten: true
-    });
-    const send = (method, params) => browser.send(method, params, sessionId);
-    evaluate = async expression => {
-      const response = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
-      if (response.exceptionDetails) throw new Error(response.exceptionDetails.exception?.description || response.exceptionDetails.text);
-      return response.result.value;
-    };
-    const eventually = async (expression, timeout = 12000) => {
-      const deadline = Date.now() + timeout;
-      while (Date.now() < deadline) {
-        const value = await evaluate(expression);
-        if (value) return value;
-        await wait(80);
-      }
-      throw new Error("Timed out: " + expression);
-    };
+    const { send, evaluate: pageEvaluate, eventually } = await openPage(browser, width, height, mobile, "zh-TW");
+    evaluate = pageEvaluate;
     const click = async selector => {
       const point = await evaluate(`(() => {
         const button = document.querySelector(${JSON.stringify(selector)});
@@ -1127,36 +1163,6 @@ async function check(name, width, height, mobile, mode, map) {
         stepsPerFrame: updates / draws, simulationRatio: updates * (1000 / 60) / (end - start) };
     })()`);
 
-    await send("Page.enable");
-    await send("Log.enable");
-    await send("Runtime.enable");
-    await send("Network.enable");
-    await send("Network.setBlockedURLs", { urls: ["http://*", "https://*"] });
-    await send("Emulation.setDeviceMetricsOverride", {
-      width, height, deviceScaleFactor: 1, mobile, screenWidth: width, screenHeight: height,
-      screenOrientation: { type: width < height ? "portraitPrimary" : "landscapePrimary", angle: width < height ? 0 : 90 }
-    });
-    if (mobile) await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
-    // Expose the instance only in the test page, to arrange reproducible combat fixtures.
-    await send("Page.addScriptToEvaluateOnNewDocument", { source: `
-      let namespace;
-      Object.defineProperty(window, "AOS", {
-        get() { return namespace; },
-        set(value) {
-          if (namespace === value) return;
-          namespace = value;
-          let Game;
-          Object.defineProperty(value, "Game", {
-            get() { return Game; },
-            set(value) {
-              Game = new Proxy(value, {construct(target,args) {
-                return window.testGame = Reflect.construct(target,args);
-              }});
-            }
-          });
-        }
-      });
-    ` });
     if (!mobile) await send("Page.addScriptToEvaluateOnNewDocument", { source: `
       const probe = window.testAudio = { targets: [], tones: 0 };
       const prototype = AudioContext.prototype;
@@ -1777,7 +1783,7 @@ async function check(name, width, height, mobile, mode, map) {
     }
     assert.equal(stored.settings.speed, 2);
     assert.equal(stored.settings.mode, mode);
-    assert.equal(stored.version, 6);
+    assert.equal(stored.version, 7);
     assert.equal(stored.settings.map, "office");
     checks.push("mode-specific-records-and-speed-persist");
     await send("Page.navigate", { url: gameUrl + "?autostart=1&char=2&debug=1&mode=" + otherMode });
@@ -2231,7 +2237,7 @@ async function check(name, width, height, mobile, mode, map) {
       jump(classic ? 1080 : 50);
       g.update(0);
       const toneCount = tones == null ? null : testAudio.tones - tones;
-      g.announce("頭目警示", "頭目出現", 6);
+      g.announce("enemy.blue.name", "boss.appearance", 6);
       const supply = g.gems.items.find(item => item.type === "supply");
       return { before, after: snapshot(), state: g.state, toneCount,
         damageMultiplier: g.damage(e, 10, "code") / damageBefore,
@@ -2427,7 +2433,7 @@ async function check(name, width, height, mobile, mode, map) {
       await send("Page.navigate", { url: gameUrl + "?legacy=" + version });
       await eventually(`location.search === '?legacy=${version}' && window.__game?.state === 'title' && testGame.save.points === ${points}`);
       const migrated = await evaluate("testGame.save");
-      assert.equal(migrated.version, 6);
+      assert.equal(migrated.version, 7);
       assert.deepEqual(migrated.records, { office: version === 2 ? {
         classic: { ...classicRecord, ...record }, energy: energyRecord
       } : {
@@ -2435,7 +2441,7 @@ async function check(name, width, height, mobile, mode, map) {
       }, server: emptyMapRecords });
       for (const field of ["perks", "unlocked", "seen", "tutorialSeen"]) assert.deepEqual(migrated[field], legacyData[field]);
       assert.deepEqual(migrated.settings, { ...legacyData.settings, shake: true, numbers: true,
-        quality: "auto", speed, mode: "energy", map: "office" });
+        quality: "auto", speed, mode: "energy", map: "office", language: null });
       await evaluate("__game.grantMeta(1)");
       assert.deepEqual(await evaluate("JSON.parse(localStorage.getItem(AOS.Save.key))"), { ...migrated, points: points + 1 });
       checks.push(`v${version}-save-migrates-to-the-right-mode-without-losing-progress`);
@@ -2445,14 +2451,14 @@ async function check(name, width, height, mobile, mode, map) {
       await evaluate(`localStorage.setItem(AOS.Save.key, ${JSON.stringify(JSON.stringify(fixture))})`);
       await send("Page.navigate", { url: gameUrl + "?legacy=" + version });
       await eventually(`location.search === "?legacy=${version}" && window.__game?.state === "title" && testGame.save.points === ${fixture.points}`);
-      const expected = { ...fixture, version: 6, settings: { ...fixture.settings, map: "office" }, records: {
+      const expected = { ...fixture, version: 7, settings: { ...fixture.settings, map: "office", language: null }, records: {
         office: { classic: { ...classicRecord, ...fixture.records.classic }, energy: { ...energyRecord, ...fixture.records.energy } },
         server: emptyMapRecords
       } };
       assert.deepEqual(await evaluate("testGame.save"), expected);
       await evaluate("__game.grantMeta(1)");
       assert.deepEqual(await evaluate("JSON.parse(localStorage.getItem(AOS.Save.key))"), { ...expected, points: fixture.points + 1 });
-      checks.push(`v${version}-fixture-migrates-to-v6-with-both-mode-records-and-every-setting`);
+      checks.push(`v${version}-fixture-migrates-to-v7-with-both-mode-records-and-every-setting`);
     }
     await checkDifficulty({ send, evaluate, eventually, click, capture, speedSample, report });
     assert.deepEqual(browser.console, [], "Browser console messages");
@@ -2473,6 +2479,213 @@ async function check(name, width, height, mobile, mode, map) {
   return !report.failure;
 }
 
+function localizedLayout(selector) {
+  const containers = [...document.querySelectorAll(selector)];
+  const selectors = [
+    "button", "select", "label", "legend", "h2", "h3", "p", "small", "strong",
+    ".catalog-card", ".shop-row", ".choice-card", ".map-option", ".mode-option", ".choice-copy",
+    ".result-stats > div", ".result-run > span", ".hud span", ".boss-notice span", ".milestone-notice span"
+  ].join(",");
+  const items = new Set(containers.flatMap(root => [root, ...root.querySelectorAll(selectors)]));
+  const issues = [];
+  let measured = 0;
+  for (const el of items) {
+    if (el.closest('[hidden], [inert], .sr-only') || !el.getClientRects().length || !el.clientWidth) continue;
+    const rect = el.getBoundingClientRect();
+    measured++;
+    if (el.scrollWidth > el.clientWidth || rect.left < -1 || rect.right > innerWidth + 1) {
+      issues.push({ element: el.className || el.tagName, copy: el.textContent.trim().slice(0, 120),
+        width: el.clientWidth, scrollWidth: el.scrollWidth, left: rect.left, right: rect.right });
+    }
+  }
+  if (containers.some(el => el.matches(".title-shell"))) {
+    const board = document.querySelector(".title-board").getBoundingClientRect();
+    const header = [...document.querySelectorAll(".deskbar, .deskbar button, .deskbar select")];
+    const bottom = Math.max(...header.map(el => el.getBoundingClientRect().bottom));
+    if (bottom > board.top + 1) issues.push({ element: "title header", bottom, board: board.top });
+  }
+  const notices = [...document.querySelectorAll(".boss-notice:not([hidden]), .milestone-notice:not([hidden])")];
+  if (notices.every(el => containers.includes(el)) && notices.length === 2) {
+    const [boss, milestone] = notices.map(el => el.getBoundingClientRect());
+    if (boss.bottom > milestone.top + 1) issues.push({ element: "battle notices", boss: boss.bottom, milestone: milestone.top });
+  }
+  return { width: innerWidth, height: innerHeight, measured, issues };
+}
+
+async function checkLanguages(name, width, height, mobile) {
+  const profile = await fs.mkdtemp(path.join(scratch, `chrome-pass6-${name}-`));
+  const browser = new Browser(profile);
+  const report = { name, width, height, languages: {}, checks: [], console: browser.console };
+  try {
+    const { send, evaluate, eventually } = await openPage(browser, width, height, mobile, "en-US");
+    await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+    const navigate = async (params, language) => {
+      const search = "?" + new URLSearchParams({ debug: "1", ...params });
+      await send("Page.navigate", { url: gameUrl + search });
+      await eventually(`location.search === ${JSON.stringify(search)} && window.__game?.state === "title"`);
+      assert.equal(await evaluate("__game.language"), language);
+    };
+    const waitForPaint = () => evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))");
+    const show = async (selector, file) => {
+      await waitForPaint();
+      const layout = await evaluate(`(${localizedLayout})(${JSON.stringify(selector)})`);
+      assert.deepEqual([layout.width, layout.height], [width, height]);
+      assert.ok(layout.measured > 0, `Nothing visible in ${selector}`);
+      assert.deepEqual(layout.issues, [], `Horizontal overflow in ${file}\n${JSON.stringify(layout.issues, null, 2)}`);
+      if (file) {
+        const { data } = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+        await writeArtifact(file + ".png", Buffer.from(data, "base64"));
+      }
+    };
+    const click = selector => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+    const changeLanguage = async (area, locale) => {
+      const selector = `${area} select[data-setting="language"]`;
+      await waitForPaint();
+      const changed = await evaluate(`(() => {
+        const select = document.querySelector(${JSON.stringify(selector)});
+        select.scrollIntoView({ block: "nearest" });
+        const box = select.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        if (select.disabled || select.closest("[inert]") || box.top < 0 || box.bottom > innerHeight ||
+            select.offsetWidth < 44 || select.offsetHeight < 44 || hit !== select) return { bounds: box.toJSON(), hit: hit?.className || hit?.tagName };
+        select.focus({ preventScroll: true });
+        select.value = ${JSON.stringify(locale)};
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+        return document.documentElement.lang === ${JSON.stringify(locale)} &&
+          document.activeElement === document.querySelector(${JSON.stringify(selector)});
+      })()`);
+      assert.equal(changed, true, `Language control is reachable, switches live and retains focus (${area} / ${locale})`);
+    };
+
+    for (const [browserLocale, locale] of [["zh-HK", "zh-TW"], ["ja-JP", "ja"], ["fr-FR", "en"]]) {
+      await navigate({ browserLocale, lang: "unsupported" }, locale);
+      assert.equal(await evaluate("testGame.save.settings.language"), null);
+    }
+    report.checks.push("browser-locale-resolution-and-invalid-query-fallback");
+    const fixture = JSON.parse(await fs.readFile(path.join(__dirname, "fixtures", "save-v6.json"), "utf8"));
+    await evaluate(`localStorage.setItem(AOS.Save.key, JSON.stringify(${JSON.stringify(fixture)}))`);
+    await navigate({ migration: "6", lang: "zh-TW" }, "zh-TW");
+    const expected = { ...fixture, version: 7, seen: { ...fixture.seen, evolutions: ["pulse", "laser"] },
+      settings: { ...fixture.settings, language: null } };
+    assert.deepEqual(await evaluate("testGame.save"), expected);
+    assert.deepEqual(await evaluate("JSON.parse(localStorage.getItem(AOS.Save.key))"), fixture,
+      "Loading an old save with a URL override performs no write");
+    await changeLanguage(".title-shell", "ja");
+    expected.settings.language = "ja";
+    assert.deepEqual(await evaluate("JSON.parse(localStorage.getItem(AOS.Save.key))"), expected);
+    await navigate({ persistence: "1", browserLocale: "en-US" }, "ja");
+    assert.deepEqual(await evaluate("testGame.save"), expected);
+    report.checks.push("v6-migration-with-both-maps-and-mixed-evolution-ids-query-override-and-persistence");
+
+    const titles = { "zh-TW": "AI 辦公室求生記", en: "AI Office Survival", ja: "AIオフィスサバイバル" };
+    for (const [locale, title] of Object.entries(titles)) {
+      const completed = report.languages[locale] = [];
+      const prefix = `pass6-${locale}-${name}`;
+      const screen = async (step, selector) => {
+        await show(selector, `${prefix}-${step}`);
+        completed.push(step);
+      };
+      await navigate({ lang: locale, langTest: "1" }, locale);
+      assert.deepEqual(await evaluate(`[document.title, document.documentElement.lang,
+        document.querySelector(".title-shell h1").textContent, testGame.save.settings.language]`), [title, locale, title, "ja"]);
+      await evaluate(`window.testLive = true; document.querySelector(".title-shell").scrollTop = 0`);
+      await screen("title", ".title-shell");
+      await click('.cast [data-action="select"][data-value="4"]');
+      await evaluate(`document.querySelector(".cast").scrollIntoView({ block: "center" })`);
+      await screen("characters", ".cast");
+      await click('[for="game-map-office"]');
+      await click('[for="game-mode-energy"]');
+      assert.deepEqual(await evaluate("[__game.map, __game.mode]"), ["office", "energy"]);
+      await evaluate(`document.querySelector(".map-selector").scrollIntoView({ block: "start" })`);
+      await screen("selectors", ".map-selector, .mode-selector");
+      await click('.desk-nav [data-action="settings"]');
+      await screen("title-settings", ".settings-pane");
+      await click('.settings-pane [data-action="close-page"]');
+      await click('.desk-nav [data-action="shop"]');
+      await screen("shop", ".shop-pane");
+      await click('.shop-pane [data-action="close-page"]');
+      await evaluate(`(() => {
+        testGame.save.seen = { weapons: Object.keys(AOS.WeaponDefs), evolutions: Object.keys(AOS.WeaponDefs),
+          passives: Object.keys(AOS.Passives), enemies: [...Object.keys(AOS.EnemyDefs), ...Object.keys(AOS.EnemyVariantDefs)] };
+      })()`);
+      await click('.desk-nav [data-action="collection"]');
+      for (const tab of ["weapons", "passives", "evolutions", "enemies"]) {
+        await click(`[data-action="collection-tab"][data-value="${tab}"]`);
+        assert.ok(await evaluate(`document.querySelectorAll(".catalog-card.known").length > 0`));
+        await screen(`codex-${tab}`, ".catalog-pane");
+      }
+      await click('.catalog-pane [data-action="close-page"]');
+      await evaluate(`(() => {
+        const g = testGame;
+        g.step = () => {};
+        g.start(4, "energy", "server");
+        g.tutorial = true;
+        for (const id of Object.keys(AOS.WeaponDefs).slice(0, 5)) AOS.Upgrades.apply(g, { kind: "weapon", id });
+        for (const id of Object.keys(AOS.Passives).slice(0, 6)) AOS.Upgrades.apply(g, { kind: "passive", id });
+        g.ui.render();
+      })()`);
+      await screen("tutorial", ".hud, .tutorial-panel");
+      await evaluate("testGame.dismissTutorial(); testGame.setEnergy(30); testGame.update(0)");
+      await screen("hud", ".hud, .boss-notice");
+      await evaluate(`(() => {
+        const g = testGame;
+        g.forceLevelUp();
+        const { sticky, pulse, drone } = AOS.WeaponDefs;
+        g.choices = [sticky, pulse, drone].map(def => ({ kind: "weapon", id: def.id, nameKey: def.nameKey,
+          descriptionKey: def.levelKeys[7], level: 8, icon: def.id, color: def.color }));
+        g.ui.render();
+      })()`);
+      await screen("level-up", ".draft-pane");
+      await evaluate("testGame.pause()");
+      await screen("pause", ".pause-pane");
+      await click('.pause-pane [data-action="settings"]');
+      const next = locale === "en" ? "ja" : "en";
+      await changeLanguage(".settings-pane", next);
+      assert.deepEqual(await evaluate("[window.testLive, __game.state, __game.language, document.title]"),
+        [true, "paused", next, titles[next]]);
+      assert.ok(await evaluate(`document.querySelector('.settings-pane h2').textContent === AOS.I18n.t('settings.title') &&
+        document.querySelector('.speed-button').getAttribute('aria-label') === AOS.I18n.t('hud.speedStatus', { speed: testGame.settings.speed })`));
+      await changeLanguage(".settings-pane", locale);
+      await screen("pause-settings", ".settings-pane");
+      await click('.settings-pane [data-action="close-page"]');
+      await click('.pause-pane [data-action="resume"]');
+      await show(".draft-pane");
+      await evaluate("testGame.choose(0); testGame.setEnergy(90); testGame.update(0)");
+      await evaluate(`(() => {
+        const g = testGame;
+        Object.assign(g.boss, { phase: 3, phaseReady: 0 });
+        g.damage(g.boss, g.boss.maxHp * 10, "code");
+      })()`);
+      assert.equal(await evaluate("__game.state"), "victory");
+      await screen("victory", ".win-pane");
+      await click('.win-pane [data-action="endless"]');
+      await evaluate("testGame.setEnergy(50); testGame.update(0)");
+      await eventually('!document.querySelector(".milestone-notice").hidden');
+      await screen("endless", ".hud, .boss-notice, .milestone-notice");
+      await evaluate("testGame.tools.revive = 0; testGame.player.invuln = 0; testGame.hurt(1e6)");
+      assert.equal(await evaluate("__game.state"), "gameover");
+      await screen("settlement", ".lose-pane");
+      await evaluate("testGame.toTitle()");
+      await changeLanguage(".title-shell", next);
+      assert.deepEqual(await evaluate(`[window.testLive, document.title, __game.language,
+        document.querySelector('.title-shell h1').textContent]`), [true, titles[next], next, titles[next]]);
+      await changeLanguage(".title-shell", "ja");
+      assert.deepEqual(await evaluate("AOS.I18n.missingKeys()"), [], `${locale} has no fallback or unresolved parameters`);
+      completed.push("live-switch-without-reload-and-zero-missing-keys");
+    }
+    assert.deepEqual(browser.console, [], "Browser console messages");
+  } catch (error) {
+    report.failure = error.stack;
+  } finally {
+    await browser.close();
+    report.browserDiagnostics = browser.diagnostics.trim().split(/\r?\n/).filter(Boolean);
+    await writeArtifact(`pass6-languages-${name}-report.json`, JSON.stringify(report, null, 2) + "\n");
+    console.log(`i18n/${name}: ` + (report.failure || Object.entries(report.languages).map(([locale, checks]) =>
+      `${locale} ${checks.length} checks`).join(", ") + `, ${browser.console.length} console warnings/errors`));
+  }
+  return !report.failure;
+}
+
 async function main() {
   assert.ok(chrome, "Pass the Chrome executable path");
   await fs.mkdir(scratch, { recursive: true });
@@ -2485,10 +2698,13 @@ async function main() {
   const views = testCases.filter(([name]) => !viewFilter || name === viewFilter);
   assert.ok(maps.length && modes.length && views.length, "Select a known map, mode and viewport");
   const results = [];
-  for (const map of maps) {
-    for (const mode of modes) {
-      // Dense-fight speed samples should not compete with other test browsers.
-      for (const view of views) results.push(await check(...view, mode, map));
+  for (const view of views) results.push(await checkLanguages(...view));
+  if (!process.argv.includes("--i18n-only")) {
+    for (const map of maps) {
+      for (const mode of modes) {
+        // Dense-fight speed samples should not compete with other test browsers.
+        for (const view of views) results.push(await check(...view, mode, map));
+      }
     }
   }
   process.exitCode = results.every(Boolean) ? 0 : 1;
