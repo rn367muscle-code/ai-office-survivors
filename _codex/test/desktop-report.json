@@ -55,11 +55,11 @@
     "footerBottom": 789
   },
   "gameplay": {
-    "seconds": 60.21666666666453,
+    "seconds": 60.1833333333312,
     "enemies": 10,
     "kills": 123,
     "spawned": 133,
-    "fps": 60.001655590479686,
+    "fps": 60.00048739689447,
     "firstSpawn": 0.4833333333333333,
     "firstLevel": 9.700000000000061,
     "firstChoices": [
@@ -85,33 +85,33 @@
   "speedSamples": [
     {
       "speed": 1,
-      "fps": 60,
-      "updates": 75,
+      "fps": 60.00480038403065,
+      "updates": 74,
       "draws": 75,
       "invalidDt": 0,
       "largest": 2,
       "cap": 6,
-      "logicSteps": 75,
+      "logicSteps": 74,
       "minimumEnemies": 9,
       "averageEnemies": 9.92,
-      "frameStepRatio": 1,
-      "stepsPerFrame": 1,
-      "simulationRatio": 1
+      "frameStepRatio": 0.9867456063151708,
+      "stepsPerFrame": 0.9866666666666667,
+      "simulationRatio": 0.9867456063151708
     },
     {
       "speed": 1.5,
-      "fps": 60.00480038403065,
-      "updates": 113,
+      "fps": 60,
+      "updates": 112,
       "draws": 75,
       "invalidDt": 0,
       "largest": 2,
       "cap": 6,
-      "logicSteps": 113,
-      "minimumEnemies": 9,
-      "averageEnemies": 10.013333333333334,
-      "frameStepRatio": 1.5067872096434365,
-      "stepsPerFrame": 1.5066666666666666,
-      "simulationRatio": 1.5067872096434365
+      "logicSteps": 112,
+      "minimumEnemies": 10,
+      "averageEnemies": 10.973333333333333,
+      "frameStepRatio": 1.4933333333333334,
+      "stepsPerFrame": 1.4933333333333334,
+      "simulationRatio": 1.4933333333333334
     },
     {
       "speed": 2,
@@ -122,8 +122,8 @@
       "largest": 2,
       "cap": 6,
       "logicSteps": 150,
-      "minimumEnemies": 9,
-      "averageEnemies": 9.52,
+      "minimumEnemies": 10,
+      "averageEnemies": 11.253333333333334,
       "frameStepRatio": 2,
       "stepsPerFrame": 2,
       "simulationRatio": 2
@@ -144,7 +144,7 @@
     "after": 2,
     "cap": 6,
     "initialQuality": 1,
-    "finalQuality": 0.8779328417717004
+    "finalQuality": 0.8780283355275853
   },
   "killEnergy": {
     "bug": 0.01399999999999979,
@@ -154,7 +154,7 @@
     "finalBossBug": 0.0020999999999986585
   },
   "victory": {
-    "time": 625.3999999999905,
+    "time": 625.3666666666572,
     "energy": 100,
     "stats": [
       "除錯能量",
@@ -168,17 +168,17 @@
     "initialEnemies": 107,
     "speed": 2,
     "fps": 60,
-    "updates": 141,
+    "updates": 144,
     "draws": 75,
     "invalidDt": 0,
     "largest": 3,
     "cap": 6,
-    "logicSteps": 141,
-    "minimumEnemies": 39,
-    "averageEnemies": 69.24,
+    "logicSteps": 144,
+    "minimumEnemies": 38,
+    "averageEnemies": 66.76,
     "frameStepRatio": 2,
-    "stepsPerFrame": 1.88,
-    "simulationRatio": 1.88
+    "stepsPerFrame": 1.92,
+    "simulationRatio": 1.92
   },
   "browserDiagnostics": []
 }
