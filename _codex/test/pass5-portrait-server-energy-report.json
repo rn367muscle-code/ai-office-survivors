@@ -72,7 +72,7 @@
   ],
   "floor": {
     "samples": 329160,
-    "changed": 108602,
+    "changed": 108603,
     "darker": 193416,
     "greenPixels": 847,
     "blinkPixels": 363
@@ -319,13 +319,13 @@
       "cap": 6,
       "logicSteps": 70,
       "capHits": 0,
-      "p95Ms": 16.799999999999727,
+      "p95Ms": 16.700000000000273,
       "maxFrameMs": 16.800000000000182,
       "states": [
         "playing"
       ],
       "minimumEnemies": 77,
-      "averageEnemies": 85.46666666666667,
+      "averageEnemies": 85.49333333333334,
       "peakVariants": 16,
       "peakFragments": 0,
       "peakBurstBullets": 4,
@@ -344,7 +344,7 @@
       "variants": 12,
       "boss": "blackout",
       "speed": 1.5,
-      "fps": 59.99999999999998,
+      "fps": 60,
       "updates": 113,
       "draws": 75,
       "invalidDt": 0,
@@ -358,7 +358,7 @@
         "playing"
       ],
       "minimumEnemies": 77,
-      "averageEnemies": 92.61333333333333,
+      "averageEnemies": 92.6,
       "peakVariants": 18,
       "peakFragments": 0,
       "peakBurstBullets": 8,
@@ -367,9 +367,9 @@
       "peakScanners": 0,
       "peakMortarWarnings": 0,
       "peakScannerWarnings": 0,
-      "frameStepRatio": 1.5066666666666662,
+      "frameStepRatio": 1.5066666666666668,
       "stepsPerFrame": 1.5066666666666666,
-      "simulationRatio": 1.5066666666666662
+      "simulationRatio": 1.5066666666666668
     },
     {
       "enemies": 77,
@@ -377,7 +377,7 @@
       "variants": 12,
       "boss": "blackout",
       "speed": 2,
-      "fps": 60,
+      "fps": 60.00480038403074,
       "updates": 150,
       "draws": 75,
       "invalidDt": 0,
@@ -385,13 +385,13 @@
       "cap": 6,
       "logicSteps": 150,
       "capHits": 0,
-      "p95Ms": 16.700000000000728,
+      "p95Ms": 16.800000000000182,
       "maxFrameMs": 16.800000000000182,
       "states": [
         "playing"
       ],
       "minimumEnemies": 77,
-      "averageEnemies": 97.66666666666667,
+      "averageEnemies": 97.73333333333333,
       "peakVariants": 18,
       "peakFragments": 0,
       "peakBurstBullets": 8,
@@ -400,9 +400,9 @@
       "peakScanners": 0,
       "peakMortarWarnings": 0,
       "peakScannerWarnings": 0,
-      "frameStepRatio": 2,
+      "frameStepRatio": 2.000160012801025,
       "stepsPerFrame": 2,
-      "simulationRatio": 2
+      "simulationRatio": 2.000160012801025
     }
   ],
   "records": {
@@ -433,8 +433,8 @@
         "score": 0
       },
       "energy": {
-        "time": 650.3833333332966,
-        "kills": 6,
+        "time": 650.3499999999633,
+        "kills": 5,
         "energy": 100,
         "clearTime": 644.2499999999688,
         "endlessMilestone": 1,
@@ -705,13 +705,13 @@
         "mortars": 2,
         "scanners": 2,
         "speed": 1,
-        "fps": 60.004800384030716,
-        "updates": 74,
+        "fps": 60.00480038403073,
+        "updates": 75,
         "draws": 75,
         "invalidDt": 0,
         "largest": 2,
         "cap": 6,
-        "logicSteps": 74,
+        "logicSteps": 75,
         "capHits": 0,
         "p95Ms": 16.700000000000273,
         "maxFrameMs": 16.800000000000182,
@@ -719,8 +719,8 @@
           "playing"
         ],
         "minimumEnemies": 131,
-        "averageEnemies": 138.6,
-        "peakVariants": 14,
+        "averageEnemies": 138.41333333333333,
+        "peakVariants": 13,
         "peakFragments": 0,
         "peakBurstBullets": 5,
         "peakElites": 2,
@@ -728,9 +728,9 @@
         "peakScanners": 2,
         "peakMortarWarnings": 2,
         "peakScannerWarnings": 2,
-        "frameStepRatio": 0.9867456063151719,
-        "stepsPerFrame": 0.9866666666666667,
-        "simulationRatio": 0.9867456063151719
+        "frameStepRatio": 1.0000800064005122,
+        "stepsPerFrame": 1,
+        "simulationRatio": 1.0000800064005122
       },
       {
         "enemies": 131,
@@ -754,9 +754,9 @@
           "playing"
         ],
         "minimumEnemies": 131,
-        "averageEnemies": 141.42666666666668,
+        "averageEnemies": 141.34666666666666,
         "peakVariants": 14,
-        "peakFragments": 2,
+        "peakFragments": 0,
         "peakBurstBullets": 8,
         "peakElites": 2,
         "peakMortars": 2,
@@ -775,7 +775,7 @@
         "mortars": 2,
         "scanners": 2,
         "speed": 2,
-        "fps": 60.00000000000002,
+        "fps": 60,
         "updates": 150,
         "draws": 75,
         "invalidDt": 0,
@@ -789,23 +789,20 @@
           "playing"
         ],
         "minimumEnemies": 126,
-        "averageEnemies": 139.74666666666667,
-        "peakVariants": 14,
-        "peakFragments": 2,
+        "averageEnemies": 139.52,
+        "peakVariants": 13,
+        "peakFragments": 0,
         "peakBurstBullets": 8,
         "peakElites": 2,
         "peakMortars": 2,
         "peakScanners": 2,
         "peakMortarWarnings": 2,
         "peakScannerWarnings": 2,
-        "frameStepRatio": 2.000000000000001,
+        "frameStepRatio": 2,
         "stepsPerFrame": 2,
-        "simulationRatio": 2.000000000000001
+        "simulationRatio": 2
       }
     ]
   },
-  "browserDiagnostics": [
-    "[27232:19916:1201/221229.091:ERROR:chrome\\installer\\util\\google_update_settings_win.cc:272] Failed opening key Software\\Google\\Update\\ClientStateMedium\\{8A69D345-D564-463c-AFF1-A69D9E530F96} to set usagestats; result: 5",
-    "[27232:20568:1201/221232.204:ERROR:services\\device\\public\\cpp\\geolocation\\system_geolocation_source_win.cc:124] Failed to create IAppCapability: 存取被拒。 (0x80070005)"
-  ]
+  "browserDiagnostics": []
 }

@@ -69,7 +69,7 @@
   ],
   "floor": {
     "samples": 329160,
-    "changed": 105230,
+    "changed": 105231,
     "darker": 182260,
     "greenPixels": 636,
     "blinkPixels": 271
@@ -308,7 +308,7 @@
       "variants": 12,
       "boss": "blackout",
       "speed": 1,
-      "fps": 60.004800384030716,
+      "fps": 60.00480038403073,
       "updates": 70,
       "draws": 75,
       "invalidDt": 0,
@@ -322,8 +322,8 @@
         "playing"
       ],
       "minimumEnemies": 77,
-      "averageEnemies": 85.53333333333333,
-      "peakVariants": 18,
+      "averageEnemies": 85.42666666666666,
+      "peakVariants": 17,
       "peakFragments": 0,
       "peakBurstBullets": 4,
       "peakElites": 0,
@@ -331,9 +331,9 @@
       "peakScanners": 0,
       "peakMortarWarnings": 0,
       "peakScannerWarnings": 0,
-      "frameStepRatio": 0.9867456063151719,
+      "frameStepRatio": 1.0000800064005122,
       "stepsPerFrame": 0.9333333333333333,
-      "simulationRatio": 0.9334080059738112
+      "simulationRatio": 0.9334080059738113
     },
     {
       "enemies": 77,
@@ -341,7 +341,7 @@
       "variants": 12,
       "boss": "blackout",
       "speed": 1.5,
-      "fps": 59.99520038396926,
+      "fps": 60,
       "updates": 113,
       "draws": 75,
       "invalidDt": 0,
@@ -350,7 +350,7 @@
       "logicSteps": 113,
       "capHits": 0,
       "p95Ms": 16.700000000000273,
-      "maxFrameMs": 16.800000000000182,
+      "maxFrameMs": 16.799999999999727,
       "states": [
         "playing"
       ],
@@ -364,9 +364,9 @@
       "peakScanners": 0,
       "peakMortarWarnings": 0,
       "peakScannerWarnings": 0,
-      "frameStepRatio": 1.5065461429752283,
+      "frameStepRatio": 1.5066666666666668,
       "stepsPerFrame": 1.5066666666666666,
-      "simulationRatio": 1.5065461429752283
+      "simulationRatio": 1.5066666666666668
     },
     {
       "enemies": 77,
@@ -382,13 +382,13 @@
       "cap": 6,
       "logicSteps": 150,
       "capHits": 0,
-      "p95Ms": 16.799999999999272,
-      "maxFrameMs": 16.800000000000182,
+      "p95Ms": 16.700000000000273,
+      "maxFrameMs": 16.799999999999727,
       "states": [
         "playing"
       ],
       "minimumEnemies": 77,
-      "averageEnemies": 97.66666666666667,
+      "averageEnemies": 97.73333333333333,
       "peakVariants": 18,
       "peakFragments": 0,
       "peakBurstBullets": 8,
@@ -431,12 +431,12 @@
       },
       "energy": {
         "time": 645.6166666666343,
-        "kills": 6,
+        "kills": 5,
         "energy": 100,
         "clearTime": 639.5166666666398,
         "endlessMilestone": 1,
         "wins": 1,
-        "score": 594
+        "score": 593
       }
     }
   },
@@ -702,21 +702,21 @@
         "mortars": 2,
         "scanners": 2,
         "speed": 1,
-        "fps": 60.000000000000014,
+        "fps": 60.00480038403073,
         "updates": 75,
         "draws": 75,
         "invalidDt": 0,
-        "largest": 1,
+        "largest": 2,
         "cap": 6,
         "logicSteps": 75,
         "capHits": 0,
-        "p95Ms": 16.799999999999727,
-        "maxFrameMs": 16.799999999999955,
+        "p95Ms": 16.700000000000273,
+        "maxFrameMs": 16.800000000000182,
         "states": [
           "playing"
         ],
         "minimumEnemies": 131,
-        "averageEnemies": 138.4,
+        "averageEnemies": 138.42666666666668,
         "peakVariants": 14,
         "peakFragments": 0,
         "peakBurstBullets": 5,
@@ -725,9 +725,9 @@
         "peakScanners": 2,
         "peakMortarWarnings": 2,
         "peakScannerWarnings": 2,
-        "frameStepRatio": 1.0000000000000002,
+        "frameStepRatio": 1.0000800064005122,
         "stepsPerFrame": 1,
-        "simulationRatio": 1.0000000000000002
+        "simulationRatio": 1.0000800064005122
       },
       {
         "enemies": 131,
@@ -751,8 +751,8 @@
           "playing"
         ],
         "minimumEnemies": 131,
-        "averageEnemies": 141.33333333333334,
-        "peakVariants": 14,
+        "averageEnemies": 141.34666666666666,
+        "peakVariants": 13,
         "peakFragments": 0,
         "peakBurstBullets": 8,
         "peakElites": 2,
@@ -772,21 +772,21 @@
         "mortars": 2,
         "scanners": 2,
         "speed": 2,
-        "fps": 60.004800384030716,
-        "updates": 150,
+        "fps": 60.00480038403074,
+        "updates": 149,
         "draws": 75,
         "invalidDt": 0,
         "largest": 3,
         "cap": 6,
-        "logicSteps": 150,
+        "logicSteps": 149,
         "capHits": 0,
-        "p95Ms": 16.799999999999727,
+        "p95Ms": 16.700000000000728,
         "maxFrameMs": 16.800000000000182,
         "states": [
           "playing"
         ],
-        "minimumEnemies": 125,
-        "averageEnemies": 139.45333333333335,
+        "minimumEnemies": 126,
+        "averageEnemies": 139.50666666666666,
         "peakVariants": 14,
         "peakFragments": 0,
         "peakBurstBullets": 8,
@@ -795,13 +795,11 @@
         "peakScanners": 2,
         "peakMortarWarnings": 2,
         "peakScannerWarnings": 2,
-        "frameStepRatio": 2.000160012801024,
-        "stepsPerFrame": 2,
-        "simulationRatio": 2.000160012801024
+        "frameStepRatio": 1.9868256127156847,
+        "stepsPerFrame": 1.9866666666666666,
+        "simulationRatio": 1.9868256127156847
       }
     ]
   },
-  "browserDiagnostics": [
-    "[16848:8916:1201/221241.928:ERROR:chrome\\installer\\util\\google_update_settings_win.cc:272] Failed opening key Software\\Google\\Update\\ClientStateMedium\\{8A69D345-D564-463c-AFF1-A69D9E530F96} to set usagestats; result: 5"
-  ]
+  "browserDiagnostics": []
 }
