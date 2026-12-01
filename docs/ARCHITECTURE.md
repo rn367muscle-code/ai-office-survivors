@@ -14,25 +14,25 @@
 
 ## 渲染與武器
 
-- `AOS.Art` 提供 `floor(ctx,g)`、`player(ctx,p,charIndex,t)`、`enemy(ctx,e,t)`、`loot(ctx,item,t)`、`effects(ctx,g,halfW,halfH)`、`overlay(ctx,g)`、`title(ctx,g)`。前五項已套用世界轉換，overlay/title 使用 CSS 像素。 `bot(ctx,index,x,y,size,t)`、`icon(ctx,id,x,y,size)` 使用中心座標且供 UI 呼叫。主角在敵人、粒子與飄字之後繪製，敵彈和危險區描邊則顯示在最上層。Canvas 繪製不修改實體狀態。
+- `AOS.Art` 提供 `floor(ctx,g)`、`player(ctx,p,charIndex,t)`、`enemy(ctx,e,t)`、`loot(ctx,item,t)`、`effects(ctx,g,halfW,halfH)`、`overlay(ctx,g)`、`title(ctx,g)`。前五項已套用世界轉換，overlay/title 使用 CSS 像素。 `bot(ctx,index,x,y,size,t)`、`icon(ctx,id,x,y,size)` 使用中心座標且供 UI 呼叫。`mapPreview(ctx,id,width,height)` 從畫布左上角繪製地圖卡縮圖。主角在敵人、粒子與飄字之後繪製，敵彈和危險區描邊則顯示在最上層。Canvas 繪製不修改實體狀態。
 - `AOS.WeaponDefs` 為物件，鍵依序為 `code,coffee,sticky,pulse,firewall,laser,cloud,merge,keyboard,drone,recycle`。每筆 `{id,name,description,color,passive,evolution,evolutionDescription,levels}`，levels 為從第一級到第八級的說明陣列。每把武器使用獨立的機制，共享投射物與視效池。
 - `AOS.Weapons.init(g)` 初始化池，`update(g,dt)` 每幀執行，`draw(ctx,g)` 在世界座標、畫完地板之後執行。主程式敵人渲染於武器之上。武器自行管理發射物與接觸間隔，禁止使用 UI 或更動遊戲狀態。
 - `AOS.Passives` 紀錄 `mech,screen,network,backup,mouse,overtime,fan,cache,focus` 的介面說明與數值。 `AOS.Upgrades` 提供角色資料 `AOS.Characters`、產生候選、套用選擇、重算數值。
-- `AOS.Modes` 依 ID 提供 `classic` 與 `energy` 規則。規則處理波次、頭目門檻、擊倒後進度、後段晶片經驗與結算紀錄。`g.mode` 為目前規則。`AOS.Energy` 定義能量制各敵種的能量、菁英倍率與最終頭目在場時的折減。能量制的波次進度取累積能量和時間下限的較高者。
+- `AOS.Modes` 依 ID 提供 `classic` 與 `energy` 規則。規則處理波次、頭目門檻、擊倒後進度、後段晶片經驗與結算紀錄。`AOS.Maps` 依 ID 提供 `office` 和 `server` 的名稱與頭目順序。`g.mode`、`g.map` 在開局固定當局規則與地圖。兩張地圖共用波次及頭目門檻。`AOS.Energy` 定義能量制各敵種的能量、菁英倍率與最終頭目在場時的折減。能量制的波次進度取累積能量和時間下限的較高者。
 - `AOS.mobTier(g)` 依時間或實際本輪能量傳回階級與 `{hp,dmg,speed,spawn,elite}` 倍率。`g.director.mobTier` 紀錄當前階級，小怪在出生時將該列存為 `enemy.mob`，頭目的 `enemy.mob` 為 `null`。HUD 使用 `g.director.tierNoticeUntil` 的戰鬥時間顯示升階提示。
 - `AOS.Enemies` 擁有普通種、菁英、頭目、敵方投射物、預警更新與繪製。`schedule(g,dt)` 套用當局規則，重用生成、淘汰與召喚流程。`draw(ctx,g,halfW,halfH,foreground)` 分兩個圖層，區域填色在角色下方，預警描邊與敵彈在角色和視效上方。頭目招式以頭目 ID 標記，撤離或擊倒時由 `clearHazards(g,owner)` 清理。`healthFloor(g,e)` 保留階段血量門檻，直到該階段第一個招式完成。`AOS.EnemyDefs` 提供 UI 欄位 `{id,name,description,color}`。死亡回呼 `onDeath(g,enemy)` 於池移除後同步讀取掉落資料。
 
 ## 介面、存檔與控制
 
-- `AOS.UI.init(g,root)` 回傳 `{render(),update(),openShop(),key(event)}`。render 在狀態變化時執行，update 用於 HUD、計數與動畫。UI 呼叫 Game 方法 `setMode(id), start, pause, resume, toTitle, choose(index), reroll, skip, banish(index), continueEndless, changeSetting(key,value), purchase(id), unlock(index), resetSave, dismissTutorial, sound`。Enter/Esc 導覽由 UI.key 消化，成功時回 true。主程式負責遊戲鍵、單獨處理 Esc/P 暫停、1–4 選卡以及觸控。 `banish(index)` 移除本局候選並扣一次封印。UI 可先切換挑選封印模式。
+- `AOS.UI.init(g,root)` 回傳 `{render(),update(),openShop(),key(event)}`。render 在狀態變化時執行，update 用於 HUD、計數與動畫。UI 呼叫 Game 方法 `setMap(id), setMode(id), start, pause, resume, toTitle, choose(index), reroll, skip, banish(index), continueEndless, changeSetting(key,value), purchase(id), unlock(index), resetSave, dismissTutorial, sound`。Enter/Esc 導覽由 UI.key 消化，成功時回 true。主程式負責遊戲鍵、單獨處理 Esc/P 暫停、1–4 選卡以及觸控。 `banish(index)` 移除本局候選並扣一次封印。UI 可先切換挑選封印模式。
 - `g.choices` 為 `{kind,id,name,description,level,color,icon}` 陣列。kind 為 weapon / passive / evolution / heal / coins。 `g.reward` 為 level / chest。 `g.tools` 含 reroll, skip, banish 剩餘次數。開箱起點 `g.chestAnim` 與可操作時間 `g.rewardReadyAt` 使用 performance.now() 時基，介面和獎勵操作共用 `g.canChooseReward()`。暫停可由 playing 或 levelup 進入，`g.resumeState` 紀錄返回的畫面。
 - `AOS.Characters` 陣列每筆 `{name,role,weapon,trait,color,cost}`。 `AOS.Shop` 陣列每筆 `{id,name,description,max,cost}`，cost 為第一級成本，再乘（已擁有等級 + 1）。
-- `g.save` v5 結構 `{version,points,records:{classic:{time,kills,endlessMilestone},energy:{time,kills,energy,clearTime,endlessMilestone}},perks,unlocked,seen,settings,tutorialSeen}`。模式各自儲存最久存活秒數、最多擊倒與單局最高無盡里程碑。除錯能量制另記最高百分比與最快通關的戰鬥秒數，`clearTime: 0` 表示尚無通關紀錄。讀取時將 v1／v2 紀錄歸入 `classic`，v3 紀錄歸入 `energy`，v4 保留雙模式紀錄且將兩個新增欄位預設為 0。下一次儲存寫入 v5。商店點數、能力、解鎖、圖鑑與教學進度由兩個模式共用。
-- `settings` 鍵為 `muted,sfx,music,shake,numbers,quality,joystick,fps,speed,mode`。音量範圍 0–1，quality 可為 auto/high/low，joystick 可為 floating/fixed，speed 可為 1、1.5 或 2，mode 可為 classic/energy，其餘為布林。標題和選角畫面由 `g.setMode(id)` 保存模式，沒有偏好時預選除錯能量制。
+- `g.save` v6 結構 `{version,points,records,perks,unlocked,seen,settings,tutorialSeen}`。`records[mapId][modeId]` 包含 `time,kills,score,endlessMilestone,wins`，依序為最久存活秒數、最多擊倒、單局最高算力、單局最高里程碑及主線勝場。能量制另記 `energy,clearTime`，`clearTime: 0` 表示尚無最快通關紀錄。舊紀錄移入 `office`。v1／v2 歸入 `classic`，v3 歸入 `energy`，v4／v5 保留雙模式紀錄。未曾儲存的欄位以 0 起算。首次讀取在記憶體中轉換，下次儲存寫入 v6。商店點數、能力、解鎖、圖鑑與教學進度共用。
+- `settings` 鍵為 `muted,sfx,music,shake,numbers,quality,joystick,fps,speed,mode,map`。音量範圍 0–1，quality 可為 auto/high/low，joystick 可為 floating/fixed，speed 可為 1、1.5 或 2，mode 可為 classic/energy，map 可為 office/server，其餘為布林。`g.setMode(id)`、`g.setMap(id)` 保存標題選擇，初始為除錯能量制和 AI 辦公室。
 - `g.kills`、`g.earned`、`g.weaponDamage`（武器 ID 對應傷害）、`g.newRecord`、`g.endless`、`g.fps`、`g.boss`、`g.announcement`（title/subtitle/until，until 為 performance.now() 時基）及 `g.tutorial` 供 UI 讀取。
 - 開啟無盡時，`g.endlessMilestones` 記錄達成數、下一個門檻、武器傷害加成及橫幅資料。橫幅到期時間使用戰鬥秒數。`g.endlessMilestonePoints` 為本局里程碑結算點數。
 - `AOS.Audio` 提供 `unlock()`、`play(name,value)`、`update(settings,state,bossActive)`，音效 ID 為 click, shoot, hit, die, gem, level, hurt, warning, win, chest, revive, milestone。
-- `window.__game` 公開測試入口，支援 `file://` 以及網址查詢參數。`setMode(id)` 可在標題畫面選定模式，`start(charIndex, mode)` 可指定模式開局，省略模式時沿用設定。`?mode=classic`、`?mode=energy` 直接開局，可加上 `&char=0` 至 `&char=4`。`?autostart=1` 依設定的模式開局。`setTime(seconds)` 調戰鬥時間。`setEnergy(pct)` 調能量制的本輪能量，頭目於下一次固定更新登場。`setSpeed(value)` 設定加速倍率。`forceLevelUp()`、`grantMeta(amount)`、`openShop()` 可測強化、點數和商店。`logicSteps`、`frameSteps` 分別記錄累計與最近一幀的戰鬥更新次數，`stepCapHits` 計算達到上限的幀數。測試可直接試用角色，正常標題選單遵循商店解鎖規則。
+- `window.__game` 公開測試入口，支援 `file://` 以及網址查詢參數。`setMode(id)`、`setMap(id)` 可在標題選擇。`start(charIndex, mode, map)` 可指定模式與地圖，省略時沿用設定。`?map=office`、`?map=server` 在標題選地圖。`?mode=classic`、`?mode=energy` 直接開局，可加上 `&char=0` 至 `&char=4`。`?autostart=1` 依設定的模式開局。`setTime(seconds)` 調戰鬥時間。`setEnergy(pct)` 調能量制的本輪能量，頭目於下一次固定更新登場。`setSpeed(value)` 設定加速倍率。`forceLevelUp()`、`grantMeta(amount)`、`openShop()` 可測強化、點數和商店。`logicSteps`、`frameSteps` 分別記錄累計與最近一幀的戰鬥更新次數，`stepCapHits` 計算達到上限的幀數。測試可直接試用角色，正常標題選單遵循商店解鎖規則。
 
 ## 審查紀錄
 
@@ -422,3 +422,54 @@
 | 能量 | 844 × 390 | [71](../_codex/test/item3-landscape-report.json) | 0／0 | 60.00／60.00／60.00 | 60.00 |
 
 無盡密集場景配置在第 7 座後，經典威脅第 11 階，能量第 21 階。樣本自 77–78 名敵人起跑，平均在場 53.5–54.8 名，變種峰值 12–14 名。手機尺寸以桌面 Chrome 模擬，手機實機效能與真人長局仍待驗證。 [直向橫幅](../_codex/test/item3-portrait-milestones-celebration.png)、[橫向結算](../_codex/test/item3-landscape-classic-milestones-result.png)、[標題紀錄](../_codex/test/item3-portrait-classic-milestones-title-record.png)、[2× 無盡戰場](../_codex/test/item3-desktop-milestones-late-combat.png)
+
+## 審查紀錄 第八輪（第二張地圖：深夜機房）
+
+### 地圖與渲染
+
+- `AOS.Maps` 將地圖名稱、ID 與頭目順序集中在 `js/modes.js`。經典時間制在 5:00／10:00／15:00 出場，除錯能量制在 30%／60%／90% 出場。前兩名頭目各給 4、6 個百分點，最終頭目補滿當輪。兩張地圖共用普通波次、威脅等級、四種強化變種及無盡里程碑。
+- AI 辦公室沿用地毯、辦公桌、植栽和原先三名頭目。深夜機房以 640 × 480 世界單位的循環圖塊組成機櫃、走道、線槽和散熱格柵。地面圖層以雙倍解析度預繪，LED 分四幀快取，每半秒依戰鬥時間換幀。每個畫布環境快取自己的圖樣，繪製時填兩層。減少動態效果會固定狀態燈。機櫃是地面裝飾，走動和碰撞沿用共用戰鬥規則。
+- 標題的地圖卡使用同一套繪圖縮圖，以原生單選群組支援觸控與方向鍵。HUD 的時間／能量刻度圖示由當局地圖的頭目順序產生。三名頭目、失控封包的程序繪圖沿用角色快取，登場即解鎖圖鑑。結算、勝利與最高紀錄列出地圖。
+
+### 深夜機房頭目
+
+| 頭目 | 生命／接觸傷害／基礎跑速／晶片經驗 | 第一階段 | 第二階段 | 第三階段 |
+| --- | --- | --- | --- | --- |
+| 機櫃過熱核心 | 5,200／22／70／25 | 鎖定玩家位置。0.94 秒後，半徑 72 的過熱區造成 22 傷害。 | 加入熱脈衝。預警 0.80 秒後，環半徑在 0.74 秒內從 55 擴張至 197，單次 15.84 傷害。 | 在側邊多標記一處半徑 67 的過熱區，1.34 秒後爆發。 |
+| 斷線路由巨獸 | 12,500／27／78／34 | 鎖定方向後預警 0.87 秒，射出長 430 的封包光束，傷害 24.84。 | 額外標記跳轉節點，1.14 秒後抵達，頭目接觸傷害有 0.55 秒寬限。 | 抵達時放出四個失控封包。基礎生命 14、傷害 7、跑速 137、晶片經驗 1，套用出生威脅等級。 |
+| 機房總斷電災難 | 24,500／33／85／44 | 標出電湧方向，1.05 秒後造成 36.3 傷害。 | 地板進入暗角效果，保留敵人、掉落物與預警的亮度。1.62 秒後，半徑 86 的綠色照明圈外造成 28.05 傷害。 | 同時預告電湧和照明圈。電湧於 1.94 秒後打在最初鎖定的位置。 |
+
+階段門檻為 68%／34%／0%。血量鎖保留足夠時間讓各階段首輪攻擊生效。危險區使用既有物件池與頭目 ID，擊倒或下一位頭目登場時會清除。無盡沿用兩種模式的輪次算法與生命倍率 `24,500 × (1 + 0.31r + 0.04r²)`，前三場生命依序為 33,075／43,610／56,105。
+
+### 存檔與紀錄
+
+第 6 版沿用 `aos.office-survival`。第 4、5 版記錄移入 `records.office` 的對應模式，第 5 版已達成的最高里程碑也會保留。第 1 到 3 版照原模式歸屬轉入辦公室。深夜機房的各項紀錄、舊存檔沒有保存的單局最高點數及勝場從 0 起算。主線勝利時儲存一次勝場，無盡的後續結算更新最久存活、最高點數等紀錄。里程碑達成當下儲存最高值。點數餘額、強化、解鎖、圖鑑、教學和既有設定共用。
+
+### 瀏覽器驗收
+
+15 支 JS／CJS 通過 `node --check`。以 `tools/headless-check.ps1 -Node <既有 Node 路徑> -NoChromeSandbox` 從 `file://` 執行 530 項檢查，頁面 Console 錯誤／警告為 0／0。三種尺寸用滑鼠與方向鍵操作地圖卡、重載驗證記憶、比對範圍內的地面和 LED 像素，並檢查各張地圖的紀錄隔離和 v4／v5 轉存。深夜機房六個組合都驗證三名頭目準時出場，以及每一階段的預警與招式生效。實際傷害檢查包含熱環與緊急照明圈，另確認光束、電湧、瞬移和四個封包召喚。
+
+| 視窗尺寸 | 辦公室經典 | 辦公室能量 | 機房經典 | 機房能量 |
+| --- | ---: | ---: | ---: | ---: |
+| 1280 × 800 | [73](../_codex/test/item4-desktop-office-classic-report.json) | [73](../_codex/test/item4-desktop-office-energy-report.json) | [18](../_codex/test/item4-desktop-server-classic-report.json) | [15](../_codex/test/item4-desktop-server-energy-report.json) |
+| 390 × 844 | [72](../_codex/test/item4-portrait-office-classic-report.json) | [72](../_codex/test/item4-portrait-office-energy-report.json) | [15](../_codex/test/item4-portrait-server-classic-report.json) | [18](../_codex/test/item4-portrait-server-energy-report.json) |
+| 844 × 390 | [72](../_codex/test/item4-landscape-office-classic-report.json) | [72](../_codex/test/item4-landscape-office-energy-report.json) | [15](../_codex/test/item4-landscape-server-classic-report.json) | [15](../_codex/test/item4-landscape-server-energy-report.json) |
+
+辦公室在 1×／1.5×／2× 取樣約 60 FPS，無盡密集場景另以 2× 取樣。機房六個組合在三檔速度下都以無盡後段、機房總斷電災難與 77 名敵人開場，其中 12 名為強化變種。18 段取樣皆約 60 FPS，平均在場 80.2–84.3 名敵人。手機畫幅以桌面 Chrome 模擬，手機實機效能與 iOS Safari 音訊仍待量測。 [橫向標題](../_codex/test/item4-landscape-server-classic-title-selector.png)、[機房地面](../_codex/test/item4-desktop-server-classic-floor.png)、[機櫃過熱核心](../_codex/test/item4-desktop-server-classic-boss-heat.png)、[斷線路由巨獸](../_codex/test/item4-portrait-server-energy-boss-router.png)、[機房總斷電災難](../_codex/test/item4-desktop-server-classic-boss-blackout.png)、[密集戰場](../_codex/test/item4-desktop-server-classic-dense-late-fight.png)
+
+### 固定種子重播
+
+用 390 × 844、空存檔及實際傷害，以三個種子、五個角色重播。標準每 200 毫秒評估一次移動，慢反應每 600 毫秒並縮短敵彈感知距離。兩組都會依畫面可見的機房預警評估方向。通關後續玩最多 9 分鐘。 [標準重播](../_codex/test/replay-item4-standard.json)、[慢反應重播](../_codex/test/replay-item4-casual.json)
+
+| 地圖／模式 | 操作 | 通關 | 通關中位數 | 首升中位數 | 無盡存活 | 達成數分布 |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| 辦公室／經典 | 標準 | 15／15 | 15:17.97 | 7.53 秒 | 15／15 | 3 座（15 局） |
+| 辦公室／經典 | 慢反應 | 15／15 | 15:20.45 | 7.97 秒 | 15／15 | 3 座（15 局） |
+| 辦公室／能量 | 標準 | 14／15 | 10:16.56 | 7.53 秒 | 13／14 | 3 座（1 局）、4 座（4 局）、5 座（9 局） |
+| 辦公室／能量 | 慢反應 | 15／15 | 10:21.95 | 7.97 秒 | 15／15 | 3 座（1 局）、4 座（5 局）、5 座（9 局） |
+| 機房／經典 | 標準 | 15／15 | 15:15.83 | 7.53 秒 | 15／15 | 3 座（15 局） |
+| 機房／經典 | 慢反應 | 15／15 | 15:19.42 | 7.97 秒 | 15／15 | 3 座（15 局） |
+| 機房／能量 | 標準 | 15／15 | 10:25.63 | 7.53 秒 | 14／15 | 3 座（1 局）、4 座（6 局）、5 座（8 局） |
+| 機房／能量 | 慢反應 | 14／15 | 10:13.56 | 7.97 秒 | 14／14 | 3 座（1 局）、4 座（4 局）、5 座（9 局） |
+
+各地圖及模式達到標準 90%、慢反應 75% 的通關門檻。AI 辦公室的 60 局重播資料逐局與第七輪一致，頭目快照在兩種模式各 6／6 與 `92e73d5` 相符。首次記錄的深夜機房基準涵蓋每模式主線及無盡各三位頭目，取各階段前兩次預警與生效事件，包含節點跳轉與封包召喚。標準與慢反應各自比對機房基準，兩種模式均為 6／6。 [深夜機房頭目基準](../tools/fixtures/boss-server.json)

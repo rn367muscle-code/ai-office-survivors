@@ -2,7 +2,7 @@
   "use strict";
   const A = window.AOS;
   const KEY = "aos.office-survival";
-  const VERSION = 5;
+  const VERSION = 6;
   const GameSpeeds = Object.freeze([1, 1.5, 2]);
   const Shop = [
     { id: "hp", name: "耐用機殼", description: "每級增加最大生命值 10 點", max: 5, cost: 90 },
@@ -16,20 +16,24 @@
     { id: "banish", name: "封印", description: "每級每局可封印一個強化選項", max: 3, cost: 105 }
   ];
 
+  function mapRecords() {
+    return {
+      classic: { time: 0, kills: 0, endlessMilestone: 0, wins: 0, score: 0 },
+      energy: { time: 0, kills: 0, energy: 0, clearTime: 0, endlessMilestone: 0, wins: 0, score: 0 }
+    };
+  }
+
   function fresh() {
     return {
       version: VERSION,
       points: 0,
-      records: {
-        classic: { time: 0, kills: 0, endlessMilestone: 0 },
-        energy: { time: 0, kills: 0, energy: 0, clearTime: 0, endlessMilestone: 0 }
-      },
+      records: Object.fromEntries(Object.keys(A.Maps).map(id => [id, mapRecords()])),
       perks: {},
       unlocked: [0, 1, 2],
       seen: { weapons: [], passives: [], enemies: [], evolutions: [] },
       settings: {
         muted: false, sfx: 0.72, music: 0.46, shake: true, numbers: true,
-        quality: "auto", joystick: "floating", fps: false, speed: GameSpeeds[0], mode: "energy"
+        quality: "auto", joystick: "floating", fps: false, speed: GameSpeeds[0], mode: "energy", map: "office"
       },
       tutorialSeen: false
     };
@@ -47,15 +51,22 @@
     const hasLegacyEnergy = legacy?.energy != null || legacy?.clearTime != null;
     const legacyMode = raw.version === 3 || (raw.version == null && hasLegacyEnergy) ? "energy" : "classic";
     const legacyStats = { time: legacy?.time ?? raw.bestTime, kills: legacy?.kills ?? raw.bestKills };
-    for (const [id, record] of Object.entries(save.records)) {
-      const stored = raw.records?.[id];
-      const previous = id === legacyMode ? legacyStats : null;
-      record.time = number(stored?.time ?? previous?.time);
-      record.kills = Math.floor(number(stored?.kills ?? previous?.kills));
-      record.endlessMilestone = Math.floor(number(stored?.endlessMilestone));
+    for (const [mapId, records] of Object.entries(save.records)) {
+      const office = mapId === "office";
+      for (const [id, record] of Object.entries(records)) {
+        const stored = raw.records?.[mapId]?.[id] ?? (office ? raw.records?.[id] : null);
+        const previous = office && id === legacyMode ? legacyStats : null;
+        record.time = number(stored?.time ?? previous?.time);
+        record.kills = Math.floor(number(stored?.kills ?? previous?.kills));
+        record.endlessMilestone = Math.floor(number(stored?.endlessMilestone));
+        record.wins = Math.floor(number(stored?.wins));
+        record.score = Math.floor(number(stored?.score));
+        if (id === "energy") {
+          record.energy = number(stored?.energy ?? (office ? legacy?.energy : 0), 0, 100);
+          record.clearTime = number(stored?.clearTime ?? (office ? legacy?.clearTime : 0));
+        }
+      }
     }
-    save.records.energy.energy = number(raw.records?.energy?.energy ?? legacy?.energy, 0, 100);
-    save.records.energy.clearTime = number(raw.records?.energy?.clearTime ?? legacy?.clearTime);
     for (const perk of Shop) {
       const level = Math.floor(number(raw.perks?.[perk.id], 0, perk.max));
       if (level) save.perks[perk.id] = level;
@@ -78,6 +89,7 @@
     if (["floating", "fixed"].includes(settings.joystick)) save.settings.joystick = settings.joystick;
     if (GameSpeeds.includes(settings.speed)) save.settings.speed = settings.speed;
     if (settings.mode === "classic" || settings.mode === "energy") save.settings.mode = settings.mode;
+    if (Object.hasOwn(A.Maps, settings.map)) save.settings.map = settings.map;
     save.tutorialSeen = raw.tutorialSeen === true;
     return save;
   }

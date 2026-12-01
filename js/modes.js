@@ -4,20 +4,25 @@
   const { clamp } = A;
   const bossInterval = 300;
   const clockEpsilon = 1e-7;
-  const BossTypes = Object.freeze(["blue", "zombie", "prod"]);
+  const Maps = Object.freeze({
+    __proto__: null,
+    office: Object.freeze({ id: "office", name: "AI 辦公室", bosses: Object.freeze(["blue", "zombie", "prod"]) }),
+    server: Object.freeze({ id: "server", name: "深夜機房", bosses: Object.freeze(["heat", "router", "blackout"]) })
+  });
+  const BossTypes = Maps.office.bosses;
   const laterWaveRates = [3.55, 4.30, 4.95];
 
   // Integer units keep the displayed milestones aligned with the spawn thresholds.
   const Energy = {
     perPercent: 10000,
     full: 1000000,
-    normal: { bug: 140, ghost: 220, syntax: 400, leak: 300, leakling: 140, loop: 280, popup: 340, spam: 400, crash: 520 },
+    normal: { bug: 140, ghost: 220, syntax: 400, leak: 300, leakling: 140, loop: 280, popup: 340, spam: 400, crash: 520, packet: 140 },
     eliteMultiplier: 12,
     finalNormalScale: 0.15,
     milestones: [
-      { pct: 30, type: "blue", gain: 40000 },
-      { pct: 60, type: "zombie", gain: 60000 },
-      { pct: 90, type: "prod", gain: "fill" }
+      { pct: 30, gain: 40000 },
+      { pct: 60, gain: 60000 },
+      { pct: 90, gain: "fill" }
     ]
   };
 
@@ -104,7 +109,7 @@
       const due = Math.floor((g.time + clockEpsilon) / bossInterval);
       // A late clear joins the current boss cycle without spawning past bosses in succession.
       if (g.endless) return Math.max(index, due);
-      return index < BossTypes.length && due > index ? index + 1 : index;
+      return index < g.map.bosses.length && due > index ? index + 1 : index;
     },
     endlessMilestones: Object.freeze({ start: 900, step: 180, progress: g => g.time + clockEpsilon }),
     endlessRound: g => Math.max(1, Math.floor((g.time + clockEpsilon) / bossInterval) - 3),
@@ -116,10 +121,10 @@
       return Boolean(g.boss && next < g.boss.birth);
     },
     xpRamp: g => (g.time - 480) / 120,
-    isVictory: (_g, type) => type === "prod",
+    isVictory: (g, type) => type === g.map.bosses.at(-1),
     endlessHint: "下一位頭目將在五分鐘週期出現",
     announceDefeat(g, type) {
-      if (type === "blue") g.announce("你撐過了第一次當機！", "拾取頭目留下的寶箱", 3.0);
+      if (g.map.id === "office" && type === g.map.bosses[0]) g.announce("你撐過了第一次當機！", "拾取頭目留下的寶箱", 3.0);
       else announceDefeat(g, type);
     },
     updateRecord: surviveRecord
@@ -141,7 +146,7 @@
     advanceSwarm: g => 9 + (Math.floor((g.director.pressure - 9) / 12) + 1) * 12,
     swarmHasGhosts: g => g.director.pressure >= 24,
     advanceBoss(g, index) {
-      while ((index < BossTypes.length || g.endless) && g.energy >= energyThreshold(index)) index++;
+      while ((index < g.map.bosses.length || g.endless) && g.energy >= energyThreshold(index)) index++;
       return index;
     },
     endlessMilestones: Object.freeze({ start: Energy.full, step: Energy.full / 2, progress: g => g.energy }),
@@ -161,15 +166,15 @@
     onKill(g, type, boss, elite, variantScale = 1) {
       const { full, perPercent, milestones, normal, eliteMultiplier, finalNormalScale } = Energy;
       const loopEnd = (g.energyLoop + 1) * full;
-      const award = boss ? milestones.find(entry => entry.type === type).gain
-        : normal[type] * (elite ? eliteMultiplier : g.boss?.type === "prod" ? finalNormalScale : 1) * variantScale;
+      const award = boss ? milestones[g.map.bosses.indexOf(type)].gain
+        : normal[type] * (elite ? eliteMultiplier : g.boss?.type === g.map.bosses.at(-1) ? finalNormalScale : 1) * variantScale;
       g.energy = award === "fill" ? loopEnd : Math.min(loopEnd - perPercent / 100, g.energy + Math.round(award));
     },
     xpRamp: g => Math.max(classic.xpRamp(g), (g.energy / Energy.perPercent - 42) / 22),
     isVictory: g => g.energy === Energy.full,
     endlessHint: "累積除錯能量，迎戰更強的超頻頭目",
     announceDefeat(g, type) {
-      if (type === "prod") g.announce("超頻完成", `進入第 ${g.energyLoop} 輪，拾取頭目留下的寶箱`, 3.0);
+      if (type === g.map.bosses.at(-1)) g.announce("超頻完成", `進入第 ${g.energyLoop} 輪，拾取頭目留下的寶箱`, 3.0);
       else announceDefeat(g, type);
     },
     updateRecord(g, record) {
@@ -183,5 +188,5 @@
   });
 
   const Modes = Object.freeze({ __proto__: null, classic, energy });
-  Object.assign(A, { Modes, Energy, BossTypes, mobTier });
+  Object.assign(A, { Maps, Modes, Energy, BossTypes, mobTier });
 })();

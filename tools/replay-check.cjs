@@ -15,6 +15,8 @@ const [output, ...characters] = args.filter(arg => !arg.startsWith("--"));
 const option = name => args.find(arg => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const revision = option("revision");
 const requestedMode = option("mode");
+const requestedMap = option("map") || "office";
+const recordServerBaseline = args.includes("--record-server-baseline");
 const viewport = option("viewport") || "portrait";
 const casual = args.includes("--casual");
 const openingOnly = args.includes("--opening-only");
@@ -24,6 +26,10 @@ const bulletRange = casual ? 110 : 160;
 const limit = openingOnly ? 120 : 960;
 const only = characters.map(Number);
 if (requestedMode && !["energy", "classic", "both"].includes(requestedMode)) throw new Error("Unsupported mode: " + requestedMode);
+if (!["office", "server", "both"].includes(requestedMap)) throw new Error("Unsupported map: " + requestedMap);
+if (recordServerBaseline && (requestedMap === "office" || revision || requestedMode !== "both")) {
+  throw new Error("Recording the server baseline requires the worktree, --mode=both and --map=server|both");
+}
 if (viewport !== "all" && !Object.hasOwn(viewports, viewport)) throw new Error("Unsupported viewport: " + viewport);
 if (only.some(index => !Number.isInteger(index) || index < 0 || index > 4)) throw new Error("Choose characters 0–4");
 
@@ -36,12 +42,13 @@ function readSource(relative, fromRevision) {
 function readSources(fromRevision) {
   return [...readSource("index.html", fromRevision).source.matchAll(/<script src="(js\/[^\"]+)"/g)]
     .map(([, file]) => file)
-    .filter(file => !["js/audio.js", "js/sprites.js", "js/ui.js", "js/main.js"].includes(file))
+    .filter(file => !["js/audio.js", "js/sprites.js", "js/server-boss-art.js", "js/server-floor.js", "js/ui.js", "js/main.js"].includes(file))
     .map(file => readSource(file, fromRevision));
 }
 
 const sources = readSources(revision);
 const bossBaselineRevision = "92e73d5";
+const serverBaselineFile = path.join(__dirname, "fixtures", "boss-server.json");
 
 function instance(seed, dimensions, storage = new Map(), scripts = sources) {
   const [width, height] = dimensions;
@@ -94,6 +101,25 @@ function telegraphPenalty(e, x, y, playerRadius) {
   return Math.max(0, 1 - side / (margin + 12)) * (dash ? 2.2 : 1.5);
 }
 
+function serverWarningPenalty(w, x, y, playerRadius) {
+  const dx = x - w.x;
+  const dy = y - w.y;
+  const distance = Math.hypot(dx, dy);
+  const ramp = (margin, reach) => Math.max(0, 1 - margin / reach);
+  if (w.type === "safe-zone") return w.fired ? 0 : Math.min(3, distance / w.size);
+  if (w.type === "heat-ring") {
+    const ring = w.fired ? 55 + (w.size - 55) * Math.min(1, -w.life / .74) : 55;
+    return (w.fired || w.life < .3) ? ramp(Math.abs(distance - ring), playerRadius + 27) * 2.7 : 0;
+  }
+  if (w.fired || w.type === "link-node") return 0;
+  if (w.type === "packet-beam" || w.type === "power-surge") {
+    const along = dx * Math.cos(w.angle) + dy * Math.sin(w.angle);
+    const side = Math.abs(dy * Math.cos(w.angle) - dx * Math.sin(w.angle));
+    return Math.abs(along) < w.size + playerRadius ? ramp(side, playerRadius + 48) * 3 : 0;
+  }
+  return ramp(distance, w.size + playerRadius + 32) * 3.2;
+}
+
 function steer(game, seed) {
   const p = game.player;
   let goal = null;
@@ -112,6 +138,7 @@ function steer(game, seed) {
   const nearby = game.enemyPool.items.filter(e => (e.x - p.x) ** 2 + (e.y - p.y) ** 2 < 240 ** 2);
   const signals = nearby.filter(e => e.variant?.windup && e.variantMet && (e.windup > 0 || e.rush > 0 || e.burstLeft));
   const bullets = game.enemyBullets.items.filter(e => (e.x - p.x) ** 2 + (e.y - p.y) ** 2 < bulletRange ** 2);
+  const warnings = game.map?.id === "server" ? game.warnings.items.filter(w => w.owner === game.boss?.id) : [];
   let direction = { dx: 0, dy: 0 };
   let value = -Infinity;
   for (let i = 0; i <= 8; i++) {
@@ -130,6 +157,7 @@ function steer(game, seed) {
       score -= Math.max(0, (55 - distance) / 55) ** 2 * 2.8;
     }
     for (const e of signals) score -= telegraphPenalty(e, x, y, p.r);
+    for (const w of warnings) score -= serverWarningPenalty(w, x, y, p.r);
     if (score <= value) continue;
     value = score;
     direction = { dx, dy };
@@ -137,12 +165,14 @@ function steer(game, seed) {
   Object.assign(game.joystick, direction);
 }
 
-function replay(seed, character, mode, dimensions) {
+function replay(seed, character, map, mode, dimensions) {
   const { game, A, clock } = instance(seed, dimensions);
   let ms = 1;
   clock.now = () => ms;
-  game.start(character, mode);
+  game.start(character, mode, map);
   if (game.mode && game.mode.id !== mode) throw new Error("Game started in the wrong mode: " + game.mode.id);
+  if (game.map && game.map.id !== map) throw new Error("Game started on the wrong map: " + game.map.id);
+  const expected = game.map?.bosses ?? ["blue", "zombie", "prod"];
   const damage = game.damage.bind(game);
   const stages = {};
   const variantCounts = A.EnemyVariantDefs && Object.fromEntries(Object.keys(A.EnemyVariantDefs).map(id => [id, { met: 0, killed: 0 }]));
@@ -225,7 +255,7 @@ function replay(seed, character, mode, dimensions) {
     }
     const hpPercent = 100 * game.player.hp / game.player.maxHp;
     if (game.time >= 480) minimumAfter8Hp = Math.min(minimumAfter8Hp, hpPercent);
-    if (game.boss?.type === "prod") minimumLateBossHp = Math.min(minimumLateBossHp, hpPercent);
+    if (game.boss?.type === expected.at(-1)) minimumLateBossHp = Math.min(minimumLateBossHp, hpPercent);
     while (game.state === "levelup") {
       if (game.reward === "level") {
         if (pacing.firstLevelUpSeconds === null) pacing.firstLevelUpSeconds = game.time;
@@ -241,7 +271,6 @@ function replay(seed, character, mode, dimensions) {
   }
   if (hasEnergy) {
     const thresholds = [30, 60, 90];
-    const expected = ["blue", "zombie", "prod"];
     if (firstKillEnergy !== null && firstKillEnergy <= 0) throw new Error("First kill did not gain energy");
     for (const [i, fight] of bossFights.entries()) {
       if (fight.type !== expected[i] || fight.energyPct < thresholds[i]) {
@@ -252,7 +281,6 @@ function replay(seed, character, mode, dimensions) {
       throw new Error("Victory must follow the final boss and show 100% energy");
     }
   } else {
-    const expected = ["blue", "zombie", "prod"];
     for (const [i, fight] of bossFights.entries()) {
       if (fight.type !== expected[i] || Math.abs(fight.start - (i + 1) * 300) > tick + 1e-7) {
         throw new Error("Unexpected classic boss milestone " + JSON.stringify(fight));
@@ -304,10 +332,11 @@ function replay(seed, character, mode, dimensions) {
   return run;
 }
 
-function bossSnapshot(mode, dimensions, scripts) {
+function bossSnapshot(map, mode, dimensions, scripts) {
   const { game, A } = instance(seeds[0], dimensions, new Map(), scripts);
   const classic = mode === "classic";
-  game.start(0, mode);
+  const server = map === "server";
+  game.start(0, mode, map);
   const p = game.player;
   const snapshots = [];
   for (let index = 0; index < 6; index++) {
@@ -320,7 +349,7 @@ function bossSnapshot(mode, dimensions, scripts) {
     game.director.nextElite = game.director.nextSwarm = Infinity;
     A.Enemies.schedule(game, 0);
     const e = game.boss;
-    assert.equal(e?.type, A.BossTypes[index % 3]);
+    assert.equal(e?.type, (game.map?.bosses ?? A.BossTypes)[index % 3]);
     assert.equal(e.milestone, index);
     assert.ok(!e.mob, "Bosses must not carry a mob tier");
     assert.ok(!e.variant && !e.fragment, "Bosses must never become variants or fragments");
@@ -354,11 +383,31 @@ function bossSnapshot(mode, dimensions, scripts) {
           return enemy.type;
         });
         entry.attacks.push({ cooldown: e.cooldown, rush: e.rush, bullets, warnings, summons });
-        game.enemyBullets.clear();
-        game.warnings.clear();
-        for (const summon of game.enemyPool.items.slice().reverse()) if (summon !== e) game.enemyPool.remove(summon);
+        if (server) entry.attacks.at(-1).resolved = [];
+        else {
+          game.enemyBullets.clear();
+          game.warnings.clear();
+          for (const summon of game.enemyPool.items.slice().reverse()) if (summon !== e) game.enemyPool.remove(summon);
+        }
       }
-      if (entry.attacks.length >= 2 && game.time >= e.phaseReady) {
+      if (server) {
+        const due = game.warnings.items.filter(w => !w.fired && w.life > 0 && w.life <= tick);
+        const origin = { x: e.x, y: e.y };
+        p.invuln = 2;
+        A.Enemies.hazards(game, tick);
+        const summoned = game.enemyPool.items.filter(enemy => enemy !== e);
+        for (const w of due) {
+          assert.ok(w.fired, `${w.type} fired after its telegraph`);
+          const result = { type: w.type };
+          if (w.type === "link-node") {
+            assert.ok(Math.hypot(e.x - origin.x, e.y - origin.y) > 50, "Router jumps to its marked node");
+            result.summons = Array.from(summoned, enemy => enemy.type).sort();
+          }
+          entry.attacks.at(-1).resolved.push(result);
+        }
+        for (const summon of summoned) game.enemyPool.remove(summon);
+      }
+      if (entry.attacks.length >= 2 && game.time >= e.phaseReady && (!server || !game.warnings.items.length)) {
         entry.readyFloor = A.Enemies.healthFloor(game, e);
         if (e.phase < 3) e.hp = entry.readyFloor;
       }
@@ -373,9 +422,10 @@ function bossSnapshot(mode, dimensions, scripts) {
   return snapshots;
 }
 
-function rulesProbe(mode, dimensions) {
+function rulesProbe(map, mode, dimensions) {
   const { game, A } = instance(seeds[0], dimensions);
-  game.start(0, mode);
+  game.start(0, mode, map);
+  const bosses = game.map?.bosses ?? A.BossTypes;
   game.player.weapons = {};
   game.player.invuln = 100;
   const classic = mode === "classic";
@@ -390,7 +440,7 @@ function rulesProbe(mode, dimensions) {
     assert.equal(game.boss, earlier, `${mode} does not spawn before ${milestone}`);
     setProgress(milestone);
     schedule();
-    const type = ["blue", "zombie", "prod"][index];
+    const type = bosses[index];
     assert.equal(game.boss?.type, type, `${mode} spawns ${type} at ${milestone}`);
     fights.push({ milestone, type, hp: game.boss.maxHp });
   }
@@ -410,6 +460,10 @@ function rulesProbe(mode, dimensions) {
   }
   assert.deepEqual([...history], [1, 2, 3]);
   assert.equal(game.state, "victory", "Defeating the final boss clears the run");
+  if (game.map) {
+    assert.equal(game.save.records[map][mode].wins, 1);
+    assert.equal(game.save.records[map][mode].score, game.earned);
+  }
   const clearProgress = classic ? game.time : game.energyPct;
   if (classic) assert.ok(clearProgress >= 900);
   else assert.equal(clearProgress, 100);
@@ -422,16 +476,16 @@ function rulesProbe(mode, dimensions) {
   assert.equal(game.boss, null);
   setProgress(next);
   schedule();
-  assert.equal(game.boss?.type, "blue");
+  assert.equal(game.boss?.type, bosses[0]);
   assert.ok(game.boss.maxHp > fights[0].hp, "The repeating boss is stronger");
   return { fights, finalPhases: [...history], clearProgress, endless: { milestone: next, type: game.boss.type, hp: game.boss.maxHp } };
 }
 
-function speedProbe(mode, dimensions) {
+function speedProbe(map, mode, dimensions) {
   const samples = [];
   for (const speed of [1, 1.5, 2]) {
     const { game } = instance(seeds[0], dimensions);
-    game.start(0, mode);
+    game.start(0, mode, map);
     game.player.weapons = {};
     game.player.invuln = 2;
     game.setSpeed(speed);
@@ -452,7 +506,7 @@ function speedProbe(mode, dimensions) {
   }
   for (const speed of [1.5, 2]) {
     const { game, A } = instance(seeds[0], dimensions);
-    game.start(0, mode);
+    game.start(0, mode, map);
     game.setSpeed(speed);
     game.draw = () => {};
     const p = game.player;
@@ -473,11 +527,16 @@ function speedProbe(mode, dimensions) {
   return { samples, sweptProjectileSpeeds: [1.5, 2] };
 }
 
-function saveProbe(mode, dimensions) {
+function saveProbe(map, mode, dimensions) {
   const { A } = instance(seeds[0], dimensions);
   const key = A.Save.key;
   const version = A.Save.fresh().version;
-  const newRecord = version >= 5 ? { endlessMilestone: 0 } : {};
+  const freshFields = {
+    ...(version >= 5 && { endlessMilestone: 0 }),
+    ...(version >= 6 && { score: 0, wins: 0 })
+  };
+  const plain = value => JSON.parse(JSON.stringify(value));
+  const officeRecords = save => version >= 6 ? save.records.office : save.records;
   const oldTimeRecord = { time: 911, kills: 3021 };
   const oldEnergyRecord = { time: 673, kills: 2321, energy: 100, clearTime: 651 };
   const fixtures = [
@@ -491,10 +550,11 @@ function saveProbe(mode, dimensions) {
       settings: { muted: true, sfx: 0.33, speed: 1.5 }, tutorialSeen: true })]]);
     const { game } = instance(seeds[0], dimensions, storage);
     const otherMode = target === "classic" ? "energy" : "classic";
-    assert.deepEqual(JSON.parse(JSON.stringify(game.save.records[target])), { ...record, ...newRecord });
-    assert.equal(game.save.records[otherMode].kills, 0);
+    assert.deepEqual(plain(officeRecords(game.save)[target]), { ...record, ...freshFields });
+    assert.equal(officeRecords(game.save)[otherMode].kills, 0);
     game.setMode(mode === "classic" ? "energy" : "classic");
     assert.equal(game.setMode(mode), mode);
+    if (version >= 6) assert.equal(game.setMap(map), map);
     const { game: loaded } = instance(seeds[0], dimensions, storage);
     assert.equal(loaded.mode.id, mode);
     assert.equal(loaded.save.version, version);
@@ -506,23 +566,29 @@ function saveProbe(mode, dimensions) {
     assert.equal(loaded.settings.sfx, 0.33);
     assert.equal(loaded.settings.speed, 1.5);
     assert.equal(loaded.save.tutorialSeen, true);
-    assert.deepEqual(JSON.parse(JSON.stringify(loaded.save.records[target])), { ...record, ...newRecord });
+    if (version >= 6) assert.equal(loaded.map.id, map);
+    assert.deepEqual(plain(officeRecords(loaded.save)[target]), { ...record, ...freshFields });
   }
   const migratedVersions = fixtures.map(({ data }) => data.version);
-  if (version >= 5) {
-    const v4 = require("./fixtures/save-v4.json");
-    const storage = new Map([[key, JSON.stringify(v4)]]);
+  for (const previous of [4, 5].filter(previous => version > previous)) {
+    const fixture = require(`./fixtures/save-v${previous}.json`);
+    const storage = new Map([[key, JSON.stringify(fixture)]]);
     const { game } = instance(seeds[0], dimensions, storage);
-    const expected = { ...v4, version: 5, records: {
-      classic: { ...v4.records.classic, endlessMilestone: 0 },
-      energy: { ...v4.records.energy, endlessMilestone: 0 }
-    } };
-    assert.deepEqual(JSON.parse(JSON.stringify(game.save)), expected);
+    const oldRecords = {
+      classic: { ...freshFields, ...fixture.records.classic },
+      energy: { ...freshFields, ...fixture.records.energy }
+    };
+    const expected = { ...fixture, version, records: oldRecords };
+    if (version >= 6) {
+      expected.records = { office: oldRecords, server: plain(A.Save.fresh().records.server) };
+      expected.settings = { ...fixture.settings, map: "office" };
+    }
+    assert.deepEqual(plain(game.save), expected);
     game.grantMeta(1);
-    assert.deepEqual(JSON.parse(storage.get(key)), { ...expected, points: v4.points + 1 });
-    migratedVersions.push(4);
+    assert.deepEqual(JSON.parse(storage.get(key)), { ...expected, points: fixture.points + 1 });
+    migratedVersions.push(previous);
   }
-  return { migratedVersions, selectedModeAfterReload: mode };
+  return { migratedVersions, selectedModeAfterReload: mode, ...(version >= 6 && { selectedMapAfterReload: map }) };
 }
 
 function distribution(values) {
@@ -541,27 +607,27 @@ function distribution(values) {
   };
 }
 
-function scenario(mode, name, dimensions, verifyRules) {
+function scenario(map, mode, name, dimensions, verifyRules) {
   const probes = verifyRules ? {
-    rules: rulesProbe(mode, dimensions), speed: speedProbe(mode, dimensions), save: saveProbe(mode, dimensions)
+    rules: rulesProbe(map, mode, dimensions), speed: speedProbe(map, mode, dimensions), save: saveProbe(map, mode, dimensions)
   } : null;
   const runs = [];
   for (const seed of seeds) {
     for (let character = 0; character < 5; character++) {
       if (only.length && !only.includes(character)) continue;
-      const run = replay(seed, character, mode, dimensions);
+      const run = replay(seed, character, map, mode, dimensions);
       runs.push(run);
       const { state, seconds, level, pacing } = run;
       const result = run.endless;
       const endless = result ? ` | endless: ${result.reached} milestones, +${result.damagePercent}% damage, ` +
         `+${result.points} points, ${result.state} after ${result.seconds.toFixed(1)}s` : "";
-      console.log(`${mode}/${name} ${seed}/${character} ${state} ${seconds.toFixed(1)}s L${level} first level ${pacing.firstLevelUpSeconds?.toFixed(1) ?? "-"}s${endless}`);
+      console.log(`${map}/${mode}/${name} ${seed}/${character} ${state} ${seconds.toFixed(1)}s L${level} first level ${pacing.firstLevelUpSeconds?.toFixed(1) ?? "-"}s${endless}`);
     }
   }
   const victories = runs.filter(run => run.state === "victory");
   const tiers = [...new Set(runs.flatMap(run => Object.keys(run.pressureByTier || {}).map(Number)))].sort((a, b) => a - b);
   const summary = {
-    victories: victories.length, deaths: runs.filter(run => run.state === "gameover").length,
+    victories: victories.length, clearRate: victories.length / runs.length, deaths: runs.filter(run => run.state === "gameover").length,
     timeouts: openingOnly ? 0 : runs.filter(run => run.state === "playing").length,
     clearSeconds: distribution(victories.map(run => run.seconds)),
     clearsAt9To12Minutes: victories.filter(run => run.seconds >= 540 && run.seconds <= 720).length,
@@ -600,43 +666,55 @@ function scenario(mode, name, dimensions, verifyRules) {
     };
   }
   if (verifyRules && !only.length && !casual) {
-    assert.equal(summary.firstLevelUpSeconds.n, runs.length, `${mode}/${name} reaches level 2 in every replay`);
+    assert.equal(summary.firstLevelUpSeconds.n, runs.length, `${map}/${mode}/${name} reaches level 2 in every replay`);
     assert.ok(summary.firstLevelUpSeconds.median <= 9,
-      `${mode}/${name} median first level-up ${summary.firstLevelUpSeconds.median}s exceeds 9s`);
+      `${map}/${mode}/${name} median first level-up ${summary.firstLevelUpSeconds.median}s exceeds 9s`);
   }
   if (tiers.length && !only.length) {
-    assert.ok(summary.firstLevelUpSeconds.median <= 9, `${mode}/${name} median first level-up exceeds 9s`);
-    if (!openingOnly) assert.ok(summary.victories / runs.length >= (casual ? .75 : .90), `${mode}/${name} misses the clear-rate target`);
+    assert.ok(summary.firstLevelUpSeconds.median <= 9, `${map}/${mode}/${name} median first level-up exceeds 9s`);
+    if (!openingOnly) assert.ok(summary.clearRate >= (casual ? .75 : .90), `${map}/${mode}/${name} misses the clear-rate target`);
   }
-  console.log(`${mode}/${name} ${JSON.stringify(summary)}`);
-  return { mode, viewport: name, dimensions, midpoint: mode === "energy" ? "50% energy" : "7:30", summary, ...(probes && { probes }), runs };
+  console.log(`${map}/${mode}/${name} ${JSON.stringify(summary)}`);
+  return { map, mode, viewport: name, dimensions, midpoint: mode === "energy" ? "50% energy" : "7:30", summary, ...(probes && { probes }), runs };
 }
 
 const { A, game } = instance(seeds[0], viewports.portrait);
 const availableModes = A.Modes ? ["classic", "energy"] : [Number.isFinite(game.energyPct) ? "energy" : "classic"];
 const modes = requestedMode === "both" ? ["classic", "energy"] : [requestedMode || game.mode?.id || availableModes[0]];
 for (const mode of modes) if (!availableModes.includes(mode)) throw new Error("Selected revision does not support " + mode);
+const maps = requestedMap === "both" ? ["office", "server"] : [requestedMap];
+if (maps.includes("server") && !A.Maps?.server) throw new Error("Selected revision does not support the server map");
 const names = viewport === "all" ? Object.keys(viewports) : [viewport];
 let bossRegression;
-if (!revision && A.mobTier) {
+if (!revision && A.mobTier && maps.includes("office")) {
   const baseline = readSources(bossBaselineRevision);
   const snapshots = Object.fromEntries(modes.map(mode => {
-    const actual = bossSnapshot(mode, viewports.portrait, sources);
-    assert.deepEqual(actual, bossSnapshot(mode, viewports.portrait, baseline), `${mode} bosses diverged from ${bossBaselineRevision}`);
+    const actual = bossSnapshot("office", mode, viewports.portrait, sources);
+    assert.deepEqual(actual, bossSnapshot("office", mode, viewports.portrait, baseline), `${mode} office bosses diverged from ${bossBaselineRevision}`);
     return [mode, actual.map(({ phases, ...entry }) => ({ ...entry,
       phases: phases.map(({ blockedFloor, readyFloor, attacks }) => ({ blockedFloor, readyFloor,
         attacks: attacks.map(({ cooldown, rush, bullets, warnings, summons }) => ({ cooldown, rush,
           projectiles: bullets.length, warnings: warnings.length, summons })) })) }))];
   }));
   bossRegression = { baseline: bossBaselineRevision, snapshots };
-  console.log(`Boss snapshots match ${bossBaselineRevision}: ${modes.map(mode => mode + " 6/6").join(", ")}`);
+  console.log(`Office boss snapshots match ${bossBaselineRevision}: ${modes.map(mode => mode + " 6/6").join(", ")}`);
 }
-const scenarios = modes.flatMap(mode => names.map(name => scenario(mode, name, viewports[name], Boolean(A.Modes))));
+let serverBossRegression;
+if (maps.includes("server") && !revision) {
+  const snapshots = Object.fromEntries(modes.map(mode => [mode, bossSnapshot("server", mode, viewports.portrait, sources)]));
+  if (recordServerBaseline) fs.writeFileSync(serverBaselineFile, JSON.stringify(snapshots, null, 2) + "\n");
+  const expected = JSON.parse(fs.readFileSync(serverBaselineFile, "utf8"));
+  for (const mode of modes) assert.deepEqual(snapshots[mode], expected[mode], `${mode} server bosses diverged from the recorded baseline`);
+  serverBossRegression = { baseline: "tools/fixtures/boss-server.json", matched: Object.fromEntries(modes.map(mode => [mode, snapshots[mode].length])) };
+  console.log(`Server boss snapshots ${recordServerBaseline ? "recorded" : "matched"}: ${modes.map(mode => mode + " 6/6").join(", ")}`);
+}
+const scenarios = maps.flatMap(map => modes.flatMap(mode => names.map(name => scenario(map, mode, name, viewports[name], Boolean(A.Modes)))));
 const report = {
   steering: casual ? "600ms checks, 110-unit bullet scan" : "200ms checks, 160-unit bullet scan",
   initialSave: "empty", damageEnabled: true, maxSeconds: limit, revision: revision || null,
   tickSeconds: tick, seeds, openingOnly,
   ...(bossRegression && { bossRegression }),
+  ...(serverBossRegression && { serverBossRegression }),
   ...(scenarios.length === 1 ? scenarios[0] : { scenarios })
 };
 if (output) fs.writeFileSync(path.join(root, "_codex", "test", path.basename(output)), JSON.stringify(report, null, 2) + "\n");

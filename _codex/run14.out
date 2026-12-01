@@ -1,0 +1,43 @@
+已完成第 4 項。開啟 [index.html](/D:/GAME/survivors-web-work/index.html) 即可離線遊玩。標題可預覽兩張地圖，並記住上次選擇。**深夜機房**支援經典時間制與除錯能量制，使用快取的機櫃、線槽、散熱格柵與微閃狀態燈地面。機櫃可自由穿越。
+
+### 深夜機房頭目
+
+三名頭目在經典 **5:00／10:00／15:00** 或能量 **30%／60%／90%** 登場，無盡沿用既有倍率。各階段的血量門檻為 68%／34%／0%。
+
+| 頭目 | 生命／接觸傷害／基礎跑速 | 第一 → 第二 → 第三階段 |
+| --- | --- | --- |
+| 機櫃過熱核心 | 5,200／22／70 | 過熱區（22 傷害）→ 加入外擴熱環（15.84）→ 加入側邊延時過熱區 |
+| 斷線路由巨獸 | 12,500／27／78 | 封包光束（24.84）→ 預告節點後瞬移，抵達有 0.55 秒接觸寬限 → 抵達時召喚四個失控封包 |
+| 機房總斷電災難 | 24,500／33／85 | 預警電湧（36.3）→ 地面壓暗，綠色照明圈外受 28.05 傷害 → 加入錯開時間的電湧 |
+
+三名頭目都有程序繪製造型、登場橫幅及圖鑑條目。兩種模式均驗證了九個階段的預警與招式。 [選圖](/D:/GAME/survivors-web-work/_codex/test/item4-landscape-server-classic-title-selector.png) · [機房地面](/D:/GAME/survivors-web-work/_codex/test/item4-desktop-server-classic-floor.png) · [過熱核心](/D:/GAME/survivors-web-work/_codex/test/item4-desktop-server-classic-boss-heat.png) · [路由巨獸](/D:/GAME/survivors-web-work/_codex/test/item4-portrait-server-energy-boss-router.png) · [總斷電災難](/D:/GAME/survivors-web-work/_codex/test/item4-desktop-server-classic-boss-blackout.png)
+
+### 存檔與驗收
+
+**存檔 v6** 將 v4、v5 的舊紀錄歸入 AI 辦公室的對應模式，保留既有點數、強化、解鎖、圖鑑和設定。四種地圖與模式組合各自保存最高單局點數、存活時間、擊倒數、最高無盡里程碑及勝場。勝利與結算會顯示地圖。兩份遷移樣本均通過。
+
+15 支 JS／CJS 通過語法檢查。Chrome 從 `file://` 跑完 **530 項檢查**，頁面 Console **0 錯誤、0 警告**。以下各組在 1×／1.5×／2× 均量得 **60.00 FPS**，包含深夜機房的無盡密集頭目戰。
+
+| 視窗 | 辦公室經典 | 辦公室能量 | 機房經典 | 機房能量 |
+| --- | ---: | ---: | ---: | ---: |
+| 1280 × 800 | 73 | 73 | 18 | 15 |
+| 390 × 844 | 72 | 72 | 15 | 18 |
+| 844 × 390 | 72 | 72 | 15 | 15 |
+
+### 固定種子重播
+
+標準與慢反應各跑 60 局。四組的首升中位數分別都為 **7.53 秒**與 **7.97 秒**。AI 辦公室的頭目快照在兩種模式各 **6／6** 與 `92e73d5` 相符，60 局辦公室重播也與第七輪逐局一致。深夜機房已建立獨立快照基準，兩種模式各 **6／6** 通過比對。
+
+| 地圖／模式 | 標準通關 | 慢反應通關 | 無盡達成 3／4／5 座的局數，標準｜慢反應 |
+| --- | ---: | ---: | --- |
+| 辦公室／經典 | 15/15 | 15/15 | 15／0／0 ｜ 15／0／0 |
+| 辦公室／能量 | 14/15 | 15/15 | 1／4／9 ｜ 1／5／9 |
+| 機房／經典 | 15/15 | 15/15 | 15／0／0 ｜ 15／0／0 |
+| 機房／能量 | 15/15 | 14/15 | 1／6／8 ｜ 1／4／9 |
+
+四組均達到標準 90%、慢反應 75% 的門檻。 [標準重播](/D:/GAME/survivors-web-work/_codex/test/replay-item4-standard.json) · [慢反應重播](/D:/GAME/survivors-web-work/_codex/test/replay-item4-casual.json) · [機房快照基準](/D:/GAME/survivors-web-work/tools/fixtures/boss-server.json)
+
+**檔案更新**包括 `index.html`、`style.css`、`js/` 下的地圖、頭目、介面與存檔程式，以及 `tools/` 下的瀏覽器驗收、重播和測試樣本。12 份瀏覽器報告與 16 張截圖位於 `_codex/test/`。 [README](/D:/GAME/survivors-web-work/README.md) · [企劃書](/D:/GAME/survivors-web-work/企劃書.md) · [架構文件第八輪](/D:/GAME/survivors-web-work/docs/ARCHITECTURE.md:426)
+
+**仍待驗證**的是手機實機效能、iOS Safari 音訊與真人長局難度。本輪手機畫幅由桌面 Chrome 模擬。
+

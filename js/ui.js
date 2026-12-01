@@ -21,28 +21,29 @@
   const speedLabel = value => value + "×";
   const modeSwitchHint = "回到標題畫面可切換遊戲模式。";
   const endlessRecordLabel = "最高無盡里程碑";
+  const scoreRecordLabel = "最高單局點數";
   const modeCopy = {
     classic: {
       description: "15 分鐘生存挑戰",
       tutorial: "頭目在 5:00、10:00、15:00 登場。",
-      win: "已擊倒 15:00 登場的最終頭目，生產環境重新上線！",
+      win: "已擊倒 15:00 登場的最終頭目，",
       lose: "值班結束。下次再挑戰最終頭目。",
       endlessLose: "無盡值班結束。下次再挑戰下一位頭目。"
     },
     energy: {
       description: "擊倒敵人，累積能量",
       tutorial: "擊倒敵人累積能量，達到 30%、60%、90% 時頭目登場。",
-      win: "除錯能量已達 100%，生產環境重新上線！",
+      win: "除錯能量已達 100%，",
       lose: "值班結束。下次再累積能量挑戰頭目。",
       endlessLose: "超頻值班結束。下次再挑戰下一輪頭目。"
     }
   };
-  function recordStats(save, modeId, showEndless = false) {
-    const record = save.records[modeId];
+  function recordStats(record, modeId, showEndless = false) {
     const stats = modeId === "energy"
       ? [["最高除錯能量", formatEnergy(record.energy)], ["最快通關", record.clearTime ? formatTime(record.clearTime) : "尚未通關"]]
       : [["最久存活", formatTime(record.time)], ["最多擊倒", number(record.kills)]];
     if (showEndless) stats.push([endlessRecordLabel, number(record.endlessMilestone)]);
+    stats.push(["勝場", number(record.wins)]);
     return stats;
   }
   const collectionNames = { weapons: "武器", passives: "被動強化", enemies: "敵人", evolutions: "武器進化" };
@@ -120,9 +121,21 @@
           }).join("") + '</div></fieldset>';
       }
 
+      function mapSelector() {
+        return '<fieldset class="map-selector"><legend>選擇地圖</legend><div class="map-options">' +
+          Object.values(AOS.Maps).map(({ id, name }) => {
+            const input = "game-map-" + id;
+            const checked = g.map.id === id ? " checked" : "";
+            return '<div class="map-choice"><input type="radio" name="game-map" id="' + input + '" value="' + id +
+              '" data-action="map" ' + valueAttr(id) + checked + '><label class="map-option" for="' + input + '">' +
+              art("map", id, "map-preview") + '<strong>' + escape(name) + '</strong></label></div>';
+          }).join("") + '</div></fieldset>';
+      }
+
       function title() {
         const character = AOS.Characters[selected];
         const weapon = AOS.WeaponDefs[character.weapon];
+        const record = g.save.records[g.map.id][g.mode.id];
         const cast = AOS.Characters.map((member, index) => {
           const locked = !unlocked(index);
           const active = index === selected;
@@ -150,11 +163,12 @@
           '<div class="cast-details"><h3>' + escape(character.name) + '</h3><div class="starting-weapon">' +
           art("icon", character.weapon) + '<div><small>起始武器</small><strong>' + escape(weapon.name) + '</strong></div></div>' +
           '<p>' + escape(character.trait) + '</p></div><div class="cast-roster">' + cast + '</div></section>' +
-          '<div class="title-actions">' + modeSelector() + cta + '<section class="record" aria-labelledby="title-record-heading">' +
-          '<div class="record-heading"><h2 id="title-record-heading">' + g.mode.name + '最高紀錄</h2><div class="record-milestone"><span>' +
-          endlessRecordLabel + '</span> <strong>' + number(g.save.records[g.mode.id].endlessMilestone) + '</strong></div></div>' +
-          '<div class="record-stats">' + recordStats(g.save, g.mode.id)
-            .map(([name, value]) => '<div><span>' + name + '</span><strong>' + value + '</strong></div>').join("") +
+          '<div class="title-actions">' + mapSelector() + modeSelector() + cta + '<section class="record" aria-labelledby="title-record-heading">' +
+          '<div class="record-heading"><h2 id="title-record-heading">' + escape(g.map.name) + ' · ' + g.mode.name + '最高紀錄</h2>' +
+          '<div class="record-score"><span>' + scoreRecordLabel + '</span><strong>' + number(record.score) + '</strong></div></div>' +
+          '<div class="record-stats">' + recordStats(record, g.mode.id, true)
+            .map(([name, value]) => '<div' + (name === endlessRecordLabel ? ' class="record-milestone"' : '') + '><span>' +
+              name + '</span><strong>' + value + '</strong></div>').join("") +
           '</div></section></div>' +
           '</main><footer class="title-footer"><p><kbd>WASD</kbd> 或 <kbd>方向鍵</kbd> 移動 <span aria-hidden="true">·</span> 手機拖曳搖桿 <span aria-hidden="true">·</span> 武器自動攻擊</p>' +
           muteButton() + '</footer></div>';
@@ -244,7 +258,7 @@
         }).join("");
         const intro = collection === "enemies"
           ? AOS.Modes.classic.name + '的' + modeCopy.classic.tutorial +
-            '在' + AOS.Modes.energy.name + '中，' + modeCopy.energy.tutorial + '威脅等級 4 起，波次會出現強化變種。' + modeSwitchHint
+            '在' + AOS.Modes.energy.name + '中，' + modeCopy.energy.tutorial + '兩張地圖各有三位專屬頭目。威脅等級 4 起，波次會出現強化變種。' + modeSwitchHint
           : "";
         return pane("圖鑑", intro, '<nav class="catalog-tabs" aria-label="圖鑑分類">' + tabs + '</nav>' +
           '<div class="pane-scroll"><p class="discovery-count">已發現 ' + count + ' / ' + entries.length + '</p>' +
@@ -324,6 +338,7 @@
       function resultView() {
         const won = g.state === "victory";
         const energy = g.mode.id === "energy";
+        const record = g.save.records[g.map.id][g.mode.id];
         const stats = [[won ? "通關時間" : "存活時間", formatTime(won ? g.clearTime : g.time)],
           ["等級", g.player.level], ["擊倒數", number(g.kills)]];
         if (g.endless) stats.push(["達成里程碑", number(g.endlessMilestones?.count)], ["里程碑點數", "+" + number(g.endlessMilestonePoints)]);
@@ -333,15 +348,17 @@
           stats.unshift(["除錯能量", formatEnergy(g.endless ? 100 : g.energyPct)]);
         }
         const copy = modeCopy[g.mode.id];
-        const message = won ? copy.win : g.endless ? copy.endlessLose : copy.lose;
+        const restored = g.map.id === "server" ? "機房恢復供電！" : "生產環境重新上線！";
+        const message = won ? copy.win + restored : g.endless ? copy.endlessLose : copy.lose;
         return '<div class="shade"><section class="pane wide result-pane ' + (won ? 'win-pane' : 'lose-pane') + '" role="dialog" aria-modal="true" aria-labelledby="pane-title">' +
           '<div class="result-header"><span class="result-symbol" aria-hidden="true">' + (won ? '✓' : '×') + '</span><h2 id="pane-title">' +
-          (won ? "勝利" : "系統崩潰") + '</h2><span class="result-mode">' + g.mode.name + (g.endless ? ' · 無盡模式' : '') +
-          '</span><p>' + message + '</p></div>' +
+          (won ? "勝利" : "系統崩潰") + '</h2><div class="result-run"><span class="result-map">' + escape(g.map.name) +
+          '</span><span class="result-mode">' + g.mode.name + (g.endless ? ' · 無盡模式' : '') +
+          '</span></div><p>' + message + '</p></div>' +
           '<div class="pane-scroll result-scroll"><div class="result-stats">' + stats.map(([name, value]) =>
             '<div><span>' + name + '</span><strong>' + value + '</strong></div>').join("") + '</div>' +
           '<div class="result-record' + (g.newRecord ? ' new-record' : '') + '"><strong>' + (g.newRecord ? "新紀錄！" : "最高紀錄") + '</strong>' +
-          recordStats(g.save, g.mode.id, g.endless || g.save.records[g.mode.id].endlessMilestone)
+          [...recordStats(record, g.mode.id, g.endless || record.endlessMilestone), [scoreRecordLabel, number(record.score)]]
             .map(([name, value]) => '<span>' + name + ' <b>' + value + '</b></span>').join("") +
           '</div>' + weaponsChart() + '</div>' +
           '<div class="result-actions">' + (won ? button("endless", "繼續無盡模式", "primary", 'data-default="true"') :
@@ -354,7 +371,7 @@
         const trackMax = energy ? 100 : g.mode.milestones.at(-1);
         const heading = energy ? "除錯能量" : "存活時間";
         const milestones = g.mode.milestones.map((value, index) => {
-          const type = AOS.BossTypes[index];
+          const type = g.map.bosses[index];
           const milestone = energy ? formatEnergy(value) : formatTime(value);
           const label = milestone + " " + AOS.EnemyDefs[type].name;
           return '<span class="hud-milestone ' + g.mode.id + '-tick" data-milestone="' + value + '" style="--milestone:' + (value / trackMax * 100) +
@@ -511,6 +528,7 @@
           if (kind === "bot") AOS.Art.bot(ctx, Number(id), w / 2, h * 0.48,
             unit * (feature ? 0.71 : 0.76), moving ? now / 1000 : 0);
           if (kind === "icon") AOS.Art.icon(ctx, id, w / 2, h / 2, unit * 0.86);
+          if (kind === "map") AOS.Art.mapPreview(ctx, id, w, h);
         }
         artworkDirty = false;
       }
@@ -584,9 +602,10 @@
         }
         const nextView = g.state + "/" + page;
         const showHud = g.state !== "title";
-        if (showHud && (hud.hidden || hud.dataset.mode !== g.mode.id)) {
+        if (showHud && (hud.hidden || hud.dataset.mode !== g.mode.id || hud.dataset.map !== g.map.id)) {
           hud.innerHTML = hudLayout();
           hud.dataset.mode = g.mode.id;
+          hud.dataset.map = g.map.id;
           const names = ["hud-level", "hud-hp-number", "hud-endless", "hud-time", "hud-kills", "hud-energy-value", "hud-threat", "hud-threat-toast", "hud-variant-toast",
             "hud-next-milestone", "hud-milestone-target", "milestone-track", "xp-track", "hp-track", "hud-track", "speed-button",
             "hud-gear", "tutorial-panel", "fps-meter", "boss-health", "boss-track"];
@@ -634,9 +653,9 @@
             dialog.querySelector("[data-default]:not(:disabled)") || dialog.querySelector("button:not(:disabled)");
           target?.focus({ preventScroll: true });
         } else if (keepFocus && keepFocus[0]) {
-          const controls = Array.from(gameScreen.querySelectorAll('button:not(:disabled), input[name="game-mode"]:checked'));
+          const controls = Array.from(gameScreen.querySelectorAll('button:not(:disabled), input[type="radio"]:checked'));
           const same = controls.find(item => item.dataset.action === keepFocus[0] &&
-            (keepFocus[0] === "mode" || item.dataset.value === keepFocus[1]) && !item.closest("[inert]"));
+            (item.type === "radio" || item.dataset.value === keepFocus[1]) && !item.closest("[inert]"));
           if (same) {
             same.focus({ preventScroll: true });
             restored = true;
@@ -734,6 +753,11 @@
         if (select.name === "game-mode") {
           g.sound("click");
           g.setMode(select.value);
+          return;
+        }
+        if (select.name === "game-map") {
+          g.sound("click");
+          g.setMap(select.value);
           return;
         }
         const key = select.dataset.setting;

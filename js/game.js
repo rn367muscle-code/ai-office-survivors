@@ -33,6 +33,7 @@
       this.camera = { x: 0, y: 0 };
       this.state = "title";
       this.runMode = null;
+      this.runMap = null;
       this.charIndex = 0;
       this.visualTime = 0;
       this.time = 0;
@@ -193,6 +194,10 @@
       return this.runMode ?? A.Modes[this.settings.mode] ?? A.Modes.energy;
     }
 
+    get map() {
+      return this.runMap ?? A.Maps[this.settings.map] ?? A.Maps.office;
+    }
+
     setMode(id) {
       if (this.state === "title" && A.Modes[id] && this.settings.mode !== id) {
         this.commitSave(save => { save.settings.mode = id; });
@@ -201,11 +206,26 @@
       return this.mode.id;
     }
 
-    start(index = this.charIndex, modeId = this.mode.id) {
+    setMap(id) {
+      if (this.state === "title" && A.Maps[id] && this.settings.map !== id) {
+        this.commitSave(save => { save.settings.map = id; });
+        this.ui.render();
+      }
+      return this.map.id;
+    }
+
+    start(index = this.charIndex, modeId = this.mode.id, mapId = this.map.id) {
       const mode = A.Modes[modeId] ?? this.mode;
+      const map = A.Maps[mapId] ?? this.map;
       if (this.player && this.state !== "title") this.settle();
-      if (this.settings.mode !== mode.id) this.commitSave(save => { save.settings.mode = mode.id; });
+      if (this.settings.mode !== mode.id || this.settings.map !== map.id) {
+        this.commitSave(save => {
+          save.settings.mode = mode.id;
+          save.settings.map = map.id;
+        });
+      }
       this.runMode = mode;
+      this.runMap = map;
       this.charIndex = clamp(Number.isFinite(index) ? Math.floor(index) : 0, 0, A.Characters.length - 1);
       const character = A.Characters[this.charIndex];
       this.runPerks = { ...this.save.perks };
@@ -272,6 +292,7 @@
     toTitle() {
       if (this.player && this.state !== "title") this.settle();
       this.runMode = null;
+      this.runMap = null;
       this.transition("title");
     }
 
@@ -310,9 +331,8 @@
         supplyDropped: Boolean(this.spawnLoot("supply", p.x + 40 * p.face, p.y))
       };
       this.sound("milestone");
-      const modeId = this.mode.id;
       this.commitSave(save => {
-        const record = save.records[modeId];
+        const record = save.records[this.map.id][this.mode.id];
         if (record.endlessMilestone >= milestones.count) return false;
         record.endlessMilestone = milestones.count;
         this.newRecord = true;
@@ -412,6 +432,9 @@
       } else if (key === "mode") {
         this.setMode(value);
         return;
+      } else if (key === "map") {
+        this.setMap(value);
+        return;
       } else {
         value = Boolean(value);
       }
@@ -458,8 +481,9 @@
       A.Save.write(this.save);
     }
 
-    settle() {
+    settle(won = false) {
       const mode = this.mode;
+      const mapId = this.map.id;
       const points = Math.floor(this.time / 3 + this.kills * 0.67) + this.bossKills * 105 +
         this.bonusPoints + this.endlessMilestonePoints;
       this.earned = Math.max(this.earned, points);
@@ -469,9 +493,13 @@
           save.points = Math.min(Number.MAX_SAFE_INTEGER, save.points + delta);
           this.paidPoints = this.earned;
         }
-        const improved = mode.updateRecord(this, save.records[mode.id]);
+        const record = save.records[mapId][mode.id];
+        if (won) record.wins = Math.min(Number.MAX_SAFE_INTEGER, record.wins + 1);
+        const scoreRecord = this.earned > record.score;
+        if (scoreRecord) record.score = this.earned;
+        const improved = mode.updateRecord(this, record) || scoreRecord;
         if (improved) this.newRecord = true;
-        return improved || delta > 0;
+        return improved || delta > 0 || won;
       });
     }
 
@@ -554,7 +582,7 @@
           this.enemyBullets.clear();
           this.warnings.clear();
           this.clearTime = this.time;
-          this.settle();
+          this.settle(true);
           this.transition("victory");
         } else {
           mode.announceDefeat(this, type);
@@ -840,6 +868,7 @@
       const halfW = this.width / (this.zoom * 2) + 100;
       const halfH = this.height / (this.zoom * 2) + 100;
       A.Art.floor(ctx, this);
+      if (this.map.id === "server") A.Enemies.drawBlackout(ctx, this, halfW, halfH);
       for (const item of this.gems.items) {
         if (Math.abs(item.x - x) < halfW && Math.abs(item.y - y) < halfH) A.Art.loot(ctx, item, this.visualTime);
       }

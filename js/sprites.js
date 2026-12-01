@@ -249,6 +249,7 @@
   }
 
   function enemyBody(ctx, type) {
+    if (AOS.ServerBossArt.drawBody(ctx, type)) return;
     const c = ENEMY_COLOR[type] || ENEMY_COLOR.bug;
     switch (type) {
       case 'bug':
@@ -507,7 +508,7 @@
     ctx.translate(e.x, e.y);
     oval(ctx, 0, e.r * .73, e.r, e.r * .34, 'rgba(4,9,18,.5)');
     if (e.elite || e.boss) {
-      const ring = e.boss ? ENEMY_COLOR[e.type] : '#ffd77d';
+      const ring = e.boss ? ENEMY_COLOR[e.type] || AOS.EnemyDefs[e.type].color : '#ffd77d';
       ctx.globalAlpha = .45 + swing * .1;
       oval(ctx, 0, e.r * .58, e.r * 1.16, e.r * .55, null, ring, 1.5);
       ctx.globalAlpha = .13;
@@ -560,7 +561,7 @@
       stamp(ctx, variantSprite(id));
       return;
     }
-    if (ENEMY_COLOR[id]) {
+    if (AOS.EnemyDefs?.[id]) {
       ctx.scale(.63, .63);
       enemyBody(ctx, id);
       return;
@@ -835,7 +836,7 @@
     oval(ctx,-21,10,2.7,2.1,'#303e4f');
   }
 
-  function floor(ctx, g) {
+  function officeFloor(ctx, g) {
     const hw = g.width / g.zoom / 2 + 40;
     const hh = g.height / g.zoom / 2 + 40;
     const left = g.camera.x - hw;
@@ -858,6 +859,33 @@
         stamp(ctx,prop,px,py);
       }
     }
+  }
+
+  const floors = { office: officeFloor, server: AOS.ServerFloor.draw };
+
+  function floor(ctx, g) {
+    floors[g.map.id](ctx, g);
+  }
+
+  function mapPreview(ctx, id, width, height) {
+    if (width < 1 || height < 1) return;
+    if (id === 'server') {
+      AOS.ServerFloor.preview(ctx, width, height);
+      return;
+    }
+    ctx.save();
+    ctx.translate(width / 2, height / 2);
+    const scale = Math.max(width / 230, height / 110);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = tilePattern(ctx) || '#172233';
+    ctx.fillRect(-width / scale / 2, -height / scale / 2, width / scale, height / scale);
+    ctx.translate(-53, -21);
+    desk(ctx);
+    ctx.translate(114, 32);
+    desk(ctx);
+    ctx.translate(-49, -22);
+    plant(ctx);
+    ctx.restore();
   }
 
   function effects(ctx, g, halfW, halfH) {
@@ -1095,5 +1123,5 @@
     ctx.restore();
   }
 
-  AOS.Art = { floor, player, enemy, loot, effects, overlay, title, bot, icon, logo };
+  AOS.Art = { floor, player, enemy, loot, effects, overlay, title, bot, icon, logo, mapPreview };
 })(window.AOS);

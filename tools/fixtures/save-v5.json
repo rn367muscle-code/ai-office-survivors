@@ -1,0 +1,13 @@
+{
+  "version": 5,
+  "points": 681,
+  "records": {
+    "classic": {"time": 1394.5, "kills": 3010, "endlessMilestone": 3},
+    "energy": {"time": 1086.25, "kills": 4098, "energy": 100, "clearTime": 602.5, "endlessMilestone": 5}
+  },
+  "perks": {"hp": 2, "revive": 1},
+  "unlocked": [0, 1, 2, 3],
+  "seen": {"weapons": ["laser"], "passives": ["focus"], "enemies": ["prod", "burst"], "evolutions": ["laser"]},
+  "settings": {"muted": false, "sfx": 0.62, "music": 0.25, "shake": false, "numbers": true, "quality": "high", "joystick": "floating", "fps": true, "speed": 2, "mode": "energy"},
+  "tutorialSeen": true
+}

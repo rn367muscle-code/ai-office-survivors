@@ -19,6 +19,12 @@
   define("blue", "藍色當機畫面", "經典時間制 5:00、除錯能量制 30% 時登場。隨生命下降加入環射、區域攻擊與召喚。", "#67acff", 52, 5200, 70, 22, 25);
   define("zombie", "殭屍程序", "經典時間制 10:00、除錯能量制 60% 時登場。會召喚殘存程序並發動扇形攻勢。", "#b2ef9d", 55, 12500, 78, 27, 34);
   define("prod", "生產環境爆炸", "經典時間制 15:00、除錯能量制 90% 時登場。火線與環射隨階段交錯，擊倒後過關。", "#ff9176", 59, 24500, 85, 33, 44);
+  define("heat", "機櫃過熱核心", "深夜機房 5:00／30% 頭目。散熱孔噴發、熱波向外擴散，第三階段會連續標記過熱區。", "#ffb56f", 52, 5200, 70, 22, 25);
+  define("router", "斷線路由巨獸", "深夜機房 10:00／60% 頭目。發射封包光束，沿連線節點轉移，最後帶來四枚失控封包。", "#c7b6ff", 55, 12500, 78, 27, 34);
+  define("blackout", "機房總斷電災難", "深夜機房 15:00／90% 頭目。避開電力突波，停電時進入綠色緊急照明區。擊倒後過關。", "#ff9490", 59, 24500, 85, 33, 44);
+  define("packet", "失控封包", "斷線路由巨獸轉移時放出的快速封包。", "#c7b6ff", 11, 14, 137, 7, 1);
+
+  for (const id of ["blue", "zombie", "prod", "heat", "router", "blackout"]) defs[id].boss = true;
 
   // Weight columns cover tiers 4, 5–6, 7–9 and 10+ respectively.
   const variants = {
@@ -56,6 +62,11 @@
   const bulletColors = { blue: "#ff758b", zombie: "#ff967b", prod: "#ff695d", popup: "#ffad79", burst: variants.burst.color };
   const dangerColor = "#ff7d87";
   const phaseThresholds = [0.68, 0.34, 0];
+  const serverWarnings = {
+    "heat-zone": "#ffb76e", "heat-ring": "#ffb76e", "packet-beam": "#d8bcff",
+    "link-node": "#bca7ff", "power-surge": "#ff938f", "safe-zone": "#aaffb7"
+  };
+  const pulse = { start: 55, end: 197, halfWidth: 10, duration: 0.74 };
 
   function init(g) {
     g.enemyBullets = new A.Pool(400);
@@ -91,7 +102,7 @@
   function spawn(g, type, x, y, elite = false, wave = false, isFragment = false) {
     if (!g.enemyPool.free.length) return null;
     const d = defs[type];
-    const isBoss = type === "blue" || type === "zombie" || type === "prod";
+    const isBoss = d.boss === true;
     const mob = isBoss ? null : g.director.mobTier;
     const variant = wave && mob && !elite && !isFragment ? rollVariant(g, mob.tier) : null;
     if (Number.isFinite(x) === false || Number.isFinite(y) === false) {
@@ -107,7 +118,7 @@
     if (mob) hp *= mob.hp * (elite ? 4.5 : 1) * (isFragment ? fragment.hp : variant?.hp ?? 1);
     else if (g.endless) {
       const round = g.mode.endlessRound(g);
-      hp = defs.prod.hp * (1 + round * 0.31 + round * round * 0.04);
+      hp = defs[(g.map?.bosses ?? A.BossTypes).at(-1)].hp * (1 + round * 0.31 + round * round * 0.04);
     }
     const id = ++g.director.uid;
     const enemy = g.enemyPool.use({
@@ -117,7 +128,7 @@
       sepX: 0, sepY: 0, pullX: 0, pullY: 0, aim: 0,
       cooldown: isBoss ? 2.9 : (type === "spam" ? 1.5 : 1.1) + Math.random() * 1.55,
       windup: 0, rush: 0, variant, fragment: isFragment, variantMet: false,
-      armorHits: variant?.hits ?? 0, burstLeft: 0
+      armorHits: variant?.hits ?? 0, burstLeft: 0, contactSafeUntil: 0
     });
     if (enemy && !isFragment) g.discover("enemies", type);
     return enemy;
@@ -133,7 +144,8 @@
   }
 
   function spawnBoss(g, index) {
-    const type = A.BossTypes[index % A.BossTypes.length];
+    const bosses = g.map?.bosses ?? A.BossTypes;
+    const type = bosses[index % bosses.length];
     const dx = Math.max(108, Math.min(365, g.width / g.zoom * 0.33));
     const dy = Math.max(94, Math.min(150, g.height / g.zoom * 0.24));
     const shortLandscape = g.height < 480 && g.width > g.height;
@@ -144,7 +156,7 @@
     g.boss = spawn(g, type, g.player.x - dx * g.player.face, g.player.y + dy * (shortLandscape ? 0.72 : -1));
     if (!g.boss) return;
     g.boss.milestone = index;
-    g.announce(defs[type].name, index < A.BossTypes.length ? "頭目出現" : "無盡模式｜頭目出現", 2.8);
+    g.announce(defs[type].name, index < bosses.length ? "頭目出現" : "無盡模式｜頭目出現", 2.8);
     g.sound("warning");
     g.effect("boss", g.boss.x, g.boss.y, defs[type].color, 26);
   }
@@ -246,7 +258,8 @@
   }
 
   function warning(g, e, type, x, y, size, angle, delay, damage) {
-    g.warnings.use({ type, x, y, size, angle, delay, life: delay, damage, fired: false, owner: e.id });
+    return g.warnings.use({ type, x, y, size, angle, delay, life: delay, damage, fired: false,
+      owner: e.id, contacted: false, summons: 0, linkX: 0, linkY: 0 });
   }
 
   function clearHazards(g, owner) {
@@ -266,12 +279,53 @@
     g.effect("boss", e.x, e.y, defs[e.type].color, 12);
   }
 
+  const serverAttacks = {
+    heat(g, e, aim, attack) {
+      const p = g.player;
+      const damage = defs.heat.damage;
+      warning(g, e, "heat-zone", p.x, p.y, 72, 0, 0.94, damage);
+      if (e.phase === 1) return 1.1;
+      warning(g, e, "heat-ring", e.x, e.y, pulse.end, 0, 0.80, damage * 0.72);
+      if (e.phase === 3) {
+        const side = attack % 2 ? -1 : 1;
+        warning(g, e, "heat-zone", p.x - Math.sin(aim) * 77 * side, p.y + Math.cos(aim) * 77 * side, 67, 0, 1.34, damage);
+      }
+      return 1.57;
+    },
+    router(g, e, aim, attack) {
+      const p = g.player;
+      const damage = defs.router.damage;
+      warning(g, e, "packet-beam", e.x + Math.cos(aim) * 215, e.y + Math.sin(aim) * 215, 215, aim, 0.87, damage * 0.92);
+      if (e.phase === 1) return 1.02;
+      const angle = Math.atan2(e.y - p.y, e.x - p.x) + (attack % 2 ? -1 : 1) * 1.95;
+      const node = warning(g, e, "link-node", p.x + Math.cos(angle) * 169, p.y + Math.sin(angle) * 169, e.r, 0, 1.14, 0);
+      if (!node) return 1.02;
+      node.summons = e.phase === 3 ? 4 : 0;
+      node.linkX = e.x;
+      node.linkY = e.y;
+      return 1.3;
+    },
+    blackout(g, e, aim, attack) {
+      const p = g.player;
+      const damage = defs.blackout.damage;
+      if (e.phase === 1) {
+        warning(g, e, "power-surge", p.x, p.y, 395, aim, 1.05, damage * 1.1);
+        return 1.2;
+      }
+      const direction = aim + (attack % 2 ? -1 : 1) * Math.PI / 2;
+      warning(g, e, "safe-zone", p.x + Math.cos(direction) * 128, p.y + Math.sin(direction) * 128, 86, 0, 1.62, damage * 0.85);
+      if (e.phase === 3) warning(g, e, "power-surge", p.x, p.y, 395, aim, 1.94, damage * 1.1);
+      return e.phase === 3 ? 2.1 : 1.77;
+    }
+  };
+
   function fireAt(g, e, aim) {
     const p = g.player;
     const phase = e.phase;
     const d = defs[e.type];
     const attack = e.phaseAttack++;
     e.attack++;
+    if (serverAttacks[e.type]) return serverAttacks[e.type](g, e, aim, attack);
     const cross = (x, y, angle) => warning(g, e, "line", x, y, 440, angle, 1.08, d.damage * 1.15);
     if (e.type === "blue") {
       if (phase === 1) {
@@ -317,16 +371,18 @@
       e.phaseAttack = 0;
       e.phaseReady = Infinity;
       e.cooldown = Math.min(e.cooldown, 1.3);
-      g.announce(defs[e.type].name, e.phase === 2 ? "第二階段" : "第三階段", 1.8);
+      const stage = e.phase === 2 ? "第二階段" : "第三階段";
+      const tip = e.type === "blackout" ? stage + "｜停電時進入綠色照明區" : stage;
+      g.announce(defs[e.type].name, tip, 1.8);
       g.effect("boss", e.x, e.y, defs[e.type].color, 24);
       g.sound("warning");
     }
     e.cooldown -= dt;
     if (e.cooldown <= 0) {
-      fireAt(g, e, e.aim);
+      const attackDuration = fireAt(g, e, e.aim);
       e.windup = 0;
-      if (e.phaseReady === Infinity) e.phaseReady = g.time + 1.4;
-      e.cooldown = (e.type === "blue" ? 4.0 : 3.65) - 0.42 * (e.phase - 1);
+      if (e.phaseReady === Infinity) e.phaseReady = g.time + (attackDuration ?? 1.4);
+      e.cooldown = (e.type === "blue" || e.type === "heat" ? 4.0 : 3.65) - 0.42 * (e.phase - 1);
     } else if (e.cooldown < 0.64 && e.windup === 0) {
       e.windup = e.cooldown;
       e.aim = aim;
@@ -484,6 +540,27 @@
     }
   }
 
+  function pulseRadius(w) {
+    return pulse.start + (pulse.end - pulse.start) * clamp(-w.life / pulse.duration, 0, 1);
+  }
+
+  function lineHazard(type) {
+    return type === "line" || type === "packet-beam" || type === "power-surge";
+  }
+
+  function activateNode(g, w) {
+    const e = g.boss;
+    if (!e || e.id !== w.owner) return;
+    g.effect("boss", e.x, e.y, defs.router.color, 12);
+    e.x = w.x;
+    e.y = w.y;
+    e.vx = e.vy = e.pushX = e.pushY = e.sepX = e.sepY = 0;
+    e.contactSafeUntil = g.time + 0.55;
+    if (w.summons) summon(g, e, "packet", w.summons);
+    else g.effect("boss", e.x, e.y, defs.router.color, 12);
+    g.grid.rebuild(g.enemyPool.items);
+  }
+
   function hazards(g, dt) {
     const p = g.player;
     const active = g.enemyBullets.items;
@@ -502,18 +579,32 @@
       const w = areas[i];
       w.life -= dt;
       if (w.life > 0) continue;
+      if (w.type === "heat-ring") {
+        if (w.life < -pulse.duration) {
+          g.warnings.remove(w);
+          continue;
+        }
+        w.fired = true;
+        if (!w.contacted && Math.abs(Math.hypot(p.x - w.x, p.y - w.y) - pulseRadius(w)) < pulse.halfWidth + p.r) {
+          w.contacted = true;
+          g.hurt(w.damage);
+        }
+        if (g.state !== "playing") return;
+        continue;
+      }
       if (w.fired) {
         if (w.life < -0.24) g.warnings.remove(w);
         continue;
       }
       w.fired = true;
+      if (w.type === "link-node") activateNode(g, w);
       if (!w.damage) continue;
       const dx = p.x - w.x;
       const dy = p.y - w.y;
-      const hit = w.type === "line" ?
+      const hit = lineHazard(w.type) ?
         Math.abs(dy * Math.cos(w.angle) - dx * Math.sin(w.angle)) < 20 + p.r &&
         Math.abs(dx * Math.cos(w.angle) + dy * Math.sin(w.angle)) < w.size + p.r :
-        dx * dx + dy * dy < (w.size + p.r) ** 2;
+        w.type === "safe-zone" ? dx * dx + dy * dy > w.size ** 2 : dx * dx + dy * dy < (w.size + p.r) ** 2;
       if (hit) g.hurt(w.damage);
       if (g.state !== "playing") return;
     }
@@ -521,6 +612,7 @@
     for (const e of threats) {
       if (p.invuln > 0) break;
       if (e.fragment && g.time - e.birth < fragment.safeTime) continue;
+      if (e.contactSafeUntil > g.time) continue;
       if ((e.x - p.x) ** 2 + (e.y - p.y) ** 2 < (p.r + e.r * 0.87) ** 2) {
         g.hurt(defs[e.type].damage * (e.elite ? 1.35 : 1) * (e.mob?.dmg ?? 1) * (e.fragment ? fragment.dmg : e.variant?.dmg ?? 1));
       }
@@ -562,6 +654,73 @@
   }
 
   const dashes = [7, 5];
+  let blackoutMask;
+
+  function drawBlackout(ctx, g, halfW, halfH) {
+    if (g.boss?.type !== "blackout") return;
+    const shelter = g.warnings.items.find(w => w.type === "safe-zone");
+    if (!shelter) return;
+    if (!blackoutMask) {
+      blackoutMask = document.createElement("canvas");
+      blackoutMask.width = blackoutMask.height = 256;
+      const mask = blackoutMask.getContext("2d");
+      const glow = mask.createRadialGradient(128, 128, 35, 128, 128, 124);
+      glow.addColorStop(0, "rgba(2, 5, 13, 0)");
+      glow.addColorStop(0.6, "rgba(2, 5, 13, 0.62)");
+      glow.addColorStop(1, "rgba(2, 5, 13, 0.88)");
+      mask.fillStyle = glow;
+      mask.fillRect(0, 0, 256, 256);
+    }
+    const p = g.player;
+    const radius = Math.max(halfW + Math.abs(g.camera.x - p.x), halfH + Math.abs(g.camera.y - p.y));
+    ctx.save();
+    ctx.globalAlpha = shelter.fired ? clamp(1 + shelter.life / 0.24, 0, 1) : clamp((shelter.delay - shelter.life) * 3.6, 0, 1);
+    ctx.drawImage(blackoutMask, p.x - radius, p.y - radius, radius * 2, radius * 2);
+    ctx.restore();
+  }
+
+  function drawSpecialWarning(ctx, w, foreground, progress) {
+    if (w.type === "heat-ring") {
+      ctx.beginPath();
+      ctx.arc(0, 0, w.fired ? pulseRadius(w) : pulse.start + (pulse.end - pulse.start) * progress * 0.25, 0, TAU);
+      ctx.lineWidth = foreground ? (w.fired ? 4 : 2.5) : pulse.halfWidth * 2;
+      if (!foreground) ctx.globalAlpha *= 0.33;
+      ctx.stroke();
+      if (foreground && !w.fired) {
+        ctx.globalAlpha *= 0.55;
+        ctx.beginPath();
+        ctx.arc(0, 0, w.size, 0, TAU);
+        ctx.stroke();
+      }
+      return;
+    }
+    const r = w.size;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, TAU);
+    if (!foreground) {
+      ctx.globalAlpha *= w.fired ? 0.45 : 0.26;
+      ctx.fill();
+      return;
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    if (w.type === "link-node") {
+      ctx.moveTo(0, -r * 0.6);
+      ctx.lineTo(r * 0.6, 0);
+      ctx.lineTo(0, r * 0.6);
+      ctx.lineTo(-r * 0.6, 0);
+      ctx.closePath();
+    } else {
+      ctx.arc(0, 0, 7, 0, TAU);
+      for (let i = 0; i < 4; i++) {
+        const a = i * TAU / 4;
+        ctx.moveTo(Math.cos(a) * r * 0.82, Math.sin(a) * r * 0.82);
+        ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+    }
+    ctx.stroke();
+  }
 
   function draw(ctx, g, halfW, halfH, foreground) {
     const { x, y } = g.camera;
@@ -572,16 +731,24 @@
       ctx.save();
       ctx.translate(w.x, w.y);
       ctx.rotate(w.angle);
-      ctx.strokeStyle = ctx.fillStyle = dangerColor;
+      ctx.strokeStyle = ctx.fillStyle = serverWarnings[w.type] ?? dangerColor;
       ctx.lineWidth = fired ? 4 : 2.5;
-      ctx.globalAlpha = fired ? clamp(0.83 + w.life / 0.25, 0, 0.83) : 0.36 + progress * 0.36;
+      ctx.globalAlpha = fired ? clamp(0.83 + w.life / (w.type === "heat-ring" ? 2.1 : 0.25), 0, 0.83) : 0.36 + progress * 0.36;
       if (!fired) ctx.setLineDash(dashes);
-      if (w.type === "line") {
+      if (lineHazard(w.type)) {
         if (foreground) ctx.strokeRect(-w.size, -20, w.size * 2, 40);
         else {
           ctx.globalAlpha *= fired ? 0.66 : 0.31;
           ctx.fillRect(-w.size, -20, w.size * 2, 40);
         }
+      } else if (w.type === "heat-ring" || w.type === "link-node" || w.type === "safe-zone") {
+        if (foreground && w.type === "link-node" && !fired) {
+          ctx.beginPath();
+          ctx.moveTo(w.linkX - w.x, w.linkY - w.y);
+          ctx.lineTo(0, 0);
+          ctx.stroke();
+        }
+        drawSpecialWarning(ctx, w, foreground, progress);
       } else {
         ctx.beginPath();
         if (foreground) {
@@ -663,5 +830,5 @@
   }
 
   Object.assign(A, { EnemyDefs: defs, EnemyVariantDefs: variants,
-    Enemies: { init, schedule, move, hazards, clearHazards, healthFloor, onDeath, retireBoss, jump, draw, attackReach } });
+    Enemies: { init, schedule, move, hazards, clearHazards, healthFloor, onDeath, retireBoss, jump, draw, drawBlackout, attackReach } });
 })();

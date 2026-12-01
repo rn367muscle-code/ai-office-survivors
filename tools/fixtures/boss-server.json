@@ -1,0 +1,2486 @@
+{
+  "classic": [
+    {
+      "type": "heat",
+      "time": 300,
+      "pct": null,
+      "spawn": {
+        "hp": 5200,
+        "maxHp": 5200,
+        "r": 52,
+        "x": -156.95121951219514,
+        "y": -150,
+        "elite": false,
+        "cooldown": 2.9,
+        "phase": 1,
+        "attack": 0,
+        "phaseAttack": 0,
+        "windup": 0,
+        "rush": 0
+      },
+      "contact": 22,
+      "speed": 75.04028,
+      "phases": [
+        {
+          "blockedFloor": 3536.0000000000005,
+          "attacks": [
+            {
+              "cooldown": 4,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 72,
+                  "delay": 0.94,
+                  "damage": 22
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "heat-zone"
+                }
+              ]
+            },
+            {
+              "cooldown": 4,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 72,
+                  "delay": 0.94,
+                  "damage": 22
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "heat-zone"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 3536.0000000000005
+        },
+        {
+          "blockedFloor": 1768.0000000000002,
+          "attacks": [
+            {
+              "cooldown": 3.58,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 72,
+                  "delay": 0.94,
+                  "damage": 22
+                },
+                {
+                  "type": "heat-ring",
+                  "angle": 0,
+                  "size": 197,
+                  "delay": 0.8,
+                  "damage": 15.84
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "heat-ring"
+                },
+                {
+                  "type": "heat-zone"
+                }
+              ]
+            },
+            {
+              "cooldown": 3.58,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 72,
+                  "delay": 0.94,
+                  "damage": 22
+                },
+                {
+                  "type": "heat-ring",
+                  "angle": 0,
+                  "size": 197,
+                  "delay": 0.8,
+                  "damage": 15.84
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "heat-ring"
+                },
+                {
+                  "type": "heat-zone"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 1768.0000000000002
+        },
+        {
+          "blockedFloor": 52,
+          "attacks": [
+            {
+              "cooldown": 3.16,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 72,
+                  "delay": 0.94,
+                  "damage": 22
+                },
+                {
+                  "type": "heat-ring",
+                  "angle": 0,
+                  "size": 197,
+                  "delay": 0.8,
+                  "damage": 15.84
+                },
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 67,
+                  "delay": 1.34,
+                  "damage": 22
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "heat-ring"
+                },
+                {
+                  "type": "heat-zone"
+                },
+                {
+                  "type": "heat-zone"
+                }
+              ]
+            },
+            {
+              "cooldown": 3.16,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 72,
+                  "delay": 0.94,
+                  "damage": 22
+                },
+                {
+                  "type": "heat-ring",
+                  "angle": 0,
+                  "size": 197,
+                  "delay": 0.8,
+                  "damage": 15.84
+                },
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 67,
+                  "delay": 1.34,
+                  "damage": 22
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "heat-ring"
+                },
+                {
+                  "type": "heat-zone"
+                },
+                {
+                  "type": "heat-zone"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 0
+        }
+      ],
+      "energyReward": 0
+    },
+    {
+      "type": "router",
+      "time": 600,
+      "pct": null,
+      "spawn": {
+        "hp": 12500,
+        "maxHp": 12500,
+        "r": 55,
+        "x": -156.95121951219514,
+        "y": -150,
+        "elite": false,
+        "cooldown": 2.9,
+        "phase": 1,
+        "attack": 0,
+        "phaseAttack": 0,
+        "windup": 0,
+        "rush": 0
+      },
+      "contact": 27,
+      "speed": 89.23231200000002,
+      "phases": [
+        {
+          "blockedFloor": 8500,
+          "attacks": [
+            {
+              "cooldown": 3.65,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "packet-beam",
+                  "angle": 0.7627560263271187,
+                  "size": 215,
+                  "delay": 0.87,
+                  "damage": 24.84
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "packet-beam"
+                }
+              ]
+            },
+            {
+              "cooldown": 3.65,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "packet-beam",
+                  "angle": -2.3788366272626704,
+                  "size": 215,
+                  "delay": 0.87,
+                  "damage": 24.84
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "packet-beam"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 8500
+        },
+        {
+          "blockedFloor": 4250,
+          "attacks": [
+            {
+              "cooldown": 3.23,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "packet-beam",
+                  "angle": 0.7627560263271127,
+                  "size": 215,
+                  "delay": 0.87,
+                  "damage": 24.84
+                },
+                {
+                  "type": "link-node",
+                  "angle": 0,
+                  "size": 55,
+                  "delay": 1.14,
+                  "damage": 0
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "packet-beam"
+                },
+                {
+                  "type": "link-node",
+                  "summons": []
+                }
+              ]
+            },
+            {
+              "cooldown": 3.23,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "packet-beam",
+                  "angle": 2.7127560263271135,
+                  "size": 215,
+                  "delay": 0.87,
+                  "damage": 24.84
+                },
+                {
+                  "type": "link-node",
+                  "angle": 0,
+                  "size": 55,
+                  "delay": 1.14,
+                  "damage": 0
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "packet-beam"
+                },
+                {
+                  "type": "link-node",
+                  "summons": []
+                }
+              ]
+            }
+          ],
+          "readyFloor": 4250
+        },
+        {
+          "blockedFloor": 125,
+          "attacks": [
+            {
+              "cooldown": 2.81,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "packet-beam",
+                  "angle": 0.762756026327113,
+                  "size": 215,
+                  "delay": 0.87,
+                  "damage": 24.84
+                },
+                {
+                  "type": "link-node",
+                  "angle": 0,
+                  "size": 55,
+                  "delay": 1.14,
+                  "damage": 0
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "packet-beam"
+                },
+                {
+                  "type": "link-node",
+                  "summons": [
+                    "packet",
+                    "packet",
+                    "packet",
+                    "packet"
+                  ]
+                }
+              ]
+            },
+            {
+              "cooldown": 2.81,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "packet-beam",
+                  "angle": 2.712756026327113,
+                  "size": 215,
+                  "delay": 0.87,
+                  "damage": 24.84
+                },
+                {
+                  "type": "link-node",
+                  "angle": 0,
+                  "size": 55,
+                  "delay": 1.14,
+                  "damage": 0
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "packet-beam"
+                },
+                {
+                  "type": "link-node",
+                  "summons": [
+                    "packet",
+                    "packet",
+                    "packet",
+                    "packet"
+                  ]
+                }
+              ]
+            }
+          ],
+          "readyFloor": 0
+        }
+      ],
+      "energyReward": 0
+    },
+    {
+      "type": "blackout",
+      "time": 900,
+      "pct": null,
+      "spawn": {
+        "hp": 24500,
+        "maxHp": 24500,
+        "r": 59,
+        "x": -156.95121951219514,
+        "y": -150,
+        "elite": false,
+        "cooldown": 2.9,
+        "phase": 1,
+        "attack": 0,
+        "phaseAttack": 0,
+        "windup": 0,
+        "rush": 0
+      },
+      "contact": 33,
+      "speed": 103.36034,
+      "phases": [
+        {
+          "blockedFloor": 16660,
+          "attacks": [
+            {
+              "cooldown": 3.65,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "power-surge",
+                  "angle": -2.3788366272626753,
+                  "size": 395,
+                  "delay": 1.05,
+                  "damage": 36.300000000000004
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "power-surge"
+                }
+              ]
+            },
+            {
+              "cooldown": 3.65,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "power-surge",
+                  "angle": -2.37883662726255,
+                  "size": 395,
+                  "delay": 1.05,
+                  "damage": 36.300000000000004
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "power-surge"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 16660
+        },
+        {
+          "blockedFloor": 8330,
+          "attacks": [
+            {
+              "cooldown": 3.23,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "safe-zone",
+                  "angle": 0,
+                  "size": 86,
+                  "delay": 1.62,
+                  "damage": 28.05
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "safe-zone"
+                }
+              ]
+            },
+            {
+              "cooldown": 3.23,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "safe-zone",
+                  "angle": 0,
+                  "size": 86,
+                  "delay": 1.62,
+                  "damage": 28.05
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "safe-zone"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 8330
+        },
+        {
+          "blockedFloor": 245,
+          "attacks": [
+            {
+              "cooldown": 2.81,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "safe-zone",
+                  "angle": 0,
+                  "size": 86,
+                  "delay": 1.62,
+                  "damage": 28.05
+                },
+                {
+                  "type": "power-surge",
+                  "angle": -2.378836627269036,
+                  "size": 395,
+                  "delay": 1.94,
+                  "damage": 36.300000000000004
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "safe-zone"
+                },
+                {
+                  "type": "power-surge"
+                }
+              ]
+            },
+            {
+              "cooldown": 2.81,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "safe-zone",
+                  "angle": 0,
+                  "size": 86,
+                  "delay": 1.62,
+                  "damage": 28.05
+                },
+                {
+                  "type": "power-surge",
+                  "angle": -2.378836627269041,
+                  "size": 395,
+                  "delay": 1.94,
+                  "damage": 36.300000000000004
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "safe-zone"
+                },
+                {
+                  "type": "power-surge"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 0
+        }
+      ],
+      "energyReward": 0
+    },
+    {
+      "type": "heat",
+      "time": 1200,
+      "pct": null,
+      "spawn": {
+        "hp": 33075,
+        "maxHp": 33075,
+        "r": 52,
+        "x": -156.95121951219514,
+        "y": -150,
+        "elite": false,
+        "cooldown": 2.9,
+        "phase": 1,
+        "attack": 0,
+        "phaseAttack": 0,
+        "windup": 0,
+        "rush": 0
+      },
+      "contact": 22,
+      "speed": 90.16028,
+      "phases": [
+        {
+          "blockedFloor": 22491,
+          "attacks": [
+            {
+              "cooldown": 4,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 72,
+                  "delay": 0.94,
+                  "damage": 22
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "heat-zone"
+                }
+              ]
+            },
+            {
+              "cooldown": 4,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 72,
+                  "delay": 0.94,
+                  "damage": 22
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "heat-zone"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 22491
+        },
+        {
+          "blockedFloor": 11245.5,
+          "attacks": [
+            {
+              "cooldown": 3.58,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 72,
+                  "delay": 0.94,
+                  "damage": 22
+                },
+                {
+                  "type": "heat-ring",
+                  "angle": 0,
+                  "size": 197,
+                  "delay": 0.8,
+                  "damage": 15.84
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "heat-ring"
+                },
+                {
+                  "type": "heat-zone"
+                }
+              ]
+            },
+            {
+              "cooldown": 3.58,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 72,
+                  "delay": 0.94,
+                  "damage": 22
+                },
+                {
+                  "type": "heat-ring",
+                  "angle": 0,
+                  "size": 197,
+                  "delay": 0.8,
+                  "damage": 15.84
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "heat-ring"
+                },
+                {
+                  "type": "heat-zone"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 11245.5
+        },
+        {
+          "blockedFloor": 330.75,
+          "attacks": [
+            {
+              "cooldown": 3.16,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 72,
+                  "delay": 0.94,
+                  "damage": 22
+                },
+                {
+                  "type": "heat-ring",
+                  "angle": 0,
+                  "size": 197,
+                  "delay": 0.8,
+                  "damage": 15.84
+                },
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 67,
+                  "delay": 1.34,
+                  "damage": 22
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "heat-ring"
+                },
+                {
+                  "type": "heat-zone"
+                },
+                {
+                  "type": "heat-zone"
+                }
+              ]
+            },
+            {
+              "cooldown": 3.16,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 72,
+                  "delay": 0.94,
+                  "damage": 22
+                },
+                {
+                  "type": "heat-ring",
+                  "angle": 0,
+                  "size": 197,
+                  "delay": 0.8,
+                  "damage": 15.84
+                },
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 67,
+                  "delay": 1.34,
+                  "damage": 22
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "heat-ring"
+                },
+                {
+                  "type": "heat-zone"
+                },
+                {
+                  "type": "heat-zone"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 0
+        }
+      ],
+      "energyReward": 0
+    },
+    {
+      "type": "router",
+      "time": 1500,
+      "pct": null,
+      "spawn": {
+        "hp": 43610,
+        "maxHp": 43610,
+        "r": 55,
+        "x": -156.95121951219514,
+        "y": -150,
+        "elite": false,
+        "cooldown": 2.9,
+        "phase": 1,
+        "attack": 0,
+        "phaseAttack": 0,
+        "windup": 0,
+        "rush": 0
+      },
+      "contact": 27,
+      "speed": 106.08031199999998,
+      "phases": [
+        {
+          "blockedFloor": 29654.800000000003,
+          "attacks": [
+            {
+              "cooldown": 3.65,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "packet-beam",
+                  "angle": 0.7627560263271188,
+                  "size": 215,
+                  "delay": 0.87,
+                  "damage": 24.84
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "packet-beam"
+                }
+              ]
+            },
+            {
+              "cooldown": 3.65,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "packet-beam",
+                  "angle": -2.378836627262669,
+                  "size": 215,
+                  "delay": 0.87,
+                  "damage": 24.84
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "packet-beam"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 29654.800000000003
+        },
+        {
+          "blockedFloor": 14827.400000000001,
+          "attacks": [
+            {
+              "cooldown": 3.23,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "packet-beam",
+                  "angle": 0.7627560263272184,
+                  "size": 215,
+                  "delay": 0.87,
+                  "damage": 24.84
+                },
+                {
+                  "type": "link-node",
+                  "angle": 0,
+                  "size": 55,
+                  "delay": 1.14,
+                  "damage": 0
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "packet-beam"
+                },
+                {
+                  "type": "link-node",
+                  "summons": []
+                }
+              ]
+            },
+            {
+              "cooldown": 3.23,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "packet-beam",
+                  "angle": -0.42883662726257343,
+                  "size": 215,
+                  "delay": 0.87,
+                  "damage": 24.84
+                },
+                {
+                  "type": "link-node",
+                  "angle": 0,
+                  "size": 55,
+                  "delay": 1.14,
+                  "damage": 0
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "packet-beam"
+                },
+                {
+                  "type": "link-node",
+                  "summons": []
+                }
+              ]
+            }
+          ],
+          "readyFloor": 14827.400000000001
+        },
+        {
+          "blockedFloor": 436.1,
+          "attacks": [
+            {
+              "cooldown": 2.81,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "packet-beam",
+                  "angle": -2.378836627262574,
+                  "size": 215,
+                  "delay": 0.87,
+                  "damage": 24.84
+                },
+                {
+                  "type": "link-node",
+                  "angle": 0,
+                  "size": 55,
+                  "delay": 1.14,
+                  "damage": 0
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "packet-beam"
+                },
+                {
+                  "type": "link-node",
+                  "summons": [
+                    "packet",
+                    "packet",
+                    "packet",
+                    "packet"
+                  ]
+                }
+              ]
+            },
+            {
+              "cooldown": 2.81,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "packet-beam",
+                  "angle": -0.42883662726257427,
+                  "size": 215,
+                  "delay": 0.87,
+                  "damage": 24.84
+                },
+                {
+                  "type": "link-node",
+                  "angle": 0,
+                  "size": 55,
+                  "delay": 1.14,
+                  "damage": 0
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "packet-beam"
+                },
+                {
+                  "type": "link-node",
+                  "summons": [
+                    "packet",
+                    "packet",
+                    "packet",
+                    "packet"
+                  ]
+                }
+              ]
+            }
+          ],
+          "readyFloor": 0
+        }
+      ],
+      "energyReward": 0
+    },
+    {
+      "type": "blackout",
+      "time": 1800,
+      "pct": null,
+      "spawn": {
+        "hp": 56105,
+        "maxHp": 56105,
+        "r": 59,
+        "x": -156.95121951219514,
+        "y": -150,
+        "elite": false,
+        "cooldown": 2.9,
+        "phase": 1,
+        "attack": 0,
+        "phaseAttack": 0,
+        "windup": 0,
+        "rush": 0
+      },
+      "contact": 33,
+      "speed": 118.15,
+      "phases": [
+        {
+          "blockedFloor": 38151.4,
+          "attacks": [
+            {
+              "cooldown": 3.65,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "power-surge",
+                  "angle": 0.7627560263271378,
+                  "size": 395,
+                  "delay": 1.05,
+                  "damage": 36.300000000000004
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "power-surge"
+                }
+              ]
+            },
+            {
+              "cooldown": 3.65,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "power-surge",
+                  "angle": -2.378836627262703,
+                  "size": 395,
+                  "delay": 1.05,
+                  "damage": 36.300000000000004
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "power-surge"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 38151.4
+        },
+        {
+          "blockedFloor": 19075.7,
+          "attacks": [
+            {
+              "cooldown": 3.23,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "safe-zone",
+                  "angle": 0,
+                  "size": 86,
+                  "delay": 1.62,
+                  "damage": 28.05
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "safe-zone"
+                }
+              ]
+            },
+            {
+              "cooldown": 3.23,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "safe-zone",
+                  "angle": 0,
+                  "size": 86,
+                  "delay": 1.62,
+                  "damage": 28.05
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "safe-zone"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 19075.7
+        },
+        {
+          "blockedFloor": 561.0500000000001,
+          "attacks": [
+            {
+              "cooldown": 2.81,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "safe-zone",
+                  "angle": 0,
+                  "size": 86,
+                  "delay": 1.62,
+                  "damage": 28.05
+                },
+                {
+                  "type": "power-surge",
+                  "angle": 0.7627560263277753,
+                  "size": 395,
+                  "delay": 1.94,
+                  "damage": 36.300000000000004
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "safe-zone"
+                },
+                {
+                  "type": "power-surge"
+                }
+              ]
+            },
+            {
+              "cooldown": 2.81,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "safe-zone",
+                  "angle": 0,
+                  "size": 86,
+                  "delay": 1.62,
+                  "damage": 28.05
+                },
+                {
+                  "type": "power-surge",
+                  "angle": -2.378836627261206,
+                  "size": 395,
+                  "delay": 1.94,
+                  "damage": 36.300000000000004
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "safe-zone"
+                },
+                {
+                  "type": "power-surge"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 0
+        }
+      ],
+      "energyReward": 0
+    }
+  ],
+  "energy": [
+    {
+      "type": "heat",
+      "time": 240,
+      "pct": 30,
+      "spawn": {
+        "hp": 5200,
+        "maxHp": 5200,
+        "r": 52,
+        "x": -156.95121951219514,
+        "y": -150,
+        "elite": false,
+        "cooldown": 2.9,
+        "phase": 1,
+        "attack": 0,
+        "phaseAttack": 0,
+        "windup": 0,
+        "rush": 0
+      },
+      "contact": 22,
+      "speed": 74.03228,
+      "phases": [
+        {
+          "blockedFloor": 3536.0000000000005,
+          "attacks": [
+            {
+              "cooldown": 4,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 72,
+                  "delay": 0.94,
+                  "damage": 22
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "heat-zone"
+                }
+              ]
+            },
+            {
+              "cooldown": 4,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 72,
+                  "delay": 0.94,
+                  "damage": 22
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "heat-zone"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 3536.0000000000005
+        },
+        {
+          "blockedFloor": 1768.0000000000002,
+          "attacks": [
+            {
+              "cooldown": 3.58,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 72,
+                  "delay": 0.94,
+                  "damage": 22
+                },
+                {
+                  "type": "heat-ring",
+                  "angle": 0,
+                  "size": 197,
+                  "delay": 0.8,
+                  "damage": 15.84
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "heat-ring"
+                },
+                {
+                  "type": "heat-zone"
+                }
+              ]
+            },
+            {
+              "cooldown": 3.58,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 72,
+                  "delay": 0.94,
+                  "damage": 22
+                },
+                {
+                  "type": "heat-ring",
+                  "angle": 0,
+                  "size": 197,
+                  "delay": 0.8,
+                  "damage": 15.84
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "heat-ring"
+                },
+                {
+                  "type": "heat-zone"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 1768.0000000000002
+        },
+        {
+          "blockedFloor": 52,
+          "attacks": [
+            {
+              "cooldown": 3.16,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 72,
+                  "delay": 0.94,
+                  "damage": 22
+                },
+                {
+                  "type": "heat-ring",
+                  "angle": 0,
+                  "size": 197,
+                  "delay": 0.8,
+                  "damage": 15.84
+                },
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 67,
+                  "delay": 1.34,
+                  "damage": 22
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "heat-ring"
+                },
+                {
+                  "type": "heat-zone"
+                },
+                {
+                  "type": "heat-zone"
+                }
+              ]
+            },
+            {
+              "cooldown": 3.16,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 72,
+                  "delay": 0.94,
+                  "damage": 22
+                },
+                {
+                  "type": "heat-ring",
+                  "angle": 0,
+                  "size": 197,
+                  "delay": 0.8,
+                  "damage": 15.84
+                },
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 67,
+                  "delay": 1.34,
+                  "damage": 22
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "heat-ring"
+                },
+                {
+                  "type": "heat-zone"
+                },
+                {
+                  "type": "heat-zone"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 0
+        }
+      ],
+      "energyReward": 40000
+    },
+    {
+      "type": "router",
+      "time": 450,
+      "pct": 60,
+      "spawn": {
+        "hp": 12500,
+        "maxHp": 12500,
+        "r": 55,
+        "x": -156.95121951219514,
+        "y": -150,
+        "elite": false,
+        "cooldown": 2.9,
+        "phase": 1,
+        "attack": 0,
+        "phaseAttack": 0,
+        "windup": 0,
+        "rush": 0
+      },
+      "contact": 27,
+      "speed": 86.424312,
+      "phases": [
+        {
+          "blockedFloor": 8500,
+          "attacks": [
+            {
+              "cooldown": 3.65,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "packet-beam",
+                  "angle": 0.7627560263271193,
+                  "size": 215,
+                  "delay": 0.87,
+                  "damage": 24.84
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "packet-beam"
+                }
+              ]
+            },
+            {
+              "cooldown": 3.65,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "packet-beam",
+                  "angle": 0.7627560263271292,
+                  "size": 215,
+                  "delay": 0.87,
+                  "damage": 24.84
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "packet-beam"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 8500
+        },
+        {
+          "blockedFloor": 4250,
+          "attacks": [
+            {
+              "cooldown": 3.23,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "packet-beam",
+                  "angle": -2.378836627262705,
+                  "size": 215,
+                  "delay": 0.87,
+                  "damage": 24.84
+                },
+                {
+                  "type": "link-node",
+                  "angle": 0,
+                  "size": 55,
+                  "delay": 1.14,
+                  "damage": 0
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "packet-beam"
+                },
+                {
+                  "type": "link-node",
+                  "summons": []
+                }
+              ]
+            },
+            {
+              "cooldown": 3.23,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "packet-beam",
+                  "angle": 2.7127560263271913,
+                  "size": 215,
+                  "delay": 0.87,
+                  "damage": 24.84
+                },
+                {
+                  "type": "link-node",
+                  "angle": 0,
+                  "size": 55,
+                  "delay": 1.14,
+                  "damage": 0
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "packet-beam"
+                },
+                {
+                  "type": "link-node",
+                  "summons": []
+                }
+              ]
+            }
+          ],
+          "readyFloor": 4250
+        },
+        {
+          "blockedFloor": 125,
+          "attacks": [
+            {
+              "cooldown": 2.81,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "packet-beam",
+                  "angle": 0.7627560263271913,
+                  "size": 215,
+                  "delay": 0.87,
+                  "damage": 24.84
+                },
+                {
+                  "type": "link-node",
+                  "angle": 0,
+                  "size": 55,
+                  "delay": 1.14,
+                  "damage": 0
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "packet-beam"
+                },
+                {
+                  "type": "link-node",
+                  "summons": [
+                    "packet",
+                    "packet",
+                    "packet",
+                    "packet"
+                  ]
+                }
+              ]
+            },
+            {
+              "cooldown": 2.81,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "packet-beam",
+                  "angle": 2.7127560263271913,
+                  "size": 215,
+                  "delay": 0.87,
+                  "damage": 24.84
+                },
+                {
+                  "type": "link-node",
+                  "angle": 0,
+                  "size": 55,
+                  "delay": 1.14,
+                  "damage": 0
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "packet-beam"
+                },
+                {
+                  "type": "link-node",
+                  "summons": [
+                    "packet",
+                    "packet",
+                    "packet",
+                    "packet"
+                  ]
+                }
+              ]
+            }
+          ],
+          "readyFloor": 0
+        }
+      ],
+      "energyReward": 60000
+    },
+    {
+      "type": "blackout",
+      "time": 660,
+      "pct": 90,
+      "spawn": {
+        "hp": 24500,
+        "maxHp": 24500,
+        "r": 59,
+        "x": -156.95121951219514,
+        "y": -150,
+        "elite": false,
+        "cooldown": 2.9,
+        "phase": 1,
+        "attack": 0,
+        "phaseAttack": 0,
+        "windup": 0,
+        "rush": 0
+      },
+      "contact": 33,
+      "speed": 98.46433999999999,
+      "phases": [
+        {
+          "blockedFloor": 16660,
+          "attacks": [
+            {
+              "cooldown": 3.65,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "power-surge",
+                  "angle": 0.7627560263271187,
+                  "size": 395,
+                  "delay": 1.05,
+                  "damage": 36.300000000000004
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "power-surge"
+                }
+              ]
+            },
+            {
+              "cooldown": 3.65,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "power-surge",
+                  "angle": 0.7627560263272144,
+                  "size": 395,
+                  "delay": 1.05,
+                  "damage": 36.300000000000004
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "power-surge"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 16660
+        },
+        {
+          "blockedFloor": 8330,
+          "attacks": [
+            {
+              "cooldown": 3.23,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "safe-zone",
+                  "angle": 0,
+                  "size": 86,
+                  "delay": 1.62,
+                  "damage": 28.05
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "safe-zone"
+                }
+              ]
+            },
+            {
+              "cooldown": 3.23,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "safe-zone",
+                  "angle": 0,
+                  "size": 86,
+                  "delay": 1.62,
+                  "damage": 28.05
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "safe-zone"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 8330
+        },
+        {
+          "blockedFloor": 245,
+          "attacks": [
+            {
+              "cooldown": 2.81,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "safe-zone",
+                  "angle": 0,
+                  "size": 86,
+                  "delay": 1.62,
+                  "damage": 28.05
+                },
+                {
+                  "type": "power-surge",
+                  "angle": 0.7627560263270812,
+                  "size": 395,
+                  "delay": 1.94,
+                  "damage": 36.300000000000004
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "safe-zone"
+                },
+                {
+                  "type": "power-surge"
+                }
+              ]
+            },
+            {
+              "cooldown": 2.81,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "safe-zone",
+                  "angle": 0,
+                  "size": 86,
+                  "delay": 1.62,
+                  "damage": 28.05
+                },
+                {
+                  "type": "power-surge",
+                  "angle": -2.378836627262724,
+                  "size": 395,
+                  "delay": 1.94,
+                  "damage": 36.300000000000004
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "safe-zone"
+                },
+                {
+                  "type": "power-surge"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 0
+        }
+      ],
+      "energyReward": 100000
+    },
+    {
+      "type": "heat",
+      "time": 870,
+      "pct": 30,
+      "spawn": {
+        "hp": 33075,
+        "maxHp": 33075,
+        "r": 52,
+        "x": -156.95121951219514,
+        "y": -150,
+        "elite": false,
+        "cooldown": 2.9,
+        "phase": 1,
+        "attack": 0,
+        "phaseAttack": 0,
+        "windup": 0,
+        "rush": 0
+      },
+      "contact": 22,
+      "speed": 84.61628,
+      "phases": [
+        {
+          "blockedFloor": 22491,
+          "attacks": [
+            {
+              "cooldown": 4,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 72,
+                  "delay": 0.94,
+                  "damage": 22
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "heat-zone"
+                }
+              ]
+            },
+            {
+              "cooldown": 4,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 72,
+                  "delay": 0.94,
+                  "damage": 22
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "heat-zone"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 22491
+        },
+        {
+          "blockedFloor": 11245.5,
+          "attacks": [
+            {
+              "cooldown": 3.58,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 72,
+                  "delay": 0.94,
+                  "damage": 22
+                },
+                {
+                  "type": "heat-ring",
+                  "angle": 0,
+                  "size": 197,
+                  "delay": 0.8,
+                  "damage": 15.84
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "heat-ring"
+                },
+                {
+                  "type": "heat-zone"
+                }
+              ]
+            },
+            {
+              "cooldown": 3.58,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 72,
+                  "delay": 0.94,
+                  "damage": 22
+                },
+                {
+                  "type": "heat-ring",
+                  "angle": 0,
+                  "size": 197,
+                  "delay": 0.8,
+                  "damage": 15.84
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "heat-ring"
+                },
+                {
+                  "type": "heat-zone"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 11245.5
+        },
+        {
+          "blockedFloor": 330.75,
+          "attacks": [
+            {
+              "cooldown": 3.16,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 72,
+                  "delay": 0.94,
+                  "damage": 22
+                },
+                {
+                  "type": "heat-ring",
+                  "angle": 0,
+                  "size": 197,
+                  "delay": 0.8,
+                  "damage": 15.84
+                },
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 67,
+                  "delay": 1.34,
+                  "damage": 22
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "heat-ring"
+                },
+                {
+                  "type": "heat-zone"
+                },
+                {
+                  "type": "heat-zone"
+                }
+              ]
+            },
+            {
+              "cooldown": 3.16,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 72,
+                  "delay": 0.94,
+                  "damage": 22
+                },
+                {
+                  "type": "heat-ring",
+                  "angle": 0,
+                  "size": 197,
+                  "delay": 0.8,
+                  "damage": 15.84
+                },
+                {
+                  "type": "heat-zone",
+                  "angle": 0,
+                  "size": 67,
+                  "delay": 1.34,
+                  "damage": 22
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "heat-ring"
+                },
+                {
+                  "type": "heat-zone"
+                },
+                {
+                  "type": "heat-zone"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 0
+        }
+      ],
+      "energyReward": 40000
+    },
+    {
+      "type": "router",
+      "time": 1080,
+      "pct": 60,
+      "spawn": {
+        "hp": 43610,
+        "maxHp": 43610,
+        "r": 55,
+        "x": -156.95121951219514,
+        "y": -150,
+        "elite": false,
+        "cooldown": 2.9,
+        "phase": 1,
+        "attack": 0,
+        "phaseAttack": 0,
+        "windup": 0,
+        "rush": 0
+      },
+      "contact": 27,
+      "speed": 98.217912,
+      "phases": [
+        {
+          "blockedFloor": 29654.800000000003,
+          "attacks": [
+            {
+              "cooldown": 3.65,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "packet-beam",
+                  "angle": 0.7627560263271179,
+                  "size": 215,
+                  "delay": 0.87,
+                  "damage": 24.84
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "packet-beam"
+                }
+              ]
+            },
+            {
+              "cooldown": 3.65,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "packet-beam",
+                  "angle": -2.3788366272626873,
+                  "size": 215,
+                  "delay": 0.87,
+                  "damage": 24.84
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "packet-beam"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 29654.800000000003
+        },
+        {
+          "blockedFloor": 14827.400000000001,
+          "attacks": [
+            {
+              "cooldown": 3.23,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "packet-beam",
+                  "angle": 0.762756026327136,
+                  "size": 215,
+                  "delay": 0.87,
+                  "damage": 24.84
+                },
+                {
+                  "type": "link-node",
+                  "angle": 0,
+                  "size": 55,
+                  "delay": 1.14,
+                  "damage": 0
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "packet-beam"
+                },
+                {
+                  "type": "link-node",
+                  "summons": []
+                }
+              ]
+            },
+            {
+              "cooldown": 3.23,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "packet-beam",
+                  "angle": -0.42883662726271216,
+                  "size": 215,
+                  "delay": 0.87,
+                  "damage": 24.84
+                },
+                {
+                  "type": "link-node",
+                  "angle": 0,
+                  "size": 55,
+                  "delay": 1.14,
+                  "damage": 0
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "packet-beam"
+                },
+                {
+                  "type": "link-node",
+                  "summons": []
+                }
+              ]
+            }
+          ],
+          "readyFloor": 14827.400000000001
+        },
+        {
+          "blockedFloor": 436.1,
+          "attacks": [
+            {
+              "cooldown": 2.81,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "packet-beam",
+                  "angle": -2.378836627262712,
+                  "size": 215,
+                  "delay": 0.87,
+                  "damage": 24.84
+                },
+                {
+                  "type": "link-node",
+                  "angle": 0,
+                  "size": 55,
+                  "delay": 1.14,
+                  "damage": 0
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "packet-beam"
+                },
+                {
+                  "type": "link-node",
+                  "summons": [
+                    "packet",
+                    "packet",
+                    "packet",
+                    "packet"
+                  ]
+                }
+              ]
+            },
+            {
+              "cooldown": 2.81,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "packet-beam",
+                  "angle": -0.42883662726271266,
+                  "size": 215,
+                  "delay": 0.87,
+                  "damage": 24.84
+                },
+                {
+                  "type": "link-node",
+                  "angle": 0,
+                  "size": 55,
+                  "delay": 1.14,
+                  "damage": 0
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "packet-beam"
+                },
+                {
+                  "type": "link-node",
+                  "summons": [
+                    "packet",
+                    "packet",
+                    "packet",
+                    "packet"
+                  ]
+                }
+              ]
+            }
+          ],
+          "readyFloor": 0
+        }
+      ],
+      "energyReward": 60000
+    },
+    {
+      "type": "blackout",
+      "time": 1290,
+      "pct": 90,
+      "spawn": {
+        "hp": 56105,
+        "maxHp": 56105,
+        "r": 59,
+        "x": -156.95121951219514,
+        "y": -150,
+        "elite": false,
+        "cooldown": 2.9,
+        "phase": 1,
+        "attack": 0,
+        "phaseAttack": 0,
+        "windup": 0,
+        "rush": 0
+      },
+      "contact": 33,
+      "speed": 111.31634000000001,
+      "phases": [
+        {
+          "blockedFloor": 38151.4,
+          "attacks": [
+            {
+              "cooldown": 3.65,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "power-surge",
+                  "angle": -2.378836627262673,
+                  "size": 395,
+                  "delay": 1.05,
+                  "damage": 36.300000000000004
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "power-surge"
+                }
+              ]
+            },
+            {
+              "cooldown": 3.65,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "power-surge",
+                  "angle": 0.7627560263271428,
+                  "size": 395,
+                  "delay": 1.05,
+                  "damage": 36.300000000000004
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "power-surge"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 38151.4
+        },
+        {
+          "blockedFloor": 19075.7,
+          "attacks": [
+            {
+              "cooldown": 3.23,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "safe-zone",
+                  "angle": 0,
+                  "size": 86,
+                  "delay": 1.62,
+                  "damage": 28.05
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "safe-zone"
+                }
+              ]
+            },
+            {
+              "cooldown": 3.23,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "safe-zone",
+                  "angle": 0,
+                  "size": 86,
+                  "delay": 1.62,
+                  "damage": 28.05
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "safe-zone"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 19075.7
+        },
+        {
+          "blockedFloor": 561.0500000000001,
+          "attacks": [
+            {
+              "cooldown": 2.81,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "safe-zone",
+                  "angle": 0,
+                  "size": 86,
+                  "delay": 1.62,
+                  "damage": 28.05
+                },
+                {
+                  "type": "power-surge",
+                  "angle": 0.762756026328183,
+                  "size": 395,
+                  "delay": 1.94,
+                  "damage": 36.300000000000004
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "safe-zone"
+                },
+                {
+                  "type": "power-surge"
+                }
+              ]
+            },
+            {
+              "cooldown": 2.81,
+              "rush": 0,
+              "bullets": [],
+              "warnings": [
+                {
+                  "type": "safe-zone",
+                  "angle": 0,
+                  "size": 86,
+                  "delay": 1.62,
+                  "damage": 28.05
+                },
+                {
+                  "type": "power-surge",
+                  "angle": 0.762756026328341,
+                  "size": 395,
+                  "delay": 1.94,
+                  "damage": 36.300000000000004
+                }
+              ],
+              "summons": [],
+              "resolved": [
+                {
+                  "type": "safe-zone"
+                },
+                {
+                  "type": "power-surge"
+                }
+              ]
+            }
+          ],
+          "readyFloor": 0
+        }
+      ],
+      "energyReward": 100000
+    }
+  ]
+}

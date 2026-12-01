@@ -1,0 +1,399 @@
+{
+  "name": "desktop",
+  "map": "server",
+  "mode": "classic",
+  "width": 1280,
+  "height": 800,
+  "checks": [
+    "title-selector",
+    "map-preview-radios-click-keyboard-and-persistence",
+    "floor",
+    "server-world-renders-distinct-dark-floor-and-green-detail",
+    "boss-heat",
+    "server-heat-spawns-at-milestone-and-all-telegraphs-and-attacks-fire",
+    "boss-router",
+    "server-router-spawns-at-milestone-and-all-telegraphs-and-attacks-fire",
+    "boss-blackout",
+    "server-blackout-spawns-at-milestone-and-all-telegraphs-and-attacks-fire",
+    "victory",
+    "server-victory-map-and-one-win-in-current-map-mode-only",
+    "server-endless-rotation-hp-scaling-and-milestones",
+    "dense-late-fight",
+    "dense-server-fight-with-boss-and-variants-renders-near-60-fps-at-all-speeds",
+    "server-defeat-settlement-displays-map-and-preserves-win-count",
+    "server-records-persist-and-three-discovered-bosses-appear-in-catalog",
+    "map-query-selects-office-and-autostarts-server-with-mode"
+  ],
+  "console": [],
+  "selector": [
+    {
+      "id": "office",
+      "width": 218.5,
+      "height": 54,
+      "label": "AI 辦公室",
+      "inViewport": true,
+      "canvas": true
+    },
+    {
+      "id": "server",
+      "width": 218.5,
+      "height": 54,
+      "label": "深夜機房",
+      "inViewport": true,
+      "canvas": true
+    }
+  ],
+  "previews": [
+    {
+      "id": "office",
+      "colorCount": 409,
+      "fingerprint": 752205418
+    },
+    {
+      "id": "server",
+      "colorCount": 39,
+      "fingerprint": 2143730319
+    }
+  ],
+  "floor": {
+    "samples": 1024000,
+    "changed": 346248,
+    "darker": 573136,
+    "greenPixels": 2596,
+    "blinkPixels": 1010
+  },
+  "bosses": [
+    {
+      "before": null,
+      "type": "heat",
+      "maxHp": 5200,
+      "milestone": 0,
+      "mob": null,
+      "variant": null,
+      "threshold": 300,
+      "damage": 22,
+      "speed": 70,
+      "name": "機櫃過熱核心",
+      "phases": [
+        {
+          "phase": 1,
+          "announced": {
+            "heat-zone": 1
+          },
+          "fired": {
+            "heat-zone": 1
+          },
+          "teleport": 0,
+          "packets": 0,
+          "incomplete": false
+        },
+        {
+          "phase": 2,
+          "announced": {
+            "heat-zone": 1,
+            "heat-ring": 1
+          },
+          "fired": {
+            "heat-ring": 1,
+            "heat-zone": 1
+          },
+          "teleport": 0,
+          "packets": 0,
+          "incomplete": false,
+          "collision": [
+            [],
+            [
+              15.84
+            ]
+          ]
+        },
+        {
+          "phase": 3,
+          "announced": {
+            "heat-zone": 2,
+            "heat-ring": 1
+          },
+          "fired": {
+            "heat-ring": 1,
+            "heat-zone": 2
+          },
+          "teleport": 0,
+          "packets": 0,
+          "incomplete": false
+        }
+      ],
+      "defeated": {
+        "state": "playing",
+        "removed": true,
+        "gain": 0,
+        "remainingHazards": 0
+      }
+    },
+    {
+      "before": null,
+      "type": "router",
+      "maxHp": 12500,
+      "milestone": 1,
+      "mob": null,
+      "variant": null,
+      "threshold": 600,
+      "damage": 27,
+      "speed": 78,
+      "name": "斷線路由巨獸",
+      "phases": [
+        {
+          "phase": 1,
+          "announced": {
+            "packet-beam": 1
+          },
+          "fired": {
+            "packet-beam": 1
+          },
+          "teleport": 0,
+          "packets": 0,
+          "incomplete": false
+        },
+        {
+          "phase": 2,
+          "announced": {
+            "packet-beam": 1,
+            "link-node": 1
+          },
+          "fired": {
+            "packet-beam": 1,
+            "link-node": 1
+          },
+          "teleport": 169.25330352281594,
+          "packets": 0,
+          "incomplete": false
+        },
+        {
+          "phase": 3,
+          "announced": {
+            "packet-beam": 1,
+            "link-node": 1
+          },
+          "fired": {
+            "packet-beam": 1,
+            "link-node": 1
+          },
+          "teleport": 169.14614411013127,
+          "packets": 4,
+          "incomplete": false
+        }
+      ],
+      "defeated": {
+        "state": "playing",
+        "removed": true,
+        "gain": 0,
+        "remainingHazards": 0
+      }
+    },
+    {
+      "before": null,
+      "type": "blackout",
+      "maxHp": 24500,
+      "milestone": 2,
+      "mob": null,
+      "variant": null,
+      "threshold": 900,
+      "damage": 33,
+      "speed": 85,
+      "name": "機房總斷電災難",
+      "phases": [
+        {
+          "phase": 1,
+          "announced": {
+            "power-surge": 1
+          },
+          "fired": {
+            "power-surge": 1
+          },
+          "teleport": 0,
+          "packets": 0,
+          "incomplete": false
+        },
+        {
+          "phase": 2,
+          "announced": {
+            "safe-zone": 1
+          },
+          "fired": {
+            "safe-zone": 1
+          },
+          "teleport": 0,
+          "packets": 0,
+          "incomplete": false,
+          "collision": [
+            [],
+            [
+              28.05
+            ]
+          ]
+        },
+        {
+          "phase": 3,
+          "announced": {
+            "safe-zone": 1,
+            "power-surge": 1
+          },
+          "fired": {
+            "safe-zone": 1,
+            "power-surge": 1
+          },
+          "teleport": 0,
+          "packets": 0,
+          "incomplete": false
+        }
+      ],
+      "defeated": {
+        "state": "victory",
+        "removed": true,
+        "gain": 0,
+        "remainingHazards": 0
+      }
+    }
+  ],
+  "endless": [
+    {
+      "before": null,
+      "type": "heat",
+      "maxHp": 33075,
+      "milestone": 3,
+      "mob": null,
+      "variant": null,
+      "threshold": 1200,
+      "damage": 22,
+      "speed": 70
+    },
+    {
+      "before": "heat",
+      "type": "router",
+      "maxHp": 43610,
+      "milestone": 4,
+      "mob": null,
+      "variant": null,
+      "threshold": 1500,
+      "damage": 27,
+      "speed": 78
+    },
+    {
+      "before": "router",
+      "type": "blackout",
+      "maxHp": 56105,
+      "milestone": 5,
+      "mob": null,
+      "variant": null,
+      "threshold": 1800,
+      "damage": 33,
+      "speed": 85
+    }
+  ],
+  "speedSamples": [
+    {
+      "enemies": 77,
+      "tier": 11,
+      "variants": 12,
+      "boss": "blackout",
+      "speed": 1,
+      "fps": 58.443076443544,
+      "updates": 73,
+      "draws": 75,
+      "invalidDt": 0,
+      "largest": 2,
+      "cap": 6,
+      "logicSteps": 73,
+      "minimumEnemies": 77,
+      "averageEnemies": 80.89333333333333,
+      "peakVariants": 13,
+      "peakFragments": 0,
+      "peakBurstBullets": 4,
+      "frameStepRatio": 1.000025974700642,
+      "stepsPerFrame": 0.9733333333333334,
+      "simulationRatio": 0.9480765734174916
+    },
+    {
+      "enemies": 77,
+      "tier": 11,
+      "variants": 12,
+      "boss": "blackout",
+      "speed": 1.5,
+      "fps": 56.25140628515714,
+      "updates": 120,
+      "draws": 75,
+      "invalidDt": 0,
+      "largest": 3,
+      "cap": 6,
+      "logicSteps": 120,
+      "minimumEnemies": 77,
+      "averageEnemies": 84.49333333333334,
+      "peakVariants": 17,
+      "peakFragments": 1,
+      "peakBurstBullets": 8,
+      "frameStepRatio": 1.500037500937524,
+      "stepsPerFrame": 1.6,
+      "simulationRatio": 1.500037500937524
+    },
+    {
+      "enemies": 77,
+      "tier": 11,
+      "variants": 12,
+      "boss": "blackout",
+      "speed": 2,
+      "fps": 59.20896818504777,
+      "updates": 152,
+      "draws": 75,
+      "invalidDt": 0,
+      "largest": 4,
+      "cap": 6,
+      "logicSteps": 152,
+      "minimumEnemies": 65,
+      "averageEnemies": 81.44,
+      "peakVariants": 18,
+      "peakFragments": 0,
+      "peakBurstBullets": 8,
+      "frameStepRatio": 1.9999473698060581,
+      "stepsPerFrame": 2.026666666666667,
+      "simulationRatio": 1.9999473698060581
+    }
+  ],
+  "records": {
+    "office": {
+      "classic": {
+        "time": 0,
+        "kills": 0,
+        "endlessMilestone": 0,
+        "wins": 0,
+        "score": 0
+      },
+      "energy": {
+        "time": 0,
+        "kills": 0,
+        "energy": 0,
+        "clearTime": 0,
+        "endlessMilestone": 0,
+        "wins": 0,
+        "score": 0
+      }
+    },
+    "server": {
+      "classic": {
+        "time": 1806.6333333333273,
+        "kills": 83,
+        "endlessMilestone": 5,
+        "wins": 1,
+        "score": 1272
+      },
+      "energy": {
+        "time": 0,
+        "kills": 0,
+        "energy": 0,
+        "clearTime": 0,
+        "endlessMilestone": 0,
+        "wins": 0,
+        "score": 0
+      }
+    }
+  },
+  "browserDiagnostics": []
+}
