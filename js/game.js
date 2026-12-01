@@ -5,7 +5,7 @@
   const STEPS = 1 / 60;
   const MAX_SUBSTEPS = 6;
   const SPEEDS = A.GameSpeeds;
-  const EARLY_XP = [12, 12, 12, 13, 16];
+  const EARLY_XP = [9, 12, 12, 13, 16];
   const CHEST_OPEN_MS = 670;
   const REWARD_REPEAT_MS = 275;
   const MOVEMENT = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"]);

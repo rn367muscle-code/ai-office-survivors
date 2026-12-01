@@ -19,17 +19,18 @@
   };
   const formatEnergy = value => displayedEnergy(value) + "%";
   const speedLabel = value => value + "×";
+  const modeSwitchHint = "回到標題畫面可切換遊戲模式。";
   const modeCopy = {
     classic: {
-      description: "撐過 15 分鐘，擊倒最終頭目",
-      tutorial: "頭目會在 5:00、10:00、15:00 出現。",
+      description: "15 分鐘生存挑戰",
+      tutorial: "頭目在 5:00、10:00、15:00 登場。",
       win: "已擊倒 15:00 登場的最終頭目，生產環境重新上線！",
       lose: "值班結束。下次再挑戰最終頭目。",
       endlessLose: "無盡值班結束。下次再挑戰下一位頭目。"
     },
     energy: {
-      description: "擊倒敵人，累積除錯能量",
-      tutorial: "擊倒敵人累積除錯能量，引出頭目。",
+      description: "擊倒敵人，累積能量",
+      tutorial: "擊倒敵人累積能量，達到 30%、60%、90% 時頭目登場。",
       win: "除錯能量已達 100%，生產環境重新上線！",
       lose: "值班結束。下次再累積能量挑戰頭目。",
       endlessLose: "超頻值班結束。下次再挑戰下一輪頭目。"
@@ -37,14 +38,13 @@
   };
   function recordStats(save, modeId) {
     const record = save.records[modeId];
-    const stats = [["最久存活", formatTime(record.time)], ["最多擊倒", number(record.kills)]];
     if (modeId === "energy") {
-      stats.unshift(
+      return [
         ["最高除錯能量", formatEnergy(record.energy)],
         ["最快通關", record.clearTime ? formatTime(record.clearTime) : "尚未通關"]
-      );
+      ];
     }
-    return stats;
+    return [["最久存活", formatTime(record.time)], ["最多擊倒", number(record.kills)]];
   }
   const collectionNames = { weapons: "武器", passives: "被動強化", enemies: "敵人", evolutions: "武器進化" };
   const kindNames = { weapon: "武器", passive: "被動強化", evolution: "進化！", coins: "算力點數", heal: "回復生命" };
@@ -146,8 +146,8 @@
           '<div class="cast-details"><h3>' + escape(character.name) + '</h3><div class="starting-weapon">' +
           art("icon", character.weapon) + '<div><small>起始武器</small><strong>' + escape(weapon.name) + '</strong></div></div>' +
           '<p>' + escape(character.trait) + '</p></div><div class="cast-roster">' + cast + '</div></section>' +
-          '<div class="title-actions">' + modeSelector() + cta + '<section class="record" aria-label="' + g.mode.name +
-          '最高紀錄"><h2>最高紀錄</h2><div class="record-stats">' +
+          '<div class="title-actions">' + modeSelector() + cta + '<section class="record" aria-labelledby="title-record-heading">' +
+          '<h2 id="title-record-heading">' + g.mode.name + '最高紀錄</h2><div class="record-stats">' +
           recordStats(g.save, g.mode.id).map(([name, value]) => '<div><span>' + name + '</span><strong>' + value + '</strong></div>').join("") +
           '</div></section></div>' +
           '</main><footer class="title-footer"><p><kbd>WASD</kbd> 或 <kbd>方向鍵</kbd> 移動 <span aria-hidden="true">·</span> 手機拖曳搖桿 <span aria-hidden="true">·</span> 武器自動攻擊</p>' +
@@ -237,7 +237,8 @@
             (recipe ? '<p class="evolution-hint">' + escape(recipe) + '</p>' : '') + '</div></li>';
         }).join("");
         const intro = collection === "enemies"
-          ? "經典時間制按 5:00、10:00、15:00 出頭目。除錯能量制擊倒敵人累積能量，達到 30%、60%、90% 時頭目依序登場。"
+          ? AOS.Modes.classic.name + '的' + modeCopy.classic.tutorial +
+            '在' + AOS.Modes.energy.name + '中，' + modeCopy.energy.tutorial + modeSwitchHint
           : "";
         return pane("圖鑑", intro, '<nav class="catalog-tabs" aria-label="圖鑑分類">' + tabs + '</nav>' +
           '<div class="pane-scroll"><p class="discovery-count">已發現 ' + count + ' / ' + entries.length + '</p>' +
@@ -368,7 +369,7 @@
           '<span class="fps-meter" hidden></span></div><div class="boss-health" hidden><div><strong></strong><span></span></div>' +
           '<div class="boss-track" role="progressbar" aria-label="頭目生命值" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>' +
           '<div class="tutorial-panel" hidden><div><strong>拖曳搖桿或按方向鍵移動</strong><small>武器會自動攻擊。靠近資料晶片即可吸取經驗。' +
-          modeCopy[g.mode.id].tutorial + '回到標題可切換遊戲模式。</small></div>' +
+          modeCopy[g.mode.id].tutorial + modeSwitchHint + '</small></div>' +
           button("tutorial", '<span aria-hidden="true">×</span>', 'icon-button', 'aria-label="關閉操作提示"') + '</div>';
       }
 
@@ -591,8 +592,9 @@
             dialog.querySelector("[data-default]:not(:disabled)") || dialog.querySelector("button:not(:disabled)");
           target?.focus({ preventScroll: true });
         } else if (keepFocus && keepFocus[0]) {
-          const controls = Array.from(gameScreen.querySelectorAll('button:not(:disabled), input[name="game-mode"]'));
-          const same = controls.find(item => item.dataset.action === keepFocus[0] && item.dataset.value === keepFocus[1] && !item.closest("[inert]"));
+          const controls = Array.from(gameScreen.querySelectorAll('button:not(:disabled), input[name="game-mode"]:checked'));
+          const same = controls.find(item => item.dataset.action === keepFocus[0] &&
+            (keepFocus[0] === "mode" || item.dataset.value === keepFocus[1]) && !item.closest("[inert]"));
           if (same) {
             same.focus({ preventScroll: true });
             restored = true;

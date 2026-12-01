@@ -16,7 +16,7 @@
     get stepCapHits() { return game.stepCapHits; },
     get maxSubsteps() { return game.maxSubsteps; },
     start(charIndex = 0, mode) { game.start(charIndex, mode); },
-    setMode(mode) { game.setMode(mode); },
+    setMode(mode) { return game.setMode(mode); },
     forceLevelUp() { game.forceLevelUp(); },
     setTime(seconds) { game.setTime(seconds); },
     setEnergy(pct) { return game.setEnergy(pct); },

@@ -1,19 +1,25 @@
 {
   "name": "desktop",
+  "mode": "energy",
   "width": 1280,
   "height": 800,
   "checks": [
     "01-title",
+    "01a-mode-selector",
+    "44px-mode-selector-by-pointer-and-keyboard-persists-after-navigation",
     "02-character",
     "03-shop",
+    "collection-explains-both-modes-and-switching",
     "04-collection",
     "05-settings",
-    "natural-first-wave-and-level-up",
+    "tutorial-explains-selected-mode",
+    "natural-first-wave-level-up-and-first-minute",
+    "mode-name-and-milestones-fit-hud",
     "hud-keyboard-and-settings-speed-cycle",
     "fixed-step-and-single-draw-at-all-speeds",
     "06-gameplay",
     "sub-step-cap-drops-backlog-and-reduces-quality",
-    "2x-projectile-collision-without-tunneling",
+    "accelerated-projectile-collision-without-tunneling",
     "2x-visibility-pause-freezes-logic",
     "07-pause",
     "08-levelup",
@@ -21,7 +27,7 @@
     "chained-draft-double-activation",
     "09a-chest-opening",
     "09-four-choices",
-    "enemy-tiers-and-elite-kills-grant-energy",
+    "enemy-tiers-and-elite-kills-grant-original-energy-values",
     "elapsed-time-is-secondary-and-30-percent-spawns-blue",
     "synthesized-title-battle-boss-and-audio-settings",
     "10-boss",
@@ -32,14 +38,15 @@
     "boss-freezes-through-chest-and-pause",
     "13-victory",
     "endless-energy-loop-spawns-stronger-repeat-boss",
-    "energy-best-time-fastest-clear-and-speed-persist",
-    "autostart-debug-and-shop-hooks",
+    "mode-specific-records-and-speed-persist",
+    "autostart-mode-character-debug-and-shop-hooks",
     "stale-tab-preserves-points-and-settings",
     "restart-interrupts-chest-animation",
     "reduced-motion-chest-is-immediate",
     "14-crowd",
     "2x-crowd-renders-near-60-fps",
-    "v2-save-migrates-without-losing-progress"
+    "v2-save-migrates-to-the-right-mode-without-losing-progress",
+    "v3-save-migrates-to-the-right-mode-without-losing-progress"
   ],
   "console": [],
   "titleLayout": {
@@ -48,12 +55,13 @@
     "footerBottom": 789
   },
   "gameplay": {
-    "seconds": 30.03333333333291,
-    "enemies": 23,
-    "kills": 44,
-    "fps": 59.98126415975906,
+    "seconds": 60.21666666666453,
+    "enemies": 10,
+    "kills": 123,
+    "spawned": 133,
+    "fps": 60.001655590479686,
     "firstSpawn": 0.4833333333333333,
-    "firstLevel": 12.000000000000176,
+    "firstLevel": 9.700000000000061,
     "firstChoices": [
       "weapon",
       "weapon",
@@ -63,27 +71,32 @@
   "hudLayout": {
     "speedWidth": 52,
     "speedHeight": 44,
-    "energyWidth": 337.125,
+    "progressWidth": 337.125,
     "fits": true,
     "ticks": [
       30,
       60,
       90
     ],
-    "energy": 0.61
+    "mode": "除錯能量制",
+    "timer": null,
+    "energy": 1.8
   },
   "speedSamples": [
     {
       "speed": 1,
-      "fps": 60.00480038403065,
+      "fps": 60,
       "updates": 75,
       "draws": 75,
       "invalidDt": 0,
       "largest": 2,
       "cap": 6,
       "logicSteps": 75,
+      "minimumEnemies": 9,
+      "averageEnemies": 9.92,
+      "frameStepRatio": 1,
       "stepsPerFrame": 1,
-      "simulationRatio": 1.0000800064005109
+      "simulationRatio": 1
     },
     {
       "speed": 1.5,
@@ -94,6 +107,9 @@
       "largest": 2,
       "cap": 6,
       "logicSteps": 113,
+      "minimumEnemies": 9,
+      "averageEnemies": 10.013333333333334,
+      "frameStepRatio": 1.5067872096434365,
       "stepsPerFrame": 1.5066666666666666,
       "simulationRatio": 1.5067872096434365
     },
@@ -106,6 +122,9 @@
       "largest": 2,
       "cap": 6,
       "logicSteps": 150,
+      "minimumEnemies": 9,
+      "averageEnemies": 9.52,
+      "frameStepRatio": 2,
       "stepsPerFrame": 2,
       "simulationRatio": 2
     }
@@ -125,20 +144,41 @@
     "after": 2,
     "cap": 6,
     "initialQuality": 1,
-    "finalQuality": 0.8779354495952483
+    "finalQuality": 0.8779328417717004
   },
   "killEnergy": {
-    "bug": 0.014000000000000012,
-    "ghost": 0.02200000000000002,
+    "bug": 0.01399999999999979,
+    "ghost": 0.02200000000000024,
     "syntax": 0.040000000000000036,
-    "elite": 0.16799999999999993,
+    "elite": 0.1679999999999997,
     "finalBossBug": 0.0020999999999986585
   },
+  "victory": {
+    "time": 625.3999999999905,
+    "energy": 100,
+    "stats": [
+      "除錯能量",
+      "通關時間",
+      "等級",
+      "擊倒數",
+      "獲得算力點數"
+    ]
+  },
   "crowd": {
-    "enemies": 39,
-    "fps": 59.96702913777594,
+    "initialEnemies": 107,
     "speed": 2,
-    "initialEnemies": 107
+    "fps": 60,
+    "updates": 141,
+    "draws": 75,
+    "invalidDt": 0,
+    "largest": 3,
+    "cap": 6,
+    "logicSteps": 141,
+    "minimumEnemies": 39,
+    "averageEnemies": 69.24,
+    "frameStepRatio": 2,
+    "stepsPerFrame": 1.88,
+    "simulationRatio": 1.88
   },
   "browserDiagnostics": []
 }

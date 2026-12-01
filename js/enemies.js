@@ -424,7 +424,8 @@
   function jump(g, newTime) {
     if (Math.abs(newTime - g.time) < 3) return;
     g.director.opening = newTime < openingTime;
-    if (g.mode.jump(g, newTime)) retireBoss(g);
+    g.director.nextElite = newTime + 18;
+    if (g.mode.jump?.(g, newTime)) retireBoss(g);
   }
 
   const dashes = [7, 5];

@@ -4,6 +4,13 @@
   "damageEnabled": true,
   "maxSeconds": 960,
   "revision": "9804624",
+  "tickSeconds": 0.016666666666666666,
+  "seeds": [
+    51321,
+    78493,
+    126917
+  ],
+  "openingOnly": false,
   "scenarios": [
     {
       "mode": "classic",
@@ -121,6 +128,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 9.466666666666717,
             "at60": {
@@ -216,6 +224,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 12.800000000000216,
             "at60": {
@@ -311,6 +320,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 12.666666666666876,
             "at60": {
@@ -406,6 +416,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 12.63333333333354,
             "at60": {
@@ -501,6 +512,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 11.716666666666828,
             "at60": {
@@ -596,6 +608,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 10.833333333333451,
             "at60": {
@@ -691,6 +704,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 15.10000000000033,
             "at60": {
@@ -785,6 +799,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 10.933333333333456,
             "at60": {
@@ -880,6 +895,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 10.183333333333419,
             "at60": {
@@ -974,6 +990,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 8.933333333333357,
             "at60": {
@@ -1068,6 +1085,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 9.250000000000039,
             "at60": {
@@ -1162,6 +1180,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 12.950000000000223,
             "at60": {
@@ -1256,6 +1275,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 11.066666666666796,
             "at60": {
@@ -1350,6 +1370,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 10.100000000000081,
             "at60": {
@@ -1444,6 +1465,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 8.550000000000004,
             "at60": {
@@ -1645,6 +1667,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 8.216666666666654,
             "at60": {
@@ -1740,6 +1763,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 11.050000000000129,
             "at60": {
@@ -1835,6 +1859,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 8.98333333333336,
             "at60": {
@@ -1929,6 +1954,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 10.700000000000111,
             "at60": {
@@ -2024,6 +2050,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 9.600000000000056,
             "at60": {
@@ -2118,6 +2145,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 7.499999999999979,
             "at60": {
@@ -2213,6 +2241,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 11.383333333333479,
             "at60": {
@@ -2308,6 +2337,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 9.950000000000074,
             "at60": {
@@ -2403,6 +2433,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 8.483333333333334,
             "at60": {
@@ -2497,6 +2528,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 6.299999999999983,
             "at60": {
@@ -2592,6 +2624,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 7.666666666666645,
             "at60": {
@@ -2687,6 +2720,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 12.83333333333355,
             "at60": {
@@ -2782,6 +2816,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 8.666666666666677,
             "at60": {
@@ -2877,6 +2912,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 9.100000000000032,
             "at60": {
@@ -2972,6 +3008,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 8.816666666666684,
             "at60": {
@@ -3173,6 +3210,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 10.166666666666751,
             "at60": {
@@ -3267,6 +3305,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 10.183333333333419,
             "at60": {
@@ -3362,6 +3401,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 8.58333333333334,
             "at60": {
@@ -3457,6 +3497,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 8.600000000000007,
             "at60": {
@@ -3551,6 +3592,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 6.433333333333316,
             "at60": {
@@ -3645,6 +3687,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 8.11666666666665,
             "at60": {
@@ -3739,6 +3782,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 9.800000000000066,
             "at60": {
@@ -3833,6 +3877,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 8.600000000000007,
             "at60": {
@@ -3928,6 +3973,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 9.066666666666697,
             "at60": {
@@ -4023,6 +4069,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 8.016666666666644,
             "at60": {
@@ -4117,6 +4164,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 8.283333333333324,
             "at60": {
@@ -4212,6 +4260,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 11.766666666666831,
             "at60": {
@@ -4306,6 +4355,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 7.183333333333313,
             "at60": {
@@ -4401,6 +4451,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 8.733333333333347,
             "at60": {
@@ -4496,6 +4547,7 @@
           "energyPct": null,
           "firstKillEnergy": null,
           "pacing": {
+            "initialNextXp": 6,
             "firstWaveSeconds": 0.13333333333333333,
             "firstLevelUpSeconds": 6.766666666666648,
             "at60": {

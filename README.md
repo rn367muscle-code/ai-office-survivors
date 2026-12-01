@@ -68,4 +68,4 @@ Windows 可用電腦既有的 Node.js 和 Chrome 重跑驗收。在專案根目�
 
 可用 `-Node` 或 `-Chrome` 指定執行檔路徑。在會阻止 Chrome 啟動子行程的受限測試環境，可加上 `-NoChromeSandbox` 測試本專案的本機頁面。
 
-可用 `node tools/replay-check.cjs replay-rev2.json` 重跑五個角色、三個種子的雙模式平衡重播。報告會寫入 `_codex/test/`，包含首升時間、前兩分鐘的等級與首分鐘擊倒數、通關時間分布及武器傷害占比。歷次驗收與測試條件見 [架構文件](docs/ARCHITECTURE.md)。
+可用 `node tools/replay-check.cjs replay-rev2.json --mode=both --viewport=all` 在三種尺寸重跑五個角色、三個種子的雙模式平衡重播。用 `node tools/replay-check.cjs replay-rev2-baseline.json --revision=9804624 --mode=classic --viewport=all` 重跑經典時間制的基準。報告會寫入 `_codex/test/`，包含首升時間、前兩分鐘的等級、首分鐘擊倒數、通關時間、後段升級次數及武器輸出占比。歷次驗收與測試條件見 [架構文件](docs/ARCHITECTURE.md)。

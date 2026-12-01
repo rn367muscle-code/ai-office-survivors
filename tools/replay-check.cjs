@@ -3,6 +3,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
 
 const root = path.resolve(__dirname, "..");
@@ -16,9 +17,10 @@ const revision = option("revision");
 const requestedMode = option("mode");
 const viewport = option("viewport") || "portrait";
 const casual = args.includes("--casual");
+const openingOnly = args.includes("--opening-only");
 const steerEvery = casual ? 36 : 12;
 const bulletRange = casual ? 110 : 160;
-const limit = 960;
+const limit = openingOnly ? 120 : 960;
 const only = characters.map(Number);
 if (requestedMode && !["energy", "classic", "both"].includes(requestedMode)) throw new Error("Unsupported mode: " + requestedMode);
 if (viewport !== "all" && !Object.hasOwn(viewports, viewport)) throw new Error("Unsupported viewport: " + viewport);
@@ -35,14 +37,14 @@ const sources = [...readSource("index.html").source.matchAll(/<script src="(js\/
   .filter(file => !["js/audio.js", "js/sprites.js", "js/ui.js", "js/main.js"].includes(file))
   .map(readSource);
 
-function instance(seed, dimensions) {
+function instance(seed, dimensions, storage = new Map()) {
   const [width, height] = dimensions;
   const sandbox = vm.createContext({
     innerWidth: width, innerHeight: height, devicePixelRatio: 1,
     matchMedia: () => ({ matches: false }),
     getComputedStyle: () => ({ getPropertyValue: () => "0px" }),
-    addEventListener() {}, document: { addEventListener() {} },
-    localStorage: { getItem: () => null, setItem() {} },
+    addEventListener() {}, requestAnimationFrame() {}, document: { addEventListener() {} },
+    localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, data) => storage.set(key, data) },
     performance: { now: () => 0 }
   });
   sandbox.window = sandbox;
@@ -52,7 +54,7 @@ function instance(seed, dimensions) {
   sandbox.AOS.UI = { init: () => ({ render() {}, update() {} }) };
   sandbox.AOS.Audio = { play() {}, update() {} };
   const game = new sandbox.AOS.Game({ getContext: () => ({}), addEventListener() {} });
-  return sandbox.AOS ? { game, A: sandbox.AOS, clock: sandbox.performance } : null;
+  return { game, A: sandbox.AOS, clock: sandbox.performance };
 }
 
 function select(game, A) {
@@ -132,7 +134,7 @@ function replay(seed, character, mode, dimensions) {
   const prompts = { level: [0, 0], chest: [0, 0] };
   const promptsAt8 = { level: [0, 0], chest: [0, 0] };
   const levelsByHalf = [0, 0];
-  const pacing = { firstWaveSeconds: null, firstLevelUpSeconds: null, at60: null, at120: null };
+  const pacing = { initialNextXp: game.player.nextXp, firstWaveSeconds: null, firstLevelUpSeconds: null, at60: null, at120: null };
   const hasEnergy = mode === "energy";
   let midpointSeconds = null;
   let firstKillEnergy = null;
@@ -210,6 +212,142 @@ function replay(seed, character, mode, dimensions) {
   };
 }
 
+function rulesProbe(mode, dimensions) {
+  const { game, A } = instance(seeds[0], dimensions);
+  game.start(0, mode);
+  game.player.weapons = {};
+  game.player.invuln = 100;
+  const classic = mode === "classic";
+  const milestones = classic ? [300, 600, 900] : [30, 60, 90];
+  const setProgress = value => classic ? game.setTime(value) : game.setEnergy(value);
+  const schedule = () => A.Enemies.schedule(game, 0);
+  const fights = [];
+  for (const [index, milestone] of milestones.entries()) {
+    const earlier = game.boss;
+    setProgress(milestone - 0.01);
+    schedule();
+    assert.equal(game.boss, earlier, `${mode} does not spawn before ${milestone}`);
+    setProgress(milestone);
+    schedule();
+    const type = ["blue", "zombie", "prod"][index];
+    assert.equal(game.boss?.type, type, `${mode} spawns ${type} at ${milestone}`);
+    fights.push({ milestone, type, hp: game.boss.maxHp });
+  }
+  assert.equal(game.state, "playing", "Reaching the final milestone alone does not clear the run");
+  if (!classic) {
+    game.setEnergy(99.99);
+    game.mode.onKill(game, "bug", false, false);
+    assert.equal(game.energyPct, 99.99, "Normal enemies cannot complete the energy run");
+  }
+  const history = new Set();
+  for (let step = 0; step < 15 * 60 && game.boss; step++) {
+    const boss = game.boss;
+    const attacks = boss.attack;
+    game.update(tick);
+    if (boss.attack > attacks) history.add(boss.phase);
+    game.damage(boss, boss.maxHp * 3, "code");
+  }
+  assert.deepEqual([...history], [1, 2, 3]);
+  assert.equal(game.state, "victory", "Defeating the final boss clears the run");
+  const clearProgress = classic ? game.time : game.energyPct;
+  if (classic) assert.ok(clearProgress >= 900);
+  else assert.equal(clearProgress, 100);
+  game.continueEndless();
+  assert.equal(game.state, "playing");
+  const next = classic ? 1200 : 30;
+  if (!classic) assert.equal(game.energyLoop, 1);
+  setProgress(next - 0.01);
+  schedule();
+  assert.equal(game.boss, null);
+  setProgress(next);
+  schedule();
+  assert.equal(game.boss?.type, "blue");
+  assert.ok(game.boss.maxHp > fights[0].hp, "The repeating boss is stronger");
+  return { fights, finalPhases: [...history], clearProgress, endless: { milestone: next, type: game.boss.type, hp: game.boss.maxHp } };
+}
+
+function speedProbe(mode, dimensions) {
+  const samples = [];
+  for (const speed of [1, 1.5, 2]) {
+    const { game } = instance(seeds[0], dimensions);
+    game.start(0, mode);
+    game.player.weapons = {};
+    game.player.invuln = 2;
+    game.setSpeed(speed);
+    let draws = 0;
+    game.draw = () => { draws++; };
+    game.frame(0);
+    const startDraws = draws;
+    for (let frame = 1; frame <= 60; frame++) game.frame(frame * tick * 1000);
+    assert.equal(game.logicSteps, 60 * speed);
+    assert.equal(draws - startDraws, 60);
+    assert.ok(Math.abs(game.time - speed) < 1e-7);
+    const steps = game.logicSteps;
+    game.frame(1500);
+    assert.equal(game.logicSteps - steps, game.maxSubsteps, "A stalled frame obeys the substep cap");
+    game.frame(1500 + tick * 1000);
+    assert.ok(game.frameSteps <= Math.ceil(speed), "A stalled frame leaves no whole-step backlog");
+    samples.push({ speed, steps, draws: 60, substepCap: game.maxSubsteps });
+  }
+  for (const speed of [1.5, 2]) {
+    const { game, A } = instance(seeds[0], dimensions);
+    game.start(0, mode);
+    game.setSpeed(speed);
+    game.draw = () => {};
+    const p = game.player;
+    p.weapons = {};
+    game.director.credit = 1;
+    A.Enemies.schedule(game, 0);
+    const enemy = game.enemyPool.items[0];
+    enemy.x = p.x + 160;
+    enemy.y = p.y;
+    game.arsenal.shots.use({ type: "bolt", id: "code", x: p.x + 100, y: p.y, r: 3, life: 1, age: 0,
+      vx: 7200, vy: 0, power: enemy.maxHp * 5, pierce: 0, knock: 0, hitIds: new Set(), evolved: false });
+    game.enemyBullets.use({ x: p.x - 50, y: p.y, vx: 3000, vy: 0, r: 4, life: 1, damage: 7, owner: 0 });
+    game.frame(0);
+    game.frame(tick * 1000);
+    assert.equal(game.kills, 1, `${speed}x weapon shot crosses and hits an enemy`);
+    assert.ok(p.hp < p.maxHp, `${speed}x fixed substep lands the enemy bullet`);
+  }
+  return { samples, sweptProjectileSpeeds: [1.5, 2] };
+}
+
+function saveProbe(mode, dimensions) {
+  const { A } = instance(seeds[0], dimensions);
+  const key = A.Save.key;
+  const oldTimeRecord = { time: 911, kills: 3021 };
+  const oldEnergyRecord = { time: 673, kills: 2321, energy: 100, clearTime: 651 };
+  const fixtures = [
+    { data: { version: 1, bestTime: 911, bestKills: 3021, currency: 347 }, target: "classic", record: oldTimeRecord },
+    { data: { version: 2, record: oldTimeRecord, points: 347 }, target: "classic", record: oldTimeRecord },
+    { data: { version: 3, record: oldEnergyRecord, points: 347 }, target: "energy", record: oldEnergyRecord }
+  ];
+  for (const { data, target, record } of fixtures) {
+    const storage = new Map([[key, JSON.stringify({ ...data, perks: { attack: 2 },
+      unlocked: [0, 1, 2, 4], seen: { weapons: ["code"] },
+      settings: { muted: true, sfx: 0.33, speed: 1.5 }, tutorialSeen: true })]]);
+    const { game } = instance(seeds[0], dimensions, storage);
+    const otherMode = target === "classic" ? "energy" : "classic";
+    assert.deepEqual(JSON.parse(JSON.stringify(game.save.records[target])), record);
+    assert.equal(game.save.records[otherMode].kills, 0);
+    game.setMode(mode === "classic" ? "energy" : "classic");
+    assert.equal(game.setMode(mode), mode);
+    const { game: loaded } = instance(seeds[0], dimensions, storage);
+    assert.equal(loaded.mode.id, mode);
+    assert.equal(loaded.save.version, 4);
+    assert.equal(loaded.save.points, 347);
+    assert.equal(loaded.save.perks.attack, 2);
+    assert.ok(loaded.save.unlocked.includes(4));
+    assert.ok(loaded.save.seen.weapons.includes("code"));
+    assert.equal(loaded.settings.muted, true);
+    assert.equal(loaded.settings.sfx, 0.33);
+    assert.equal(loaded.settings.speed, 1.5);
+    assert.equal(loaded.save.tutorialSeen, true);
+    assert.deepEqual(JSON.parse(JSON.stringify(loaded.save.records[target])), record);
+  }
+  return { migratedVersions: fixtures.map(({ data }) => data.version), selectedModeAfterReload: mode };
+}
+
 function distribution(values) {
   const list = values.filter(Number.isFinite).sort((a, b) => a - b);
   const n = list.length;
@@ -226,7 +364,10 @@ function distribution(values) {
   };
 }
 
-function scenario(mode, name, dimensions) {
+function scenario(mode, name, dimensions, verifyRules) {
+  const probes = verifyRules ? {
+    rules: rulesProbe(mode, dimensions), speed: speedProbe(mode, dimensions), save: saveProbe(mode, dimensions)
+  } : null;
   const runs = [];
   for (const seed of seeds) {
     for (let character = 0; character < 5; character++) {
@@ -240,7 +381,7 @@ function scenario(mode, name, dimensions) {
   const victories = runs.filter(run => run.state === "victory");
   const summary = {
     victories: victories.length, deaths: runs.filter(run => run.state === "gameover").length,
-    timeouts: runs.filter(run => run.state === "playing").length,
+    timeouts: openingOnly ? 0 : runs.filter(run => run.state === "playing").length,
     clearSeconds: distribution(victories.map(run => run.seconds)),
     clearsAt9To12Minutes: victories.filter(run => run.seconds >= 540 && run.seconds <= 720).length,
     firstWaveSeconds: distribution(runs.map(run => run.pacing.firstWaveSeconds)),
@@ -253,8 +394,13 @@ function scenario(mode, name, dimensions) {
     levelUpsAfter8Minutes: distribution(victories.map(run => run.promptsAt8.level[1])),
     topDpsPercent: distribution(victories.map(run => run.topDps?.percent))
   };
+  if (verifyRules && !only.length && !casual) {
+    assert.equal(summary.firstLevelUpSeconds.n, runs.length, `${mode}/${name} reaches level 2 in every replay`);
+    assert.ok(summary.firstLevelUpSeconds.median <= 9,
+      `${mode}/${name} median first level-up ${summary.firstLevelUpSeconds.median}s exceeds 9s`);
+  }
   console.log(`${mode}/${name} ${JSON.stringify(summary)}`);
-  return { mode, viewport: name, dimensions, midpoint: mode === "energy" ? "50% energy" : "7:30", summary, runs };
+  return { mode, viewport: name, dimensions, midpoint: mode === "energy" ? "50% energy" : "7:30", summary, ...(probes && { probes }), runs };
 }
 
 const { A, game } = instance(seeds[0], viewports.portrait);
@@ -262,10 +408,11 @@ const availableModes = A.Modes ? ["classic", "energy"] : [Number.isFinite(game.e
 const modes = requestedMode === "both" ? ["classic", "energy"] : [requestedMode || game.mode?.id || availableModes[0]];
 for (const mode of modes) if (!availableModes.includes(mode)) throw new Error("Selected revision does not support " + mode);
 const names = viewport === "all" ? Object.keys(viewports) : [viewport];
-const scenarios = modes.flatMap(mode => names.map(name => scenario(mode, name, viewports[name])));
+const scenarios = modes.flatMap(mode => names.map(name => scenario(mode, name, viewports[name], Boolean(A.Modes))));
 const report = {
   steering: casual ? "600ms checks, 110-unit bullet scan" : "200ms checks, 160-unit bullet scan",
   initialSave: "empty", damageEnabled: true, maxSeconds: limit, revision: revision || null,
+  tickSeconds: tick, seeds, openingOnly,
   ...(scenarios.length === 1 ? scenarios[0] : { scenarios })
 };
 if (output) fs.writeFileSync(path.join(root, "_codex", "test", path.basename(output)), JSON.stringify(report, null, 2) + "\n");

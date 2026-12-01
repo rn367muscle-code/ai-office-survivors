@@ -1,0 +1,8 @@
+syntax_bad=0
+classic/portrait: 41 checks, 0 console warnings/errors
+classic/desktop: 42 checks, 0 console warnings/errors
+classic/landscape: 41 checks, 0 console warnings/errors
+energy/landscape: 42 checks, 0 console warnings/errors
+energy/portrait: 42 checks, 0 console warnings/errors
+energy/desktop: 43 checks, 0 console warnings/errors
+EXIT=0

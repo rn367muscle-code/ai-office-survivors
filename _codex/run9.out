@@ -1,0 +1,36 @@
+已完成《AI 辦公室求生記》雙模式。直接開啟 `index.html`，在標題畫面選擇 **經典時間制**或**除錯能量制**，再按「開始遊戲」。鍵盤可用 Tab 聚焦，再用方向鍵切換。選擇會寫入存檔，遊玩中可從暫停或結算回到標題切換。
+
+- **經典時間制**在 5:00／10:00／15:00 出現頭目，擊倒 15:00 登場的最終頭目後通關。無盡模式每五分鐘出現更強的頭目。
+- **除錯能量制**在 30%／60%／90% 出現頭目，擊倒最終頭目後補滿至 100% 並通關。無盡模式維持原有超頻循環。
+- 存檔升為 v4。舊時間紀錄歸入經典，rev1 紀錄歸入能量，商店、解鎖、圖鑑和設定一併保留。測試時可用 `?autostart=1&char=0&mode=classic` 或將模式改為 `energy` 直接開局。
+
+### 驗收結果
+
+指定 PowerShell 指令以 **0** 結束，**251 項檢查通過**。六組的頁面 Console 均為 **0 錯誤、0 警告**，一般戰鬥三檔速度均為 **60.00 FPS**。13 支 JS/CJS 通過 `node --check`。
+
+| 視窗 | 經典／能量通過 | 2× 密集 FPS（經典／能量） | 首升中位數（兩模式） |
+| --- | ---: | ---: | ---: |
+| 1280×800 | 42／43 | 60.00／58.44 | 8.90 秒 |
+| 390×844 | 41／42 | 60.00／60.00 | 7.57 秒 |
+| 844×390 | 41／42 | 60.00／60.00 | 7.43 秒 |
+
+首升門檻從 12 降至 **9 XP**。兩模式皆在 **0.483 秒**生成第一隻敵人，標準重播各 **45／45 局通關**，合併三種尺寸後的首升中位數都是 **7.65 秒**。經典與能量的首分鐘擊倒中位數在三種尺寸都高於 `9804624` 基準。驗收也涵蓋頭目門檻、勝利、無盡、加速碰撞及存檔遷移。
+
+### 經典時間制對照 `9804624`
+
+| 45 局重播中位數 | `9804624` | 雙模式版的經典時間制 |
+| --- | ---: | ---: |
+| 通關時間 | 15:18.43 | 15:18.12 |
+| 8:00 後升級次數 | 20 | 19 |
+| 最高單一武器傷害占比 | 36.08% | 34.98% |
+
+經典沿用原版武器數值與後段經驗曲線。桌面樣本的最高單一武器傷害占比由 37.26% 升至 45.28%，各尺寸明細已記錄。[雙模式重播](/D:/GAME/survivors-web-run9/_codex/test/replay-rev2.json) · [9804624 基準](/D:/GAME/survivors-web-run9/_codex/test/replay-rev2-baseline.json)
+
+### 變更檔案與剩餘事項
+
+- 遊戲與介面 `index.html`、`style.css`、`js/modes.js`、`js/enemies.js`、`js/game.js`、`js/main.js`、`js/save.js`、`js/ui.js`
+- 驗收 `tools/headless-check.cjs`、`tools/replay-check.cjs`，以及 `_codex/test/` 的報告與 69 張截圖。[模式選擇器](/D:/GAME/survivors-web-run9/_codex/test/portrait-classic-01a-mode-selector.png) · [經典 HUD](/D:/GAME/survivors-web-run9/_codex/test/portrait-classic-06-gameplay.png) · [能量 HUD](/D:/GAME/survivors-web-run9/_codex/test/portrait-06-gameplay.png)
+- 文件 [README.md](/D:/GAME/survivors-web-run9/README.md)、[企劃書.md](/D:/GAME/survivors-web-run9/企劃書.md)、[ARCHITECTURE.md 的第四輪審查](/D:/GAME/survivors-web-run9/docs/ARCHITECTURE.md)
+
+600 毫秒反應間隔的補測中，桌面兩模式首升中位數皆為 **9.13 秒**。手機直向與橫向使用桌面 Chrome 模擬，手機實機 FPS 與 iOS Safari 音訊尚未量測。
+

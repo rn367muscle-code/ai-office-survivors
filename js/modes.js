@@ -93,10 +93,6 @@
       return index;
     },
     endlessRound: g => Math.max(1, g.director.nextBoss - 3),
-    jump(g, next) {
-      g.director.nextElite = next + 18;
-      return false;
-    },
     setEnergy(g, pct) {
       if (g.state !== "playing" || !Number.isFinite(pct)) return;
       const target = g.energyLoop * Energy.full + Math.round(clamp(pct, 0, 99.99) * Energy.perPercent);

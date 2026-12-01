@@ -1,0 +1,213 @@
+{
+  "name": "landscape",
+  "mode": "classic",
+  "width": 844,
+  "height": 390,
+  "checks": [
+    "01-title",
+    "01a-mode-selector",
+    "44px-mode-selector-by-pointer-and-keyboard-persists-after-navigation",
+    "02-character",
+    "03-shop",
+    "collection-explains-both-modes-and-switching",
+    "04-collection",
+    "05-settings",
+    "tutorial-explains-selected-mode",
+    "natural-first-wave-level-up-and-first-minute",
+    "floating-multitouch-and-fixed-pad",
+    "mode-name-and-milestones-fit-hud",
+    "hud-keyboard-and-settings-speed-cycle",
+    "fixed-step-and-single-draw-at-all-speeds",
+    "06-gameplay",
+    "sub-step-cap-drops-backlog-and-reduces-quality",
+    "accelerated-projectile-collision-without-tunneling",
+    "2x-visibility-pause-freezes-logic",
+    "07-pause",
+    "08-levelup",
+    "pause-preserves-level-up",
+    "chained-draft-double-activation",
+    "09a-chest-opening",
+    "09-four-choices",
+    "classic-time-gates-5-minute-boss-and-hud-marker",
+    "10-boss",
+    "11-gameover",
+    "12-restart",
+    "10-and-15-minute-bosses-replace-and-clear-hazards",
+    "15-minute-final-boss-gates-classic-victory",
+    "boss-freezes-through-chest-and-pause",
+    "13-victory",
+    "classic-endless-spawns-stronger-bosses-every-five-minutes",
+    "mode-specific-records-and-speed-persist",
+    "autostart-mode-character-debug-and-shop-hooks",
+    "restart-interrupts-chest-animation",
+    "reduced-motion-chest-is-immediate",
+    "14-crowd",
+    "2x-crowd-renders-near-60-fps",
+    "v2-save-migrates-to-the-right-mode-without-losing-progress",
+    "v3-save-migrates-to-the-right-mode-without-losing-progress"
+  ],
+  "console": [],
+  "titleLayout": {
+    "stageHeight": 89.6875,
+    "artHeight": 87.6875,
+    "footerBottom": 387.390625
+  },
+  "gameplay": {
+    "seconds": 60.083333333331204,
+    "enemies": 8,
+    "kills": 126,
+    "spawned": 134,
+    "fps": 59.99542375204904,
+    "firstSpawn": 0.4833333333333333,
+    "firstLevel": 7.483333333333312,
+    "firstChoices": [
+      "weapon",
+      "weapon",
+      "passive"
+    ]
+  },
+  "hudLayout": {
+    "speedWidth": 52,
+    "speedHeight": 44,
+    "progressWidth": 237.796875,
+    "fits": true,
+    "ticks": [
+      300,
+      600,
+      900
+    ],
+    "mode": "經典時間制",
+    "timer": "01:00",
+    "energy": null
+  },
+  "speedSamples": [
+    {
+      "speed": 1,
+      "fps": 60,
+      "updates": 75,
+      "draws": 75,
+      "invalidDt": 0,
+      "largest": 2,
+      "cap": 6,
+      "logicSteps": 75,
+      "minimumEnemies": 7,
+      "averageEnemies": 7.72,
+      "frameStepRatio": 1,
+      "stepsPerFrame": 1,
+      "simulationRatio": 1
+    },
+    {
+      "speed": 1.5,
+      "fps": 60.004800384031,
+      "updates": 112,
+      "draws": 75,
+      "invalidDt": 0,
+      "largest": 2,
+      "cap": 6,
+      "logicSteps": 112,
+      "minimumEnemies": 7,
+      "averageEnemies": 7.466666666666667,
+      "frameStepRatio": 1.493452809558105,
+      "stepsPerFrame": 1.4933333333333334,
+      "simulationRatio": 1.493452809558105
+    },
+    {
+      "speed": 2,
+      "fps": 60.00480038403065,
+      "updates": 150,
+      "draws": 75,
+      "invalidDt": 0,
+      "largest": 2,
+      "cap": 6,
+      "logicSteps": 150,
+      "minimumEnemies": 6,
+      "averageEnemies": 7.533333333333333,
+      "frameStepRatio": 2.0001600128010217,
+      "stepsPerFrame": 2,
+      "simulationRatio": 2.0001600128010217
+    }
+  ],
+  "cappedFrames": {
+    "hits": 8,
+    "steps": [
+      6,
+      6,
+      3,
+      6,
+      6,
+      6,
+      6,
+      6
+    ],
+    "after": 2,
+    "cap": 6,
+    "initialQuality": 1,
+    "finalQuality": 0.877940451927133
+  },
+  "firstBoss": {
+    "before": null,
+    "type": "blue",
+    "birth": 300,
+    "state": "playing",
+    "maxHp": 5200
+  },
+  "classicMilestones": [
+    {
+      "before": "blue",
+      "type": "zombie",
+      "birth": 600,
+      "state": "playing",
+      "maxHp": 12500
+    },
+    {
+      "before": "zombie",
+      "type": "prod",
+      "birth": 900,
+      "state": "playing",
+      "maxHp": 24500
+    }
+  ],
+  "victory": {
+    "time": 909.7333333333245,
+    "energy": 0,
+    "stats": [
+      "通關時間",
+      "等級",
+      "擊倒數",
+      "獲得算力點數"
+    ]
+  },
+  "endless": [
+    {
+      "before": null,
+      "type": "blue",
+      "birth": 1200,
+      "state": "playing",
+      "maxHp": 33075
+    },
+    {
+      "before": "blue",
+      "type": "zombie",
+      "birth": 1500,
+      "state": "playing",
+      "maxHp": 43610
+    }
+  ],
+  "crowd": {
+    "initialEnemies": 76,
+    "speed": 2,
+    "fps": 60.00480038403073,
+    "updates": 141,
+    "draws": 75,
+    "invalidDt": 0,
+    "largest": 3,
+    "cap": 6,
+    "logicSteps": 141,
+    "minimumEnemies": 33,
+    "averageEnemies": 53.10666666666667,
+    "frameStepRatio": 1.9868256127156843,
+    "stepsPerFrame": 1.88,
+    "simulationRatio": 1.8801504120329628
+  },
+  "browserDiagnostics": []
+}
