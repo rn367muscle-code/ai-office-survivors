@@ -9,7 +9,11 @@
   const CHEST_OPEN_MS = 670;
   const REWARD_REPEAT_MS = 275;
   const MOVEMENT = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"]);
-  const LOOT_PRIORITY = { gem: 0, coffee: 1, magnet: 2, chest: 3 };
+  const LOOT_PRIORITY = { gem: 0, coffee: 1, magnet: 2, supply: 3, chest: 4 };
+  const MILESTONE_POINTS = 60;
+  const MILESTONE_HEAL = 0.30;
+  const MILESTONE_DAMAGE = 3;
+  const MILESTONE_STACK_CAP = 5;
 
   class Game {
     constructor(canvas, root) {
@@ -233,6 +237,7 @@
         banish: this.runPerks.banish || 0
       };
       this.endless = false;
+      this.endlessMilestones = null;
       this.newRecord = false;
       this.announcement = null;
       this.boss = null;
@@ -273,9 +278,46 @@
     continueEndless() {
       if (this.state !== "victory") return;
       this.endless = true;
+      const { start, step, progress } = this.mode.endlessMilestones;
+      // A late clear starts at the next future threshold on the mode's original schedule.
+      const next = start + step * Math.max(1, 1 + Math.floor((progress(this) - start) / step));
+      this.endlessMilestones = { count: 0, next, damagePercent: 0, notice: null };
       this.player.invuln = Math.max(this.player.invuln, 1.4);
       this.announce("開啟無盡模式", this.mode.endlessHint, 2.5);
       this.transition("playing");
+    }
+
+    get endlessMilestonePoints() {
+      return (this.endlessMilestones?.count ?? 0) * MILESTONE_POINTS;
+    }
+
+    updateEndlessMilestones() {
+      const milestones = this.endlessMilestones;
+      const schedule = this.mode.endlessMilestones;
+      const progress = schedule.progress(this);
+      if (progress < milestones.next) return;
+
+      const reached = 1 + Math.floor((progress - milestones.next) / schedule.step);
+      milestones.count += reached;
+      milestones.next += reached * schedule.step;
+      milestones.damagePercent = MILESTONE_DAMAGE * Math.min(milestones.count, MILESTONE_STACK_CAP);
+      const p = this.player;
+      const before = p.hp;
+      p.hp = Math.min(p.maxHp, p.hp + p.maxHp * MILESTONE_HEAL * reached);
+      // A test jump across several thresholds shares one supply and celebration.
+      milestones.notice = {
+        until: this.time + 5, points: reached * MILESTONE_POINTS, healed: Math.round(p.hp - before),
+        supplyDropped: Boolean(this.spawnLoot("supply", p.x + 40 * p.face, p.y))
+      };
+      this.sound("milestone");
+      const modeId = this.mode.id;
+      this.commitSave(save => {
+        const record = save.records[modeId];
+        if (record.endlessMilestone >= milestones.count) return false;
+        record.endlessMilestone = milestones.count;
+        this.newRecord = true;
+        return true;
+      });
     }
 
     forceLevelUp() {
@@ -418,7 +460,8 @@
 
     settle() {
       const mode = this.mode;
-      const points = Math.floor(this.time / 3 + this.kills * 0.67) + this.bossKills * 105 + this.bonusPoints;
+      const points = Math.floor(this.time / 3 + this.kills * 0.67) + this.bossKills * 105 +
+        this.bonusPoints + this.endlessMilestonePoints;
       this.earned = Math.max(this.earned, points);
       const delta = this.earned - this.paidPoints;
       this.commitSave(save => {
@@ -454,7 +497,8 @@
       const p = this.player;
       const critical = Math.random() < p.stats.crit;
       const armor = enemy.armorHits > 0 ? enemy.variant : null;
-      const power = amount * p.stats.attack * (critical ? 1.75 : 1) * (armor?.damageTaken ?? 1);
+      const milestoneDamage = 1 + (this.endlessMilestones?.damagePercent ?? 0) / 100;
+      const power = amount * p.stats.attack * (critical ? 1.75 : 1) * (armor?.damageTaken ?? 1) * milestoneDamage;
       const floor = enemy.boss ? A.Enemies.healthFloor(this, enemy) : 0;
       const nextHp = Math.max(floor, enemy.hp - power);
       const dealt = enemy.hp - nextHp;
@@ -548,7 +592,7 @@
       if (!this.gems.free.length) {
         let oldest = null;
         for (const item of this.gems.items) {
-          if (LOOT_PRIORITY[item.type] > LOOT_PRIORITY[type] || (item.pulled && type !== "chest")) continue;
+          if (LOOT_PRIORITY[item.type] > LOOT_PRIORITY[type] || (item.pulled && type !== "chest" && type !== "supply")) continue;
           if (!oldest || LOOT_PRIORITY[item.type] < LOOT_PRIORITY[oldest.type] ||
               (item.type === oldest.type && item.born < oldest.born)) oldest = item;
         }
@@ -568,7 +612,7 @@
         this.comboTime = 0.85;
         this.sound("gem", this.gemCombo);
         this.effect("gem", item.x, item.y, item.value > 4 ? "#ffd679" : "#93e9dd", 3);
-      } else if (item.type === "coffee") {
+      } else if (item.type === "coffee" || item.type === "supply") {
         p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.20);
         this.effect("revive", p.x, p.y, "#abf4bc", 14);
         this.sound("revive");
@@ -717,6 +761,7 @@
       this.grid.rebuild(this.enemyPool.items);
       A.Weapons.update(this, dt);
       if (this.state !== "playing") return;
+      if (this.endlessMilestones) this.updateEndlessMilestones();
       A.Enemies.hazards(this, dt);
       if (this.state !== "playing") return;
       this.updateLoot(dt);

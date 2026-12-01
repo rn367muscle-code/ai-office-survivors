@@ -18,6 +18,7 @@ const requestedMode = option("mode");
 const viewport = option("viewport") || "portrait";
 const casual = args.includes("--casual");
 const openingOnly = args.includes("--opening-only");
+const endlessDuration = 480;
 const steerEvery = casual ? 36 : 12;
 const bulletRange = casual ? 110 : 160;
 const limit = openingOnly ? 120 : 960;
@@ -154,7 +155,7 @@ function replay(seed, character, mode, dimensions) {
   if (variantCounts) {
     const onDeath = A.Enemies.onDeath;
     A.Enemies.onDeath = (g, enemy) => {
-      if (enemy.variant) {
+      if (enemy.variant && !g.endless) {
         registerEncounter(enemy);
         variantCounts[enemy.variant.id].killed++;
       }
@@ -163,12 +164,20 @@ function replay(seed, character, mode, dimensions) {
   }
   game.damage = (enemy, power, id, knockback) => {
     const amount = damage(enemy, power, id, knockback);
-    if (amount) {
+    if (amount && !game.endless) {
       if (enemy.variant) registerEncounter(enemy);
       const stage = game.player.weapons[id]?.evolved ? id + "+" : id;
       stages[stage] = (stages[stage] || 0) + amount;
     }
     return amount;
+  };
+  const advanceBattle = step => {
+    if (step % steerEvery === 0 || !game.joystick.dx && !game.joystick.dy && step % (steerEvery / 2) === 0) steer(game, seed);
+    game.update(tick);
+  };
+  const chooseReward = () => {
+    ms += 1000;
+    if (!game.choose(select(game, A))) throw new Error("Replay could not resolve " + game.reward);
   };
   const prompts = { level: [0, 0], chest: [0, 0] };
   const promptsAt8 = { level: [0, 0], chest: [0, 0] };
@@ -184,7 +193,7 @@ function replay(seed, character, mode, dimensions) {
       const before = game.player.hp;
       const tookHit = game.state === "playing" && game.player.invuln <= 0;
       hurt(amount);
-      if (!tookHit) return;
+      if (!tookHit || game.endless) return;
       const sample = enterTier();
       sample.hpLost += Math.min(before, amount);
       if (game.state === "gameover") sample.deaths++;
@@ -197,8 +206,7 @@ function replay(seed, character, mode, dimensions) {
   let priorBoss = 0;
   const bossFights = [];
   for (let step = 0; step < limit * 60; step++) {
-    if (step % steerEvery === 0 || !game.joystick.dx && !game.joystick.dy && step % (steerEvery / 2) === 0) steer(game, seed);
-    game.update(tick);
+    advanceBattle(step);
     const tier = game.director?.mobTier?.tier;
     if (tier) pressureByTier[tier] ??= { hpLost: 0, deaths: 0 };
     if (variantCounts && tier >= 4) {
@@ -224,8 +232,7 @@ function replay(seed, character, mode, dimensions) {
       }
       prompts[game.reward][Number(game.time >= 600)]++;
       promptsAt8[game.reward][Number(game.time >= 480)]++;
-      ms += 1000;
-      if (!game.choose(select(game, A))) throw new Error("Replay could not resolve " + game.reward);
+      chooseReward();
     }
     if (step + 1 === 60 * 60) pacing.at60 = { level: game.player.level, kills: game.kills };
     if (step + 1 === 120 * 60) pacing.at120 = { level: game.player.level, kills: game.kills };
@@ -261,7 +268,7 @@ function replay(seed, character, mode, dimensions) {
   const shares = values => Object.fromEntries(Object.entries(values).map(([id, amount]) => [id, amount / total]));
   const damageShares = shares(game.weaponDamage);
   const [topWeapon] = Object.entries(damageShares).sort((a, b) => b[1] - a[1]);
-  return {
+  const run = {
     seed, character, name: A.Characters[character].name, state: game.state, seconds: game.time,
     kills: game.kills, level: game.player.level, energyPct: hasEnergy ? game.energyPct : null, firstKillEnergy,
     pacing, levelsByHalf, midpointSeconds, prompts, promptsAt8, bossFights, bossKills: game.bossKills,
@@ -271,6 +278,25 @@ function replay(seed, character, mode, dimensions) {
     topDps: topWeapon ? { weapon: topWeapon[0], percent: 100 * topWeapon[1] } : null,
     damage: damageShares, stages: shares(stages)
   };
+  if (run.state === "victory" && game.mode?.endlessMilestones) {
+    const milestones = [];
+    game.continueEndless();
+    for (let step = 0; step < endlessDuration * 60 && game.state === "playing"; step++) {
+      advanceBattle(step);
+      const count = game.endlessMilestones.count;
+      if (count > milestones.length) milestones.push({ count, time: game.time, energyPct: hasEnergy ? game.energyPct : null,
+        energyLoop: hasEnergy ? game.energyLoop : null });
+      game.animate(tick);
+      ms += tick * 1000;
+      while (game.state === "levelup") chooseReward();
+    }
+    run.endless = {
+      state: game.state === "playing" ? "survived" : game.state, seconds: game.time - run.seconds,
+      reached: game.endlessMilestones.count, points: game.endlessMilestonePoints, milestones,
+      damagePercent: game.endlessMilestones.damagePercent, bossKills: game.bossKills - run.bossKills
+    };
+  }
+  return run;
 }
 
 function bossSnapshot(mode, dimensions, scripts) {
@@ -445,6 +471,8 @@ function speedProbe(mode, dimensions) {
 function saveProbe(mode, dimensions) {
   const { A } = instance(seeds[0], dimensions);
   const key = A.Save.key;
+  const version = A.Save.fresh().version;
+  const newRecord = version >= 5 ? { endlessMilestone: 0 } : {};
   const oldTimeRecord = { time: 911, kills: 3021 };
   const oldEnergyRecord = { time: 673, kills: 2321, energy: 100, clearTime: 651 };
   const fixtures = [
@@ -458,13 +486,13 @@ function saveProbe(mode, dimensions) {
       settings: { muted: true, sfx: 0.33, speed: 1.5 }, tutorialSeen: true })]]);
     const { game } = instance(seeds[0], dimensions, storage);
     const otherMode = target === "classic" ? "energy" : "classic";
-    assert.deepEqual(JSON.parse(JSON.stringify(game.save.records[target])), record);
+    assert.deepEqual(JSON.parse(JSON.stringify(game.save.records[target])), { ...record, ...newRecord });
     assert.equal(game.save.records[otherMode].kills, 0);
     game.setMode(mode === "classic" ? "energy" : "classic");
     assert.equal(game.setMode(mode), mode);
     const { game: loaded } = instance(seeds[0], dimensions, storage);
     assert.equal(loaded.mode.id, mode);
-    assert.equal(loaded.save.version, 4);
+    assert.equal(loaded.save.version, version);
     assert.equal(loaded.save.points, 347);
     assert.equal(loaded.save.perks.attack, 2);
     assert.ok(loaded.save.unlocked.includes(4));
@@ -473,9 +501,23 @@ function saveProbe(mode, dimensions) {
     assert.equal(loaded.settings.sfx, 0.33);
     assert.equal(loaded.settings.speed, 1.5);
     assert.equal(loaded.save.tutorialSeen, true);
-    assert.deepEqual(JSON.parse(JSON.stringify(loaded.save.records[target])), record);
+    assert.deepEqual(JSON.parse(JSON.stringify(loaded.save.records[target])), { ...record, ...newRecord });
   }
-  return { migratedVersions: fixtures.map(({ data }) => data.version), selectedModeAfterReload: mode };
+  const migratedVersions = fixtures.map(({ data }) => data.version);
+  if (version >= 5) {
+    const v4 = require("./fixtures/save-v4.json");
+    const storage = new Map([[key, JSON.stringify(v4)]]);
+    const { game } = instance(seeds[0], dimensions, storage);
+    const expected = { ...v4, version: 5, records: {
+      classic: { ...v4.records.classic, endlessMilestone: 0 },
+      energy: { ...v4.records.energy, endlessMilestone: 0 }
+    } };
+    assert.deepEqual(JSON.parse(JSON.stringify(game.save)), expected);
+    game.grantMeta(1);
+    assert.deepEqual(JSON.parse(storage.get(key)), { ...expected, points: v4.points + 1 });
+    migratedVersions.push(4);
+  }
+  return { migratedVersions, selectedModeAfterReload: mode };
 }
 
 function distribution(values) {
@@ -505,7 +547,8 @@ function scenario(mode, name, dimensions, verifyRules) {
       const run = replay(seed, character, mode, dimensions);
       runs.push(run);
       const { state, seconds, level, pacing } = run;
-      console.log(`${mode}/${name} ${seed}/${character} ${state} ${seconds.toFixed(1)}s L${level} first level ${pacing.firstLevelUpSeconds?.toFixed(1) ?? "-"}s`);
+      const endless = run.endless ? ` | endless: ${run.endless.reached} milestones, ${run.endless.state} after ${run.endless.seconds.toFixed(1)}s` : "";
+      console.log(`${mode}/${name} ${seed}/${character} ${state} ${seconds.toFixed(1)}s L${level} first level ${pacing.firstLevelUpSeconds?.toFixed(1) ?? "-"}s${endless}`);
     }
   }
   const victories = runs.filter(run => run.state === "victory");
@@ -536,6 +579,15 @@ function scenario(mode, name, dimensions, verifyRules) {
       met: distribution(runs.map(run => run.variants[id].met)),
       killed: distribution(runs.map(run => run.variants[id].killed))
     }]));
+  }
+  const endlessRuns = victories.flatMap(run => run.endless ? [run.endless] : []);
+  if (endlessRuns.length) {
+    summary.endless = {
+      targetSeconds: endlessDuration, continued: endlessRuns.length,
+      survived: endlessRuns.filter(run => run.state === "survived").length,
+      reached: distribution(endlessRuns.map(run => run.reached)),
+      counts: endlessRuns.reduce((counts, run) => ({ ...counts, [run.reached]: (counts[run.reached] || 0) + 1 }), {})
+    };
   }
   if (verifyRules && !only.length && !casual) {
     assert.equal(summary.firstLevelUpSeconds.n, runs.length, `${mode}/${name} reaches level 2 in every replay`);

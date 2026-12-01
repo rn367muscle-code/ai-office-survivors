@@ -104,6 +104,7 @@
       return (index < BossTypes.length || g.endless) && g.time + clockEpsilon >= (index + 1) * bossInterval
         ? index + 1 : index;
     },
+    endlessMilestones: Object.freeze({ start: 900, step: 180, progress: g => g.time + clockEpsilon }),
     endlessRound: g => Math.max(1, Math.floor((g.time + clockEpsilon) / bossInterval) - 3),
     jump(g, next) {
       const d = g.director;
@@ -141,6 +142,7 @@
       while ((index < BossTypes.length || g.endless) && g.energy >= energyThreshold(index)) index++;
       return index;
     },
+    endlessMilestones: Object.freeze({ start: Energy.full, step: Energy.full / 2, progress: g => g.energy }),
     endlessRound: g => Math.max(1, g.director.nextBoss - 3),
     setEnergy(g, pct) {
       if (g.state !== "playing" || !Number.isFinite(pct)) return;

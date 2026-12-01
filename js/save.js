@@ -2,7 +2,7 @@
   "use strict";
   const A = window.AOS;
   const KEY = "aos.office-survival";
-  const VERSION = 4;
+  const VERSION = 5;
   const GameSpeeds = Object.freeze([1, 1.5, 2]);
   const Shop = [
     { id: "hp", name: "耐用機殼", description: "每級增加最大生命值 10 點", max: 5, cost: 90 },
@@ -21,8 +21,8 @@
       version: VERSION,
       points: 0,
       records: {
-        classic: { time: 0, kills: 0 },
-        energy: { time: 0, kills: 0, energy: 0, clearTime: 0 }
+        classic: { time: 0, kills: 0, endlessMilestone: 0 },
+        energy: { time: 0, kills: 0, energy: 0, clearTime: 0, endlessMilestone: 0 }
       },
       perks: {},
       unlocked: [0, 1, 2],
@@ -52,6 +52,7 @@
       const previous = id === legacyMode ? legacyStats : null;
       record.time = number(stored?.time ?? previous?.time);
       record.kills = Math.floor(number(stored?.kills ?? previous?.kills));
+      record.endlessMilestone = Math.floor(number(stored?.endlessMilestone));
     }
     save.records.energy.energy = number(raw.records?.energy?.energy ?? legacy?.energy, 0, 100);
     save.records.energy.clearTime = number(raw.records?.energy?.clearTime ?? legacy?.clearTime);

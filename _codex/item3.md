@@ -1,0 +1,18 @@
+# Item 3 of 4 — 無盡模式里程碑獎勵 (「AI 辦公室求生記」)
+
+You are in a separate git worktree: D:\GAME\survivors-web-work (branch item3-endless-milestones, from master 5681fa1, which contains Item 1 威脅等級 and Item 2 four enhanced variants). Write ONLY inside this folder. NEVER write to C:. Do not touch D:\GAME\survivors-web (live LAN server). Read docs/ARCHITECTURE.md (all 審查紀錄, esp. 第五/第六輪), js/modes.js, js/game.js, js/save.js, js/ui.js, js/audio.js first. Rules as always: no installs, no network, classic scripts, file:// works, procedural visuals, synthesized SFX, UI in Traditional Chinese (Taiwanese wording). Sub-agents allowed where parallel work helps.
+
+## Goal
+Endless milestone system in BOTH modes, active only after the player chooses to continue into endless:
+- Pick the cleanest, most readable schedule per mode, e.g. 經典時間制: every 3:00 past 15:00 (18:00, 21:00, …); 除錯能量制: per overclock loop step, e.g. every +50% energy past 100% (or each loop's 50% and 100%). Name milestones (e.g. 「無盡里程碑 III」) and document the exact schedule.
+- Each milestone: celebration banner (zh-TW, readable on phone/desktop, non-blocking, no pause) + synthesized SFX; tangible in-run reward: bonus settlement points, heal (e.g. 30% HP) or temporary shield, plus either a milestone supply drop and/or a small stackable endless bonus (capped, e.g. +3% damage per milestone up to N). Rewards must not break performance (pooled pickups, no particle explosions beyond budget).
+- Settlement/result screen: endless milestone breakdown (count reached, points from milestones). Persistent best endless milestone per mode in save; bump save version with clean migration from the current save (old saves must load with defaults; add a test that loads a previous-version save fixture).
+- HUD: subtle next-milestone progress only once in endless (nothing extra pre-endless).
+- HARD CONSTRAINTS: pre-endless main-game balance unchanged; boss stats unchanged (replay-check snapshot vs 92e73d5 must remain 6/6 per mode); Item 1 threat levels & Item 2 variants keep working with endless milestones. 60 fps, 0 console errors/warnings at 1×/1.5×/2×.
+
+## Verification
+- node --check all JS/CJS (Node: "C:\Program Files\WindowsApps\OpenAI.Codex_26.1120.6357.0_x64__2p2nqsd0c76g0\app\resources\cua_node\bin\node.exe", execute only).
+- powershell -File tools\headless-check.ps1 -Node "<node>" -NoChromeSandbox : both modes × 1280x800 / 390x844 / 844x390, 0 console errors/warnings, 60 fps incl. 2× late endless fight. New assertions: milestones trigger on schedule in both modes after continuing into endless (use test hooks to fast-forward), rewards granted (points, heal/shield, bonus stack & cap, drop), HUD shows progress only in endless, settlement breakdown, best record persisted per mode, save migration from previous version. Screenshots _codex/test/item3-*.png.
+- tools/replay-check.cjs --mode=both (standard and --casual): main-game clear rate unchanged-ish (≥ 90%/≥ 75%), first level-up median ≤ 9 s, boss snapshots 6/6. Add an endless replay segment (e.g. continue 6–9 min into endless) reporting milestones reached per run.
+- Update README, 企劃書, docs/ARCHITECTURE.md (append 「審查紀錄 第七輪（無盡里程碑）」 with schedule/reward tables and numbers).
+Reply with: schedule & rewards table per mode, save version/migration, files changed, test results per mode & viewport, replay results (incl. endless milestones reached), boss evidence, remaining issues.

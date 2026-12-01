@@ -223,10 +223,10 @@ async function check(name, width, height, mobile, mode) {
       assert.equal(layout.height, report.height);
       assert.deepEqual(layout.overflow, [], "Text overflow in " + step);
       assert.deepEqual(layout.narrowButtons, [], "Touch target size in " + step);
-      const variantCapture = step.startsWith("variants-");
-      if (!classic || classicCaptures.has(step) || variantCapture) {
+      const itemPrefix = step.startsWith("variants-") ? "item2-" : step.startsWith("milestones-") ? "item3-" : "";
+      if (!classic || classicCaptures.has(step) || itemPrefix) {
         const { data } = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
-        await writeArtifact((variantCapture ? "item2-" : "") + prefix + "-" + step + ".png", Buffer.from(data, "base64"));
+        await writeArtifact(itemPrefix + prefix + "-" + step + ".png", Buffer.from(data, "base64"));
       }
       checks.push(step);
     };
@@ -814,10 +814,10 @@ async function check(name, width, height, mobile, mode) {
     const recordedLoss = await evaluate("testGame.save.records");
     if (classic) {
       assert.ok(recordedLoss.classic.time >= 300 && recordedLoss.classic.kills > 0);
-      assert.deepEqual(recordedLoss.energy, { time: 0, kills: 0, energy: 0, clearTime: 0 });
+      assert.deepEqual(recordedLoss.energy, { time: 0, kills: 0, energy: 0, clearTime: 0, endlessMilestone: 0 });
     } else {
       assert.ok(recordedLoss.energy.energy >= 30 && recordedLoss.energy.energy < 100 && !recordedLoss.energy.clearTime);
-      assert.deepEqual(recordedLoss.classic, { time: 0, kills: 0 });
+      assert.deepEqual(recordedLoss.classic, { time: 0, kills: 0, endlessMilestone: 0 });
     }
     await capture("11-gameover");
     await click('[data-action="restart"]');
@@ -932,16 +932,16 @@ async function check(name, width, height, mobile, mode) {
     assert.ok(stored.points > 0 && stored.records[mode].kills > 0);
     if (classic) {
       assert.ok(stored.records.classic.time >= 900);
-      assert.deepEqual(stored.records.energy, { time: 0, kills: 0, energy: 0, clearTime: 0 });
+      assert.deepEqual(stored.records.energy, { time: 0, kills: 0, energy: 0, clearTime: 0, endlessMilestone: 0 });
     } else {
       const { energy, clearTime, time } = stored.records.energy;
       assert.ok(time >= 901 && clearTime >= 615 && clearTime < time);
       assert.equal(energy, 100);
-      assert.deepEqual(stored.records.classic, { time: 0, kills: 0 });
+      assert.deepEqual(stored.records.classic, { time: 0, kills: 0, endlessMilestone: 0 });
     }
     assert.equal(stored.settings.speed, 2);
     assert.equal(stored.settings.mode, mode);
-    assert.equal(stored.version, 4);
+    assert.equal(stored.version, 5);
     checks.push("mode-specific-records-and-speed-persist");
     await send("Page.navigate", { url: gameUrl + "?autostart=1&char=2&debug=1&mode=" + otherMode });
     await eventually(`location.search.includes('autostart=1') && window.__game?.state === 'playing' &&
@@ -1303,6 +1303,184 @@ async function check(name, width, height, mobile, mode) {
     assert.ok(Math.abs(report.crowd.frameStepRatio - 2) < .15, "Dense combat still receives fixed steps at 2x");
     await capture("variants-crowd");
     checks.push("2x-crowd-with-variants-fragments-and-bursts-renders-near-60-fps");
+    const beforeContinue = await evaluate(`(() => {
+      const { g, E, classic, setup } = item2;
+      setup(7, true);
+      g.step = () => {};
+      g.setSpeed(1);
+      g.changeSetting("muted", false);
+      g.changeSetting("music", 0);
+      g.changeSetting("sfx", .4);
+      g.commitSave(save => {
+        save.records[${JSON.stringify(mode)}].endlessMilestone = 0;
+        save.records[${JSON.stringify(otherMode)}].endlessMilestone = 2;
+      });
+      const jump = value => classic ? g.setTime(value) : g.setEnergy(value);
+      const finishBoss = () => {
+        Object.assign(g.boss, { phase: 3, phaseReady: 0 });
+        g.damage(g.boss, g.boss.maxHp * 10, "code");
+      };
+      const snapshot = () => ({ count: g.endlessMilestones?.count ?? 0, points: g.endlessMilestonePoints,
+        damagePercent: g.endlessMilestones?.damagePercent ?? 0, hp: g.player.hp / g.player.maxHp,
+        best: g.save.records[g.mode.id].endlessMilestone });
+      window.item3 = { jump, finishBoss, snapshot };
+      const before = [g.state, document.querySelector(".hud-next-milestone").hidden, snapshot().points];
+      finishBoss();
+      return { before, state: g.state, best: snapshot().best,
+        hidden: document.querySelector(".hud-next-milestone").hidden,
+        breakdown: document.querySelector(".result-stats").textContent.includes("里程碑") };
+    })()`);
+    assert.deepEqual(beforeContinue, { before: ["playing", true, 0], state: "victory", best: 0, hidden: true, breakdown: false });
+    checks.push("milestone-progress-rewards-and-breakdown-hidden-before-continuation");
+    await click('[data-action="endless"]');
+    const firstTarget = classic ? "18:00" : "50%";
+    await eventually(`testGame.endless && !document.querySelector(".hud-next-milestone").hidden &&
+      document.querySelector(".hud-milestone-target").textContent === "${firstTarget}"`);
+    assert.equal(await evaluate("item3.snapshot().count"), 0);
+    const firstMilestone = await evaluate(`(() => {
+      const { g, classic, spawn } = item2;
+      const { jump, snapshot } = item3;
+      const p = g.player;
+      p.hp = p.maxHp * .5;
+      p.stats.regen = 0;
+      jump(classic ? 1079.99 : 49.99);
+      g.update(0);
+      const before = snapshot();
+      const e = spawn(.99, 120, 0);
+      const damageBefore = g.damage(e, 10, "code");
+      g.gems.clear();
+      const chest = g.spawnLoot("chest", 900, 0);
+      while (g.gems.free.length) g.spawnLoot("gem", 900, 0).pulled = true;
+      const tones = window.testAudio?.tones;
+      jump(classic ? 1080 : 50);
+      g.update(0);
+      const toneCount = tones == null ? null : testAudio.tones - tones;
+      g.announce("頭目警示", "頭目出現", 6);
+      const supply = g.gems.items.find(item => item.type === "supply");
+      return { before, after: snapshot(), state: g.state, toneCount,
+        damageMultiplier: g.damage(e, 10, "code") / damageBefore,
+        supply: supply && [supply.x - p.x, supply.y - p.y],
+        poolFull: g.gems.free.length === 0, chestRetained: chest.type === "chest" && chest.slot >= 0 };
+    })()`);
+    assert.deepEqual(firstMilestone.before, { count: 0, points: 0, damagePercent: 0, hp: .5, best: 0 });
+    assert.deepEqual(firstMilestone.after, { count: 1, points: 60, damagePercent: 3, hp: .8, best: 1 });
+    assert.equal(firstMilestone.state, "playing");
+    assert.ok(Math.abs(firstMilestone.damageMultiplier - 1.03) < 1e-8);
+    assert.deepEqual(firstMilestone.supply, [40, 0]);
+    assert.ok(firstMilestone.poolFull && firstMilestone.chestRetained);
+    if (!mobile) assert.equal(firstMilestone.toneCount, 4, "Milestone plays its four synthesized notes");
+    checks.push("first-milestone-awards-points-heal-damage-and-pooled-supply-at-threshold");
+    const nextTarget = classic ? "21:00" : "100%";
+    await eventually(`document.querySelector(".milestone-notice strong").textContent === "無盡里程碑 1" &&
+      document.querySelector(".hud-milestone-target").textContent === "${nextTarget}"`);
+    assert.ok(await evaluate(`(() => {
+      const banner = document.querySelector(".milestone-notice");
+      const box = banner.getBoundingClientRect();
+      const boss = document.querySelector(".boss-notice");
+      return !banner.hidden && !boss.hidden && getComputedStyle(banner).pointerEvents === "none" &&
+        box.width > 0 && box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight &&
+        box.top >= boss.getBoundingClientRect().bottom;
+    })()`), "Celebration and boss notice fit together without covering each other");
+    await capture("milestones-celebration");
+    const schedule = await evaluate(`(() => {
+      const { g, E, classic, spawn } = item2;
+      const { jump, finishBoss, snapshot } = item3;
+      const supply = g.gems.items.find(item => item.type === "supply");
+      const p = g.player;
+      p.hp = p.maxHp * .65;
+      p.x = supply.x;
+      g.updateLoot(0);
+      const coffeeHp = p.hp / p.maxHp;
+      g.gems.clear();
+      jump(classic ? 1079.99 : 49.99);
+      g.update(0);
+      jump(classic ? 1080 : 50);
+      g.update(0);
+      const recross = snapshot().count;
+      const hits = [];
+      for (let count = 2; count <= 6; count++) {
+        jump(classic ? 900 + 180 * count - .01 : count % 2 ? 49.99 : 99.99);
+        g.update(0);
+        const before = snapshot().count;
+        if (!classic && count % 2 === 0) finishBoss();
+        else jump(classic ? 900 + 180 * count : 50);
+        g.update(0);
+        hits.push({ before, ...snapshot(), at: classic ? g.time : g.energy / AOS.Energy.perPercent });
+      }
+      const e = spawn(.99, p.x + 125, p.y);
+      const cappedPower = g.damage(e, 10, "code") / 10;
+      return { recross, hits, coffeeHp, cappedPower };
+    })()`);
+    assert.equal(schedule.recross, 1);
+    assert.ok(Math.abs(schedule.coffeeHp - .85) < 1e-8 && Math.abs(schedule.cappedPower - 1.15) < 1e-8);
+    for (const [i, sample] of schedule.hits.entries()) {
+      const count = i + 2;
+      assert.deepEqual(sample, { before: count - 1, count, points: 60 * count, damagePercent: Math.min(15, 3 * count),
+        hp: 1, best: count, at: classic ? 900 + 180 * count : 100 + 50 * count });
+    }
+    report.milestones = { firstTarget, nextTarget, first: firstMilestone, ...schedule };
+    checks.push("milestones-are-unique-on-recross-and-trigger-at-each-mode-threshold",
+      "pooled-supply-heals-and-damage-stacks-cap-at-15-percent");
+    const late = await evaluate(`(() => {
+      const { g, E, classic, spawn } = item2;
+      E.retireBoss(g);
+      g.enemyPool.clear();
+      g.gems.clear();
+      g.announcement = null;
+      g.setTime(classic ? 2100 : 1400);
+      if (!classic) g.setEnergy(30);
+      E.schedule(g, 0);
+      const p = g.player;
+      const variantRolls = [.02, .10, .18, .26];
+      for (let i = 0; i < 76; i++) {
+        const angle = i * 2.39996;
+        const distance = 130 + i * 2.3;
+        const e = spawn(i < 12 ? variantRolls[i % 4] : .99, p.x + Math.cos(angle) * distance, p.y + Math.sin(angle) * distance);
+        if (e.variant) e.cooldown = .08 + (i % 3) * .22;
+      }
+      for (const id of ["pulse", "laser", "cloud", "coffee"]) {
+        for (let level = 0; level < 5; level++) AOS.Upgrades.apply(g, { kind: "weapon", id });
+      }
+      p.invuln = 30;
+      delete g.step;
+      return { boss: g.boss?.type, tier: g.director.mobTier.tier, milestones: g.endlessMilestones.count,
+        variants: g.enemyPool.items.filter(e => e.variant).length, enemies: g.enemyPool.items.length };
+    })()`);
+    assert.ok(late.boss && late.tier === (classic ? 11 : 21) && late.milestones === 6 && late.variants >= 8 && late.enemies >= 76,
+      "Late endless stress fixture: " + JSON.stringify(late));
+    report.lateEndless = { ...late, ...await speedSample(2) };
+    const lateSample = report.lateEndless;
+    assert.ok(lateSample.fps >= 55 && lateSample.fps <= 65 && lateSample.averageEnemies >= 40 &&
+      lateSample.peakVariants >= 8 && Math.abs(lateSample.frameStepRatio - 2) < .15 && lateSample.invalidDt === 0,
+    "Late endless 2× performance: " + JSON.stringify(lateSample));
+    await capture("milestones-late-combat");
+    const settlement = await evaluate(`(() => {
+      const g = testGame;
+      const before = g.save.points;
+      const paid = g.paidPoints;
+      g.tools.revive = g.player.invuln = 0;
+      g.hurt(g.player.maxHp * 2);
+      const base = Math.floor(g.time / 3 + g.kills * .67) + g.bossKills * 105 + g.bonusPoints;
+      const points = g.save.points - before;
+      g.settle();
+      return { state: g.state, points, expected: base + 360 - paid, total: g.earned, base,
+        repeated: g.save.points - before, text: document.querySelector(".result-stats").textContent };
+    })()`);
+    assert.equal(settlement.state, "gameover");
+    assert.equal(settlement.points, settlement.expected);
+    assert.equal(settlement.repeated, settlement.points);
+    assert.equal(settlement.total, settlement.base + 360);
+    assert.match(settlement.text, /達成里程碑6里程碑點數\+360/);
+    await capture("milestones-result");
+    await send("Page.navigate", { url: gameUrl + "?record=milestones" });
+    await eventually("location.search === '?record=milestones' && window.__game?.state === 'title'");
+    const best = await evaluate(`Object.fromEntries(Object.entries(testGame.save.records).map(([id, record]) => [id, record.endlessMilestone]))`);
+    assert.deepEqual(best, { [mode]: 6, [otherMode]: 2 });
+    assert.match(await evaluate("document.querySelector('.record-stats').textContent"), /最高無盡里程碑6/);
+    report.milestones.settlement = settlement;
+    report.milestones.bestAfterReload = best;
+    checks.push("late-endless-combat-with-boss-and-variants-renders-near-60-fps-at-2x",
+      "settlement-breaks-out-and-pays-milestones-once", "per-mode-endless-best-record-survives-reload");
     const legacyData = {
       perks: { pickup: 2, reroll: 1 }, unlocked: [0, 1, 2, 3],
       seen: { weapons: ["code"], enemies: ["bug"], passives: ["network"], evolutions: ["pulse"] },
@@ -1319,11 +1497,11 @@ async function check(name, width, height, mobile, mode) {
       await send("Page.navigate", { url: gameUrl + "?legacy=" + version });
       await eventually(`location.search === '?legacy=${version}' && window.__game?.state === 'title' && testGame.save.points === ${points}`);
       const migrated = await evaluate("testGame.save");
-      assert.equal(migrated.version, 4);
+      assert.equal(migrated.version, 5);
       assert.deepEqual(migrated.records, version === 2 ? {
-        classic: record, energy: { time: 0, kills: 0, energy: 0, clearTime: 0 }
+        classic: { ...record, endlessMilestone: 0 }, energy: { time: 0, kills: 0, energy: 0, clearTime: 0, endlessMilestone: 0 }
       } : {
-        classic: { time: 0, kills: 0 }, energy: record
+        classic: { time: 0, kills: 0, endlessMilestone: 0 }, energy: { ...record, endlessMilestone: 0 }
       });
       for (const field of ["perks", "unlocked", "seen", "tutorialSeen"]) assert.deepEqual(migrated[field], legacyData[field]);
       assert.deepEqual(migrated.settings, { ...legacyData.settings, shake: true, numbers: true,
@@ -1332,6 +1510,18 @@ async function check(name, width, height, mobile, mode) {
       assert.deepEqual(await evaluate("JSON.parse(localStorage.getItem(AOS.Save.key))"), { ...migrated, points: points + 1 });
       checks.push(`v${version}-save-migrates-to-the-right-mode-without-losing-progress`);
     }
+    const v4 = JSON.parse(await fs.readFile(path.join(__dirname, "fixtures", "save-v4.json"), "utf8"));
+    await evaluate(`localStorage.setItem(AOS.Save.key, JSON.stringify(${JSON.stringify(v4)}))`);
+    await send("Page.navigate", { url: gameUrl + "?legacy=4" });
+    await eventually(`location.search === "?legacy=4" && window.__game?.state === "title" && testGame.save.points === ${v4.points}`);
+    const v5 = { ...v4, version: 5, records: {
+      classic: { ...v4.records.classic, endlessMilestone: 0 },
+      energy: { ...v4.records.energy, endlessMilestone: 0 }
+    } };
+    assert.deepEqual(await evaluate("testGame.save"), v5);
+    await evaluate("__game.grantMeta(1)");
+    assert.deepEqual(await evaluate("JSON.parse(localStorage.getItem(AOS.Save.key))"), { ...v5, points: v4.points + 1 });
+    checks.push("v4-fixture-migrates-to-v5-with-both-mode-records-and-every-setting");
     assert.deepEqual(browser.console, [], "Browser console messages");
   } catch (error) {
     report.failure = error.stack;
@@ -1344,7 +1534,7 @@ async function check(name, width, height, mobile, mode) {
   } finally {
     await browser.close();
     report.browserDiagnostics = browser.diagnostics.trim().split(/\r?\n/).filter(Boolean);
-    await writeArtifact(prefix + "-report.json", JSON.stringify(report, null, 2) + "\n");
+    await writeArtifact("item3-" + prefix + "-report.json", JSON.stringify(report, null, 2) + "\n");
     console.log(`${mode}/${name}: ` + (report.failure || checks.length + " checks, " + browser.console.length + " console warnings/errors"));
   }
   return !report.failure;

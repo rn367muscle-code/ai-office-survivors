@@ -1,0 +1,13 @@
+{
+  "version": 4,
+  "points": 424,
+  "records": {
+    "classic": {"time": 1108.5, "kills": 2790},
+    "energy": {"time": 882.25, "kills": 3162, "energy": 100, "clearTime": 648.5}
+  },
+  "perks": {"attack": 2, "pickup": 1},
+  "unlocked": [0, 1, 2, 4],
+  "seen": {"weapons": ["code"], "passives": ["network"], "enemies": ["armor"], "evolutions": ["pulse"]},
+  "settings": {"muted": true, "sfx": 0.33, "music": 0.4, "shake": true, "numbers": false, "quality": "low", "joystick": "fixed", "fps": true, "speed": 1.5, "mode": "classic"},
+  "tutorialSeen": true
+}

@@ -318,6 +318,11 @@ kbd {
 }
 .hud-variant-toast:not(:empty) { border-color: #c79aec; background: #291d3af5; color: #f4d6ff; }
 .hud-endless { width: 100%; text-align: center; }
+.hud-next-milestone { margin-top: 5px; color: #cde7dc; font-size: .72rem; }
+.hud-next-milestone > div:first-child { display: flex; justify-content: space-between; gap: 4px; }
+.hud-milestone-target { color: #b9f1d4; }
+.milestone-track { height: 4px; margin-top: 3px; border: 0; background: #314d53; }
+.milestone-track i { background: #91d9b7; }
 .hud-time, .hud-kills { white-space: nowrap; }
 .hud-time { font: 700 .75rem/1.3 "Cascadia Mono", Consolas, monospace; }
 .hud-actions { display: grid; grid-template-columns: 44px 44px 52px; justify-content: end; gap: 5px; }
@@ -347,8 +352,9 @@ kbd {
 .tutorial-panel strong { font-size: .9rem; }
 .tutorial-panel small { display: block; margin-top: 3px; color: #d5e3f8; font-size: .76rem; line-height: 1.45; }
 
-.boss-notice {
-  position: absolute; z-index: 1; top: 28%; left: 50%; transform: translateX(-50%);
+.battle-notices { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.boss-notice, .milestone-notice {
+  position: absolute; left: 50%; transform: translateX(-50%);
   --alert: #ffbdb0;
   --alert-edge: #bf748b;
   display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100% - 24px);
@@ -358,6 +364,12 @@ kbd {
   box-shadow: 0 7px 21px #0609177a;
   animation: alert-in .24s cubic-bezier(.18,.72,.38,1) both;
 }
+.boss-notice { top: 28%; }
+.milestone-notice {
+  bottom: max(80px, env(safe-area-inset-bottom)); --alert: #a6f5d0; --alert-edge: #65a98e;
+  color: #e4fff1; background: linear-gradient(106deg, #25483f, #192c38f5 84%);
+}
+.milestone-notice .notice-copy > small { color: #cfebde; }
 .boss-notice.is-intro { --alert: #ffcf9c; --alert-edge: #dc879c; padding: 13px clamp(22px, 5vw, 51px) 13px 16px; gap: clamp(12px, 3vmin, 22px); }
 .notice-icon { width: 32px; height: 32px; display: grid; place-items: center; flex: none; border: 1px solid var(--alert); border-radius: 7px; color: var(--alert); font: 900 1.3rem/1 Consolas, monospace; }
 .is-intro .notice-icon { width: clamp(36px, 5.5vmin, 55px); height: clamp(36px, 5.5vmin, 55px); background: #623852; box-shadow: inset 0 0 0 3px #48273c; }
@@ -615,7 +627,8 @@ kbd {
   .record h2 { margin-bottom: 2px; }
   .record-stats { gap: 4px 10px; }
   .hud-body { top: calc(max(6px, env(safe-area-inset-top)) + 12px); }
-  .boss-notice { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); padding-block: 6px; }
+  .battle-notices { inset: auto 0 max(12px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .boss-notice, .milestone-notice { position: static; transform: none; padding-block: 6px; }
   .boss-notice.is-intro { padding-block: 7px; }
   .is-intro .notice-copy > strong { font-size: 1.35rem; }
   .vertical-actions { grid-template-columns: 1fr 1fr; }

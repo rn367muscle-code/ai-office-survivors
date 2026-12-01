@@ -764,10 +764,11 @@
     }
     const y = item.y + Math.sin(phase) * 2.5;
     const chest = item.type === 'chest';
-    const radius = chest ? 14 : 11;
-    oval(ctx,item.x,y,radius+4,radius+4,chest ? 'rgba(255,195,107,.14)' : 'rgba(180,183,255,.16)');
-    oval(ctx,item.x,y,radius,radius,'#29364e',chest ? '#f6cc8f' : '#b8c8f9',1.2);
-    icon(ctx,item.type,item.x,y,chest ? 24 : 20);
+    const supply = item.type === 'supply';
+    const radius = chest || supply ? 14 : 11;
+    oval(ctx,item.x,y,radius+4,radius+4,chest ? 'rgba(255,195,107,.14)' : supply ? 'rgba(123,244,208,.2)' : 'rgba(180,183,255,.16)');
+    oval(ctx,item.x,y,radius,radius,'#29364e',chest ? '#f6cc8f' : supply ? '#85f0c7' : '#b8c8f9',1.2);
+    icon(ctx,supply ? 'coffee' : item.type,item.x,y,chest || supply ? 24 : 20);
     spark(ctx,item.x + radius*.8,y - radius*.8,Math.max(.2,Math.sin(phase)) * 4,'#ffeccc');
   }
 

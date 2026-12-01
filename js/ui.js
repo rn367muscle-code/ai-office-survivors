@@ -36,15 +36,13 @@
       endlessLose: "超頻值班結束。下次再挑戰下一輪頭目。"
     }
   };
-  function recordStats(save, modeId) {
+  function recordStats(save, modeId, showEndless = false) {
     const record = save.records[modeId];
-    if (modeId === "energy") {
-      return [
-        ["最高除錯能量", formatEnergy(record.energy)],
-        ["最快通關", record.clearTime ? formatTime(record.clearTime) : "尚未通關"]
-      ];
-    }
-    return [["最久存活", formatTime(record.time)], ["最多擊倒", number(record.kills)]];
+    const stats = modeId === "energy"
+      ? [["最高除錯能量", formatEnergy(record.energy)], ["最快通關", record.clearTime ? formatTime(record.clearTime) : "尚未通關"]]
+      : [["最久存活", formatTime(record.time)], ["最多擊倒", number(record.kills)]];
+    if (showEndless || record.endlessMilestone) stats.push(["最高無盡里程碑", number(record.endlessMilestone)]);
+    return stats;
   }
   const collectionNames = { weapons: "武器", passives: "被動強化", enemies: "敵人", evolutions: "武器進化" };
   const kindNames = { weapon: "武器", passive: "被動強化", evolution: "進化！", coins: "算力點數", heal: "回復生命" };
@@ -81,8 +79,10 @@
       let lockedDraft = null;
       const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-      root.innerHTML = '<div id="aos-hud" class="hud" hidden></div><div class="boss-notice" aria-hidden="true" hidden>' +
+      root.innerHTML = '<div id="aos-hud" class="hud" hidden></div><div class="battle-notices"><div class="boss-notice" aria-hidden="true" hidden>' +
         '<div class="notice-icon"><span>!</span></div><div class="notice-copy"><span></span><strong></strong><small></small></div></div>' +
+        '<div class="milestone-notice" role="status" aria-atomic="true" hidden><div class="notice-icon" aria-hidden="true">↑</div>' +
+        '<div class="notice-copy"><strong></strong><small></small></div></div></div>' +
         '<div class="sr-only notice-live" role="status" aria-atomic="true"></div><div id="aos-screen">' +
         '<div class="screen-scrim" aria-hidden="true"></div><div class="screen-content"></div></div>';
       const hud = root.querySelector("#aos-hud");
@@ -90,6 +90,9 @@
       const banner = root.querySelector(".boss-notice");
       const bannerCopy = banner.querySelector(".notice-copy");
       const notice = root.querySelector(".notice-live");
+      const milestoneBanner = root.querySelector(".milestone-notice");
+      const milestoneTitle = milestoneBanner.querySelector("strong");
+      const milestoneReward = milestoneBanner.querySelector("small");
 
       function unlocked(index) {
         const list = g.save.unlocked || [];
@@ -319,7 +322,9 @@
         const won = g.state === "victory";
         const energy = g.mode.id === "energy";
         const stats = [[won ? "通關時間" : "存活時間", formatTime(won ? g.clearTime : g.time)],
-          ["等級", g.player.level], ["擊倒數", number(g.kills)], ["獲得算力點數", "+" + number(g.earned)]];
+          ["等級", g.player.level], ["擊倒數", number(g.kills)]];
+        if (g.endless) stats.push(["達成里程碑", number(g.endlessMilestones?.count)], ["里程碑點數", "+" + number(g.endlessMilestonePoints)]);
+        stats.push(["獲得算力點數", "+" + number(g.earned)]);
         if (energy) {
           if (g.endless) stats.unshift(["超頻第 " + g.energyLoop + " 輪", formatEnergy(g.energyPct)]);
           stats.unshift(["除錯能量", formatEnergy(g.endless ? 100 : g.energyPct)]);
@@ -333,7 +338,7 @@
           '<div class="pane-scroll result-scroll"><div class="result-stats">' + stats.map(([name, value]) =>
             '<div><span>' + name + '</span><strong>' + value + '</strong></div>').join("") + '</div>' +
           '<div class="result-record' + (g.newRecord ? ' new-record' : '') + '"><strong>' + (g.newRecord ? "新紀錄！" : "最高紀錄") + '</strong>' +
-          recordStats(g.save, g.mode.id).map(([name, value]) => '<span>' + name + ' <b>' + value + '</b></span>').join("") +
+          recordStats(g.save, g.mode.id, g.endless).map(([name, value]) => '<span>' + name + ' <b>' + value + '</b></span>').join("") +
           '</div>' + weaponsChart() + '</div>' +
           '<div class="result-actions">' + (won ? button("endless", "繼續無盡模式", "primary", 'data-default="true"') :
             button("restart", "重新開始", "primary", 'data-default="true"')) + button("title", "回到標題", "flat") + '</div></section></div>';
@@ -364,6 +369,8 @@
           '<span class="hud-mode">' + g.mode.name + '</span><span class="hud-endless" hidden></span>' +
           (energy ? '<span class="hud-time" aria-label="存活時間"></span>' : '') +
           '<span class="hud-kills"></span><span class="hud-threat"></span></div>' +
+          '<div class="hud-next-milestone" hidden><div><span>下個里程碑</span><strong class="hud-milestone-target"></strong></div>' +
+          '<div class="hud-track milestone-track" role="progressbar" aria-label="下一個無盡里程碑" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>' +
           '<div class="hud-threat-notices"><div class="hud-threat-toast" role="status" aria-atomic="true"></div>' +
           '<div class="hud-variant-toast" role="status" aria-atomic="true"></div></div></div><div class="hud-actions">' + muteButton() +
           button("pause", '<span aria-hidden="true">Ⅱ</span>', 'icon-button', 'title="暫停（Esc／P）" aria-label="暫停"') +
@@ -403,6 +410,16 @@
         const endless = parts["hud-endless"];
         endless.hidden = !g.endless;
         if (g.endless) setText(endless, energy ? "超頻第 " + g.energyLoop + " 輪" : "無盡模式");
+        const milestones = g.endlessMilestones;
+        parts["hud-next-milestone"].hidden = !milestones;
+        if (!milestones) return;
+        const { step, progress: measure } = g.mode.endlessMilestones;
+        const target = energy
+          ? formatEnergy((milestones.next % AOS.Energy.full || AOS.Energy.full) / AOS.Energy.perPercent)
+          : formatTime(milestones.next);
+        setText(parts["hud-milestone-target"], target);
+        const fillNext = ratio(measure(g) - (milestones.next - step), step);
+        progress(parts["milestone-track"], fillNext, Math.floor(fillNext * 100));
       }
 
       function refreshHud() {
@@ -515,6 +532,18 @@
         setText(notice, [info.title, info.subtitle].filter(Boolean).join("。"));
       }
 
+      function updateMilestoneBanner() {
+        const milestones = g.endlessMilestones;
+        const reward = milestones?.notice;
+        const visible = g.state === "playing" && reward && g.time < reward.until;
+        milestoneBanner.hidden = !visible;
+        if (!visible) return;
+        setText(milestoneTitle, "無盡里程碑 " + number(milestones.count));
+        const heal = reward.healed ? " · 回復 " + number(reward.healed) + " HP" : "";
+        setText(milestoneReward, "算力 +" + number(reward.points) + heal + " · 傷害 +" +
+          milestones.damagePercent + "%" + (reward.supplyDropped ? " · 補給咖啡已掉落" : ""));
+      }
+
       function unlockDraft() {
         if (!lockedDraft || !g.canChooseReward()) return;
         lockedDraft.classList.remove("is-locked", "is-opening");
@@ -531,6 +560,7 @@
           nextHud = now + 60;
           refreshHud();
           updateBanner(now);
+          updateMilestoneBanner();
         }
         paintArt(now);
       }
@@ -554,7 +584,8 @@
           hud.innerHTML = hudLayout();
           hud.dataset.mode = g.mode.id;
           const names = ["hud-level", "hud-hp-number", "hud-endless", "hud-time", "hud-kills", "hud-energy-value", "hud-threat", "hud-threat-toast", "hud-variant-toast",
-            "xp-track", "hp-track", "hud-track", "speed-button", "hud-gear", "tutorial-panel", "fps-meter", "boss-health", "boss-track"];
+            "hud-next-milestone", "hud-milestone-target", "milestone-track", "xp-track", "hp-track", "hud-track", "speed-button",
+            "hud-gear", "tutorial-panel", "fps-meter", "boss-health", "boss-track"];
           hudParts = Object.fromEntries(names.map(name => [name, hud.querySelector("." + name)]));
           hudParts.ticks = hud.querySelectorAll(".hud-milestone");
           gearPlayer = null;
