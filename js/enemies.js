@@ -16,31 +16,18 @@
   define("popup", "彈出視窗", "保持距離，瞄準後發射慢速彈。", "#ffe688", 19, 57, 85, 15, 4);
   define("spam", "垃圾訊息", "讀取進度跑滿時會向前衝刺。", "#f397c2", 16, 76, 89, 18, 4);
   define("crash", "無回應程式", "疑似當機，受到重擊時仍會向前推進。", "#94c5ff", 27, 190, 52, 24, 8);
-  define("blue", "藍色當機畫面", "除錯能量達 30% 時出現。隨生命下降加入環射、區域攻擊與召喚。", "#67acff", 52, 5200, 70, 22, 25);
-  define("zombie", "殭屍程序", "除錯能量達 60% 時出現。會召喚殘存程序並發動扇形攻勢。", "#b2ef9d", 55, 12500, 78, 27, 34);
-  define("prod", "生產環境爆炸", "除錯能量達 90% 時出現，並壓低普通敵人的能量。擊倒它可充滿能量。", "#ff9176", 59, 24500, 85, 33, 44);
+  define("blue", "藍色當機畫面", "經典時間制 5:00、除錯能量制 30% 時登場。隨生命下降加入環射、區域攻擊與召喚。", "#67acff", 52, 5200, 70, 22, 25);
+  define("zombie", "殭屍程序", "經典時間制 10:00、除錯能量制 60% 時登場。會召喚殘存程序並發動扇形攻勢。", "#b2ef9d", 55, 12500, 78, 27, 34);
+  define("prod", "生產環境爆炸", "經典時間制 15:00、除錯能量制 90% 時登場。火線與環射隨階段交錯，擊倒後過關。", "#ff9176", 59, 24500, 85, 33, 44);
 
-  // Use integer units so a displayed milestone is also an exact spawn threshold.
-  const energy = {
-    perPercent: 10000,
-    full: 1000000,
-    normal: { bug: 140, ghost: 220, syntax: 400, leak: 300, leakling: 140, loop: 280, popup: 340, spam: 400, crash: 520 },
-    eliteMultiplier: 12,
-    finalNormalScale: 0.15,
-    milestones: [
-      { pct: 30, type: "blue", gain: 40000 },
-      { pct: 60, type: "zombie", gain: 60000 },
-      { pct: 90, type: "prod", gain: "fill" }
-    ]
-  };
-
+  const openingTime = 0.65;
   const waves = [
-    [0, 2.10, ["bug"], [1]],
-    [3, 2.52, ["bug", "ghost"], [0.64, 0.36]],
-    [9, 3.06, ["bug", "ghost", "syntax", "leak"], [0.38, 0.27, 0.17, 0.18]],
-    [19, 3.55, ["bug", "ghost", "syntax", "leak", "loop", "popup"], [0.27, 0.18, 0.14, 0.14, 0.15, 0.12]],
-    [44, 4.30, ["bug", "ghost", "syntax", "leak", "loop", "popup", "spam"], [0.17, 0.14, 0.13, 0.15, 0.15, 0.12, 0.14]],
-    [66, 4.95, ["bug", "ghost", "syntax", "leak", "loop", "popup", "spam", "crash"], [0.13, 0.12, 0.10, 0.12, 0.15, 0.12, 0.15, 0.11]]
+    [["bug"], [1]],
+    [["bug", "ghost"], [0.64, 0.36]],
+    [["bug", "ghost", "syntax", "leak"], [0.38, 0.27, 0.17, 0.18]],
+    [["bug", "ghost", "syntax", "leak", "loop", "popup"], [0.27, 0.18, 0.14, 0.14, 0.15, 0.12]],
+    [["bug", "ghost", "syntax", "leak", "loop", "popup", "spam"], [0.17, 0.14, 0.13, 0.15, 0.15, 0.12, 0.14]],
+    [["bug", "ghost", "syntax", "leak", "loop", "popup", "spam", "crash"], [0.13, 0.12, 0.10, 0.12, 0.15, 0.12, 0.15, 0.11]]
   ];
   const crowd = [];
   const threats = [];
@@ -51,7 +38,10 @@
   function init(g) {
     g.enemyBullets = new A.Pool(400);
     g.warnings = new A.Pool(56);
-    g.director = { credit: 0, opening: true, pressure: 0, nextBoss: 0, nextElite: 55, nextSwarm: 9, uid: 0, frame: 0, splits: [] };
+    g.director = {
+      credit: 0, opening: true, pressure: 0, minutes: 0, nextBoss: 0,
+      nextElite: g.mode.firstElite, nextSwarm: g.mode.firstSwarm, uid: 0, frame: 0, splits: []
+    };
   }
 
   function spawn(g, type, x, y, elite = false) {
@@ -66,11 +56,13 @@
       x = g.camera.x + dx * (edge + margin);
       y = g.camera.y + dy * (edge + margin);
     }
-    const minutes = g.director.pressure * 0.15;
-    const round = Math.max(1, g.director.nextBoss - 3);
-    const normalHealth = d.hp * (1 + minutes * 0.075 + Math.max(0, minutes - 11) * 0.038) * (elite ? 4.5 : 1);
-    const bossHealth = g.endless ? defs.prod.hp * (1 + round * 0.31 + round * round * 0.04) : d.hp;
-    const hp = isBoss ? bossHealth : normalHealth;
+    const minutes = g.director.minutes;
+    let hp = d.hp;
+    if (!isBoss) hp = d.hp * (1 + minutes * 0.075 + Math.max(0, minutes - 11) * 0.038) * (elite ? 4.5 : 1);
+    else if (g.endless) {
+      const round = g.mode.endlessRound(g);
+      hp = defs.prod.hp * (1 + round * 0.31 + round * round * 0.04);
+    }
     const id = ++g.director.uid;
     const enemy = g.enemyPool.use({
       id, type, x, y, r: d.r * (elite ? 1.24 : 1),
@@ -84,17 +76,17 @@
     return enemy;
   }
 
-  function weighted(wave) {
+  function weighted([types, weights]) {
     let roll = Math.random();
-    for (let i = 0; i < wave[2].length - 1; i++) {
-      roll -= wave[3][i];
-      if (roll < 0) return wave[2][i];
+    for (let i = 0; i < types.length - 1; i++) {
+      roll -= weights[i];
+      if (roll < 0) return types[i];
     }
-    return wave[2][wave[2].length - 1];
+    return types[types.length - 1];
   }
 
   function spawnBoss(g, index) {
-    const { type } = energy.milestones[index % energy.milestones.length];
+    const type = A.BossTypes[index % A.BossTypes.length];
     const dx = Math.max(108, Math.min(365, g.width / g.zoom * 0.33));
     const dy = Math.max(94, Math.min(150, g.height / g.zoom * 0.24));
     const shortLandscape = g.height < 480 && g.width > g.height;
@@ -105,7 +97,7 @@
     g.boss = spawn(g, type, g.player.x - dx * g.player.face, g.player.y + dy * (shortLandscape ? 0.72 : -1));
     if (!g.boss) return;
     g.boss.milestone = index;
-    g.announce(defs[type].name, index < 3 ? "頭目出現" : "無盡模式｜頭目出現", 2.8);
+    g.announce(defs[type].name, index < A.BossTypes.length ? "頭目出現" : "無盡模式｜頭目出現", 2.8);
     g.sound("warning");
     g.effect("boss", g.boss.x, g.boss.y, defs[type].color, 26);
   }
@@ -117,29 +109,20 @@
     g.boss = null;
   }
 
-  function bossThreshold(index) {
-    const { milestones, full, perPercent } = energy;
-    return Math.floor(index / milestones.length) * full + milestones[index % milestones.length].pct * perPercent;
-  }
-
-  function rewindEnergy(g) {
-    const s = g.director;
-    while (s.nextBoss > 0 && g.energy < bossThreshold(s.nextBoss - 1)) s.nextBoss--;
-    if (g.boss && g.boss.milestone >= s.nextBoss) retireBoss(g);
-  }
-
   function schedule(g, dt) {
     const s = g.director;
     const p = g.player;
-    // Slow runs still advance the mix through the first few waves.
-    const pressure = s.pressure = Math.max(g.energy / energy.perPercent, Math.min(22, g.time * 0.04));
-    let wave = waves[0];
-    for (const entry of waves) if (pressure >= entry[0]) wave = entry;
-    const minutes = pressure * 0.15;
-    s.credit = Math.min(3, s.credit + dt * Math.min(13, wave[1] + minutes * 0.15 + Math.max(0, minutes - 15) * 0.17));
+    const mode = g.mode;
+    const pressure = s.pressure = mode.pressure(g);
+    const minutes = s.minutes = mode.minutes(pressure);
+    let waveIndex = 0;
+    while (waveIndex + 1 < waves.length && pressure >= mode.waveThresholds[waveIndex + 1]) waveIndex++;
+    const wave = waves[waveIndex];
+    const rate = mode.waveRates[waveIndex];
+    s.credit = Math.min(3, s.credit + dt * Math.min(13, rate + minutes * 0.15 + Math.max(0, minutes - 15) * 0.17));
     const limit = g.settings.quality === "low" ? 210 : 290;
     const far = Math.hypot(g.width, g.height) / (2 * g.zoom) + 640;
-    if (s.opening && g.time >= 0.65) {
+    if (s.opening && g.time >= openingTime) {
       s.opening = false;
       const rotation = Math.random() * TAU;
       for (let i = 0; i < 4; i++) {
@@ -168,25 +151,26 @@
       spawn(g, weighted(wave));
     }
 
-    const previousBoss = s.nextBoss;
-    while ((s.nextBoss < energy.milestones.length || g.endless) && g.energy >= bossThreshold(s.nextBoss)) s.nextBoss++;
-    if (s.nextBoss !== previousBoss) {
+    const nextBoss = mode.advanceBoss(g, s.nextBoss);
+    if (nextBoss !== s.nextBoss) {
+      s.nextBoss = nextBoss;
       retireBoss(g);
-      spawnBoss(g, s.nextBoss - 1);
+      spawnBoss(g, nextBoss - 1);
     }
     if (g.time >= s.nextElite) {
-      s.nextElite = g.time + Math.max(27, 58 - minutes * 1.5);
+      s.nextElite = mode.eliteBase(g) + Math.max(27, 58 - minutes * 1.5);
       const elite = spawn(g, weighted(wave), undefined, undefined, true);
       if (elite && !g.boss) g.announce("菁英異常", "擊倒菁英可開啟寶箱", 1.8);
     }
-    if (pressure >= s.nextSwarm) {
-      s.nextSwarm = 9 + (Math.floor((pressure - 9) / 12) + 1) * 12;
+    if (mode.swarmDue(g)) {
+      s.nextSwarm = mode.advanceSwarm(g);
+      const ghosts = mode.swarmHasGhosts(g);
       const count = Math.min(48, 24 + Math.floor(minutes * 2));
       const distance = Math.max(280, Math.min(g.width, g.height) / (2 * g.zoom) + 62);
       const rotation = Math.random() * TAU;
       for (let i = 0; i < count && g.enemyPool.items.length < limit; i++) {
         const a = rotation + i * TAU / count;
-        spawn(g, i % 5 === 0 && pressure >= 24 ? "ghost" : "bug", p.x + Math.cos(a) * distance, p.y + Math.sin(a) * distance);
+        spawn(g, i % 5 === 0 && ghosts ? "ghost" : "bug", p.x + Math.cos(a) * distance, p.y + Math.sin(a) * distance);
       }
       if (!g.boss) g.announce("小蟲包圍", "缺口會隨移動改變", 2.0);
     }
@@ -439,8 +423,8 @@
 
   function jump(g, newTime) {
     if (Math.abs(newTime - g.time) < 3) return;
-    g.director.opening = newTime < 0.65;
-    g.director.nextElite = newTime + 18;
+    g.director.opening = newTime < openingTime;
+    if (g.mode.jump(g, newTime)) retireBoss(g);
   }
 
   const dashes = [7, 5];
@@ -527,5 +511,5 @@
     }
   }
 
-  Object.assign(A, { Energy: energy, EnemyDefs: defs, Enemies: { init, schedule, move, hazards, clearHazards, healthFloor, onDeath, rewindEnergy, jump, draw } });
+  Object.assign(A, { EnemyDefs: defs, Enemies: { init, schedule, move, hazards, clearHazards, healthFloor, onDeath, retireBoss, jump, draw } });
 })();

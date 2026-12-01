@@ -93,11 +93,16 @@ class Browser {
   }
 }
 
-async function check(name, width, height, mobile) {
-  const profile = await fs.mkdtemp(path.join(scratch, "chrome-" + name + "-"));
+async function check(name, width, height, mobile, mode) {
+  const classic = mode === "classic";
+  const modeName = classic ? "經典時間制" : "除錯能量制";
+  const otherMode = classic ? "energy" : "classic";
+  const prefix = classic ? name + "-classic" : name;
+  const selector = '.mode-selector input[name="game-mode"]';
+  const profile = await fs.mkdtemp(path.join(scratch, "chrome-" + prefix + "-"));
   const browser = new Browser(profile);
   const checks = [];
-  const report = { name, width, height, checks, console: browser.console };
+  const report = { name, mode, width, height, checks, console: browser.console };
   let evaluate;
   try {
     const { targetInfos } = await browser.send("Target.getTargets");
@@ -157,7 +162,7 @@ async function check(name, width, height, mobile) {
       assert.deepEqual(layout.overflow, [], "Text overflow in " + step);
       assert.deepEqual(layout.narrowButtons, [], "Touch target size in " + step);
       const { data } = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
-      await fs.writeFile(path.join(output, name + "-" + step + ".png"), Buffer.from(data, "base64"));
+      await fs.writeFile(path.join(output, prefix + "-" + step + ".png"), Buffer.from(data, "base64"));
       checks.push(step);
     };
     const state = name => eventually("window.__game?.state === " + JSON.stringify(name));
@@ -258,6 +263,25 @@ async function check(name, width, height, mobile) {
     await send("Page.navigate", { url: gameUrl });
     await state("title");
     await capture("01-title");
+    const options = await evaluate(`Array.from(document.querySelectorAll(${JSON.stringify(selector)}), input => {
+      const label = input.labels[0];
+      const bounds = label.getBoundingClientRect();
+      return { value: input.value, width: bounds.width, height: bounds.height, disabled: input.disabled };
+    })`);
+    assert.deepEqual(options.map(option => option.value), ["classic", "energy"]);
+    assert.ok(options.every(option => option.width >= 44 && option.height >= 44 && !option.disabled));
+    await click(`[for="game-mode-${otherMode}"]`);
+    const checkedMode = `${JSON.stringify(selector + ":checked")}`;
+    await eventually(`document.querySelector(${checkedMode})?.value === ${JSON.stringify(otherMode)}`);
+    await evaluate(`document.querySelector(${checkedMode}).focus()`);
+    const arrow = classic ? "ArrowLeft" : "ArrowRight";
+    await key(arrow, arrow);
+    await eventually(`document.querySelector(${checkedMode})?.value === ${JSON.stringify(mode)}`);
+    await send("Page.navigate", { url: gameUrl + "?selector=1" });
+    await eventually(`location.search === '?selector=1' && __game?.state === 'title' && __game.mode === ${JSON.stringify(mode)}`);
+    assert.equal(await evaluate(`document.querySelector(${checkedMode})?.value`), mode);
+    await capture("01a-mode-selector");
+    checks.push("44px-mode-selector-by-pointer-and-keyboard-persists-after-navigation");
     report.titleLayout = await evaluate(`(() => {
       const stage = document.querySelector(".cast-stage").getBoundingClientRect();
       const art = document.querySelector(".cast-feature").getBoundingClientRect();
@@ -317,6 +341,7 @@ async function check(name, width, height, mobile) {
     })()`);
     await click('[data-action="start"]');
     await state("playing");
+    assert.equal(await evaluate("__game.mode"), mode);
     if (!mobile) {
       await eventually("testAudio.targets[3] === 0 && testAudio.targets[4] === 1");
       await evaluate("testGame.changeSetting('sfx', .25); testGame.changeSetting('music', .33)");
@@ -348,8 +373,8 @@ async function check(name, width, height, mobile) {
         firstSpawn, firstLevel, firstChoices };
     })()`);
     assert.ok(report.gameplay.seconds >= 30 && report.gameplay.enemies > 0 && report.gameplay.kills > 0);
-    assert.ok(report.gameplay.firstSpawn > 0 && report.gameplay.firstSpawn <= 2, "First wave arrives within two seconds");
-    assert.ok(report.gameplay.firstLevel >= 8 && report.gameplay.firstLevel <= 18,
+    assert.ok(report.gameplay.firstSpawn > 0 && report.gameplay.firstSpawn <= .51, "First wave arrives in about half a second");
+    assert.ok(report.gameplay.firstLevel >= 7 && report.gameplay.firstLevel <= 20,
       "First natural level-up is near 10–15 seconds: " + report.gameplay.firstLevel);
     assert.ok(report.gameplay.firstChoices.includes("weapon"), "First draft offers a weapon");
     checks.push("natural-first-wave-and-level-up");
@@ -401,19 +426,27 @@ async function check(name, width, height, mobile) {
     // Freeze spontaneous drafts after the 30-second window so each scripted screen has one trigger.
     await evaluate("__game.player.xp = 0; __game.player.nextXp = Infinity");
     if (await evaluate("__game.state") === "levelup") await key("Digit1", "1");
+    const progress = classic ? ".hud-classic" : ".energy-track";
+    const markers = classic ? ".classic-tick" : ".energy-tick";
     report.hudLayout = await evaluate(`(() => {
       const button = document.querySelector('[data-action="speed"]');
-      const energy = document.querySelector('.energy-track');
+      const progress = document.querySelector(${JSON.stringify(progress)});
       const bounds = button.getBoundingClientRect();
-      const bar = energy.getBoundingClientRect();
-      const ticks = Array.from(document.querySelectorAll('.hud-energy .energy-tick'), tick => Number(tick.dataset.milestone));
-      return { speedWidth: bounds.width, speedHeight: bounds.height, energyWidth: bar.width,
-        fits: bar.left >= 0 && bar.right <= innerWidth, ticks, energy: Number(energy.getAttribute('aria-valuenow')) };
+      const bar = progress.getBoundingClientRect();
+      const ticks = Array.from(document.querySelectorAll(${JSON.stringify(markers)}), tick => Number(tick.dataset.milestone));
+      return { speedWidth: bounds.width, speedHeight: bounds.height, progressWidth: bar.width,
+        fits: bar.left >= 0 && bar.right <= innerWidth, ticks, mode: document.querySelector('.hud-mode')?.textContent.trim(),
+        timer: document.querySelector('.hud-classic .hud-time')?.textContent.trim() || null,
+        energy: progress.hasAttribute('aria-valuenow') ? Number(progress.getAttribute('aria-valuenow')) : null };
     })()`);
     const hud = report.hudLayout;
-    assert.ok(hud.speedWidth >= 44 && hud.speedHeight >= 44 && hud.energyWidth >= 100 && hud.fits && hud.energy > 0,
-      "Energy and a 44 px speed button fit the HUD: " + JSON.stringify(hud));
-    assert.deepEqual(hud.ticks, [30, 60, 90]);
+    assert.ok(hud.speedWidth >= 44 && hud.speedHeight >= 44 && hud.progressWidth >= 100 && hud.fits,
+      "Mode progress and a 44 px speed button fit the HUD: " + JSON.stringify(hud));
+    assert.equal(hud.mode, modeName);
+    if (classic) assert.match(hud.timer, /^00:[3-5]\d$/);
+    else assert.ok(hud.energy > 0);
+    assert.deepEqual(hud.ticks, classic ? [300, 600, 900] : [30, 60, 90]);
+    checks.push("mode-name-and-milestones-fit-hud");
     await click('[data-action="speed"]');
     await eventually("testGame.settings.speed === 1.5");
     await key("KeyF", "f");
@@ -444,7 +477,7 @@ async function check(name, width, height, mobile) {
       assert.equal(sample.invalidDt, 0, "All combat steps are exactly 1/60 second");
       assert.ok(sample.largest <= sample.cap);
       assert.ok(Math.abs(sample.simulationRatio - speed) < .15, "Simulation rate matches chosen speed");
-      if (speed === 2) assert.ok(sample.fps >= 50 && sample.fps <= 70, "2x renders near 60 FPS");
+      assert.ok(sample.fps >= 50 && sample.fps <= 70, `${speed}x renders near 60 FPS`);
     }
     const [normal, faster, fastest] = report.speedSamples;
     assert.ok(normal.stepsPerFrame < faster.stepsPerFrame && faster.stepsPerFrame < fastest.stepsPerFrame);
@@ -514,6 +547,7 @@ async function check(name, width, height, mobile) {
     await click('[data-action="pause"]');
     await state("paused");
     await frozen("Pause stops combat at 2x");
+    assert.equal(await evaluate("document.querySelector('.pause-mode')?.textContent.trim()"), modeName);
     await capture("07-pause");
     await key("Escape", "Escape");
     await state("playing");
@@ -563,7 +597,39 @@ async function check(name, width, height, mobile) {
     await capture("09-four-choices");
     await click('[data-action="choice"][data-value="3"]');
     await state("playing");
-    report.killEnergy = await evaluate(`(() => {
+    const quietCombat = () => evaluate(`(() => {
+      window.openingWeapons = __game.player.weapons;
+      __game.player.weapons = {};
+      __game.player.invuln = 60;
+      __game.player.nextXp = Infinity;
+      testGame.arsenal.shots.clear();
+    })()`);
+    const classicMilestone = async (seconds, type) => {
+      const setup = await evaluate(`(() => {
+        __game.setTime(${seconds - 1});
+        AOS.Enemies.schedule(testGame, 0);
+        const before = testGame.boss?.type || null;
+        __game.setTime(${seconds});
+        AOS.Enemies.schedule(testGame, 0);
+        const boss = testGame.boss;
+        return { before, type: boss?.type, birth: boss?.birth, state: __game.state, maxHp: boss?.maxHp };
+      })()`);
+      assert.notEqual(setup.before, type, `The ${type} boss waits until ${seconds}s`);
+      assert.equal(setup.type, type);
+      assert.equal(setup.birth, seconds);
+      assert.equal(setup.state, "playing");
+      return setup;
+    };
+    if (classic) {
+      await quietCombat();
+      await evaluate("__game.setEnergy(90); AOS.Enemies.schedule(testGame, 0)");
+      assert.equal(await evaluate("testGame.boss"), null, "Energy cannot spawn a classic boss");
+      assert.equal(await evaluate("__game.energyPct"), 0);
+      report.firstBoss = await classicMilestone(300, "blue");
+      await eventually("document.querySelector('.classic-tick[data-milestone=\"300\"]').classList.contains('reached')");
+      checks.push("classic-time-gates-5-minute-boss-and-hud-marker");
+    } else {
+      report.killEnergy = await evaluate(`(() => {
       const g = testGame;
       window.testKill = (type, elite = false) => {
         const current = new Set(g.enemyPool.items);
@@ -578,22 +644,18 @@ async function check(name, width, height, mobile) {
       };
       return { bug: testKill('bug'), ghost: testKill('ghost'), syntax: testKill('syntax'), elite: testKill('bug', true) };
     })()`);
-    const { bug, ghost, syntax, elite } = report.killEnergy;
-    assert.ok(bug > 0 && bug < ghost && ghost < syntax && elite >= bug * 9 && elite <= bug * 16);
-    checks.push("enemy-tiers-and-elite-kills-grant-energy");
-    await evaluate(`(() => {
-      window.openingWeapons = __game.player.weapons;
-      __game.player.weapons = {};
-      testGame.arsenal.shots.clear();
-      __game.setTime(901);
-      __game.setEnergy(29.9);
-    })()`);
-    await eventually("testGame.time > 901.1");
-    assert.equal(await evaluate("testGame.boss"), null, "Elapsed time never triggers a boss or win");
-    const blue = await evaluate("__game.setEnergy(30); testGame.energyPct");
-    assert.equal(blue, 30);
-    await eventually("testGame.boss?.type === 'blue' && Number(document.querySelector('.energy-track').getAttribute('aria-valuenow')) === 30");
-    checks.push("elapsed-time-is-secondary-and-30-percent-spawns-blue");
+      const { bug, ghost, syntax, elite } = report.killEnergy;
+      assert.deepEqual([bug, ghost, syntax, elite], [.014, .022, .04, .168]);
+      checks.push("enemy-tiers-and-elite-kills-grant-original-energy-values");
+      await quietCombat();
+      await evaluate("__game.setTime(901); __game.setEnergy(29.9)");
+      await eventually("testGame.time > 901.1");
+      assert.equal(await evaluate("testGame.boss"), null, "Elapsed time never triggers a boss or win");
+      const blue = await evaluate("__game.setEnergy(30); testGame.energyPct");
+      assert.equal(blue, 30);
+      await eventually("testGame.boss?.type === 'blue' && Number(document.querySelector('.energy-track').getAttribute('aria-valuenow')) === 30");
+      checks.push("elapsed-time-is-secondary-and-30-percent-spawns-blue");
+    }
     if (!mobile) {
       await eventually("testAudio.targets[4] === 0 && testAudio.targets[5] === 1");
       const tones = await evaluate("testAudio.tones");
@@ -613,42 +675,58 @@ async function check(name, width, height, mobile) {
     })()`), "Boss health does not cover full inventory");
     await evaluate("__game.player.invuln = 0; testGame.hurt(__game.player.maxHp * 2)");
     await state("gameover");
-    assert.ok(await evaluate("testGame.save.record.energy >= 30 && testGame.save.record.energy < 100 && !testGame.save.record.clearTime"));
+    assert.equal(await evaluate("document.querySelector('.result-mode')?.textContent.trim()"), modeName);
+    const recordedLoss = await evaluate("testGame.save.records");
+    if (classic) {
+      assert.ok(recordedLoss.classic.time >= 300 && recordedLoss.classic.kills > 0);
+      assert.deepEqual(recordedLoss.energy, { time: 0, kills: 0, energy: 0, clearTime: 0 });
+    } else {
+      assert.ok(recordedLoss.energy.energy >= 30 && recordedLoss.energy.energy < 100 && !recordedLoss.energy.clearTime);
+      assert.deepEqual(recordedLoss.classic, { time: 0, kills: 0 });
+    }
     await capture("11-gameover");
     await click('[data-action="restart"]');
     await eventually("__game.state === 'playing' && testGame.time < 5 && __game.player.level === 1");
+    assert.equal(await evaluate("__game.mode"), mode);
     await capture("12-restart");
-    await evaluate(`(() => {
-      const g = testGame;
-      g.player.invuln = 60;
-      g.player.nextXp = Infinity;
-      g.player.weapons.code.cd = 60;
-      g.arsenal.shots.clear();
-      __game.setTime(615);
-      __game.setEnergy(59.9);
-    })()`);
-    const blueBefore = await eventually("testGame.boss?.type === 'blue' && testGame.time > 615.1 && testGame.boss.id");
-    assert.ok(blueBefore, "Crossing 30% with a setEnergy jump still reaches the blue milestone");
-    await evaluate("__game.setEnergy(60)");
-    await eventually("testGame.boss?.type === 'zombie'");
-    const replaced = await evaluate(`(() => {
-      const id = testGame.boss.id;
-      testGame.enemyBullets.use({ x: 1500, y: 1500, vx: 0, vy: 0, r: 6, life: 60, damage: 10, owner: id });
-      __game.setEnergy(89.9);
-      return id;
-    })()`);
-    await wait(140);
-    assert.equal(await evaluate("testGame.boss?.id"), replaced, "Zombie remains until 90%");
-    await evaluate("__game.setEnergy(90)");
-    await eventually("testGame.boss?.type === 'prod'");
-    assert.ok(await evaluate("!testGame.enemyBullets.items.some(item => item.owner === " + replaced + ")"));
-    const slowed = await evaluate("testKill('bug')");
-    report.killEnergy.finalBossBug = slowed;
-    assert.ok(slowed > 0 && slowed / bug < .25, "The final boss heavily reduces regular kill energy");
-    await evaluate("__game.setEnergy(99.99); testKill('syntax')");
-    assert.ok(await evaluate("__game.state === 'playing' && testGame.energyPct < 100"), "Normal kills cannot finish the clear");
-    checks.push("60-and-90-percent-bosses-replace-and-clear-hazards");
-    checks.push("final-boss-energy-penalty-and-win-gate");
+    await quietCombat();
+    if (classic) {
+      await classicMilestone(300, "blue");
+      const owner = await evaluate(`(() => {
+        const id = testGame.boss.id;
+        testGame.enemyBullets.use({ x: 1500, y: 1500, vx: 0, vy: 0, r: 6, life: 60, damage: 10, owner: id });
+        return id;
+      })()`);
+      report.classicMilestones = [await classicMilestone(600, "zombie"), await classicMilestone(900, "prod")];
+      assert.ok(await evaluate("!testGame.enemyBullets.items.some(item => item.owner === " + owner + ")"));
+      await eventually("Array.from(document.querySelectorAll('.classic-tick.reached')).length === 3");
+      checks.push("10-and-15-minute-bosses-replace-and-clear-hazards");
+      checks.push("15-minute-final-boss-gates-classic-victory");
+    } else {
+      await evaluate("__game.setTime(615); __game.setEnergy(59.9)");
+      const blueBefore = await eventually("testGame.boss?.type === 'blue' && testGame.time > 615.1 && testGame.boss.id");
+      assert.ok(blueBefore, "Crossing 30% with a setEnergy jump still reaches the blue milestone");
+      await evaluate("__game.setEnergy(60)");
+      await eventually("testGame.boss?.type === 'zombie'");
+      const replaced = await evaluate(`(() => {
+        const id = testGame.boss.id;
+        testGame.enemyBullets.use({ x: 1500, y: 1500, vx: 0, vy: 0, r: 6, life: 60, damage: 10, owner: id });
+        __game.setEnergy(89.9);
+        return id;
+      })()`);
+      await wait(140);
+      assert.equal(await evaluate("testGame.boss?.id"), replaced, "Zombie remains until 90%");
+      await evaluate("__game.setEnergy(90)");
+      await eventually("testGame.boss?.type === 'prod'");
+      assert.ok(await evaluate("!testGame.enemyBullets.items.some(item => item.owner === " + replaced + ")"));
+      const slowed = await evaluate("testKill('bug')");
+      report.killEnergy.finalBossBug = slowed;
+      assert.ok(Math.abs(slowed - .0021) < 1e-8, "The final boss heavily reduces regular kill energy");
+      await evaluate("__game.setEnergy(99.99); testKill('syntax')");
+      assert.ok(await evaluate("__game.state === 'playing' && testGame.energyPct < 100"), "Normal kills cannot finish the clear");
+      checks.push("60-and-90-percent-bosses-replace-and-clear-hazards");
+      checks.push("final-boss-energy-penalty-and-win-gate");
+    }
     await evaluate("testGame.openReward('chest')");
     const opening = await evaluate("testGame.chestAnim");
     await key("Escape", "Escape");

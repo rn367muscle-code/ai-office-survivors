@@ -6,27 +6,39 @@ const vm = require("node:vm");
 const { execFileSync } = require("node:child_process");
 
 const root = path.resolve(__dirname, "..");
-const modules = ["util", "save", "enemies", "weapons", "upgrades", "game"];
+const viewports = { desktop: [1280, 800], portrait: [390, 844], landscape: [844, 390] };
 const seeds = [51321, 78493, 126917];
 const tick = 1 / 60;
 const args = process.argv.slice(2);
 const [output, ...characters] = args.filter(arg => !arg.startsWith("--"));
-const revision = args.find(arg => arg.startsWith("--revision="))?.slice("--revision=".length);
+const option = name => args.find(arg => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
+const revision = option("revision");
+const requestedMode = option("mode");
+const viewport = option("viewport") || "portrait";
 const casual = args.includes("--casual");
 const steerEvery = casual ? 36 : 12;
 const bulletRange = casual ? 110 : 160;
 const limit = 960;
 const only = characters.map(Number);
-const sources = modules.map(name => {
-  const relative = `js/${name}.js`;
+if (requestedMode && !["energy", "classic", "both"].includes(requestedMode)) throw new Error("Unsupported mode: " + requestedMode);
+if (viewport !== "all" && !Object.hasOwn(viewports, viewport)) throw new Error("Unsupported viewport: " + viewport);
+if (only.some(index => !Number.isInteger(index) || index < 0 || index > 4)) throw new Error("Choose characters 0–4");
+
+function readSource(relative) {
   const file = path.join(root, relative);
   const source = revision ? execFileSync("git", ["show", `${revision}:${relative}`], { cwd: root, encoding: "utf8" }) : fs.readFileSync(file, "utf8");
   return { file, source };
-});
+}
 
-function instance(seed) {
+const sources = [...readSource("index.html").source.matchAll(/<script src="(js\/[^\"]+)"/g)]
+  .map(([, file]) => file)
+  .filter(file => !["js/audio.js", "js/sprites.js", "js/ui.js", "js/main.js"].includes(file))
+  .map(readSource);
+
+function instance(seed, dimensions) {
+  const [width, height] = dimensions;
   const sandbox = vm.createContext({
-    innerWidth: 390, innerHeight: 844, devicePixelRatio: 1,
+    innerWidth: width, innerHeight: height, devicePixelRatio: 1,
     matchMedia: () => ({ matches: false }),
     getComputedStyle: () => ({ getPropertyValue: () => "0px" }),
     addEventListener() {}, document: { addEventListener() {} },
@@ -101,11 +113,12 @@ function steer(game, seed) {
   Object.assign(game.joystick, direction);
 }
 
-function replay(seed, character) {
-  const { game, A, clock } = instance(seed);
+function replay(seed, character, mode, dimensions) {
+  const { game, A, clock } = instance(seed, dimensions);
   let ms = 1;
   clock.now = () => ms;
-  game.start(character);
+  game.start(character, mode);
+  if (game.mode && game.mode.id !== mode) throw new Error("Game started in the wrong mode: " + game.mode.id);
   const damage = game.damage.bind(game);
   const stages = {};
   game.damage = (enemy, power, id, knockback) => {
@@ -120,7 +133,7 @@ function replay(seed, character) {
   const promptsAt8 = { level: [0, 0], chest: [0, 0] };
   const levelsByHalf = [0, 0];
   const pacing = { firstWaveSeconds: null, firstLevelUpSeconds: null, at60: null, at120: null };
-  const hasEnergy = Number.isFinite(game.energyPct);
+  const hasEnergy = mode === "energy";
   let midpointSeconds = null;
   let firstKillEnergy = null;
   let minimumLateBossHp = 100;
@@ -169,15 +182,31 @@ function replay(seed, character) {
     if (game.state === "victory" && (game.energyPct !== 100 || bossFights.length !== expected.length || game.boss)) {
       throw new Error("Victory must follow the final boss and show 100% energy");
     }
+  } else {
+    const expected = ["blue", "zombie", "prod"];
+    for (const [i, fight] of bossFights.entries()) {
+      if (fight.type !== expected[i] || Math.abs(fight.start - (i + 1) * 300) > tick + 1e-7) {
+        throw new Error("Unexpected classic boss milestone " + JSON.stringify(fight));
+      }
+    }
+    if (game.state === "victory" && (game.time < 900 - 1e-7 || bossFights.length !== expected.length || game.boss)) {
+      throw new Error("Classic victory must follow the boss that spawns at 15:00");
+    }
+  }
+  if (game.mode && (pacing.firstWaveSeconds === null || pacing.firstWaveSeconds > .51)) {
+    throw new Error("The opening wave must arrive around 0.5 seconds");
   }
   const total = Object.values(game.weaponDamage).reduce((sum, amount) => sum + amount, 0);
   const shares = values => Object.fromEntries(Object.entries(values).map(([id, amount]) => [id, amount / total]));
+  const damageShares = shares(game.weaponDamage);
+  const [topWeapon] = Object.entries(damageShares).sort((a, b) => b[1] - a[1]);
   return {
     seed, character, name: A.Characters[character].name, state: game.state, seconds: game.time,
     kills: game.kills, level: game.player.level, energyPct: hasEnergy ? game.energyPct : null, firstKillEnergy,
     pacing, levelsByHalf, midpointSeconds, prompts, promptsAt8, bossFights, bossKills: game.bossKills,
     finalHpPercent: 100 * game.player.hp / game.player.maxHp, minimumAfter8Hp, minimumLateBossHp,
-    damage: shares(game.weaponDamage), stages: shares(stages)
+    topDps: topWeapon ? { weapon: topWeapon[0], percent: 100 * topWeapon[1] } : null,
+    damage: damageShares, stages: shares(stages)
   };
 }
 
@@ -197,34 +226,46 @@ function distribution(values) {
   };
 }
 
-const runs = [];
-for (const seed of seeds) {
-  for (let character = 0; character < 5; character++) {
-    if (only.length && !only.includes(character)) continue;
-    const run = replay(seed, character);
-    runs.push(run);
-    const { state, seconds, level, pacing } = run;
-    console.log(`${seed}/${character} ${state} ${seconds.toFixed(1)}s L${level} first level ${pacing.firstLevelUpSeconds?.toFixed(1) ?? "-"}s`);
+function scenario(mode, name, dimensions) {
+  const runs = [];
+  for (const seed of seeds) {
+    for (let character = 0; character < 5; character++) {
+      if (only.length && !only.includes(character)) continue;
+      const run = replay(seed, character, mode, dimensions);
+      runs.push(run);
+      const { state, seconds, level, pacing } = run;
+      console.log(`${mode}/${name} ${seed}/${character} ${state} ${seconds.toFixed(1)}s L${level} first level ${pacing.firstLevelUpSeconds?.toFixed(1) ?? "-"}s`);
+    }
   }
+  const victories = runs.filter(run => run.state === "victory");
+  const summary = {
+    victories: victories.length, deaths: runs.filter(run => run.state === "gameover").length,
+    timeouts: runs.filter(run => run.state === "playing").length,
+    clearSeconds: distribution(victories.map(run => run.seconds)),
+    clearsAt9To12Minutes: victories.filter(run => run.seconds >= 540 && run.seconds <= 720).length,
+    firstWaveSeconds: distribution(runs.map(run => run.pacing.firstWaveSeconds)),
+    firstLevelUpSeconds: distribution(runs.map(run => run.pacing.firstLevelUpSeconds)),
+    levelAt60: distribution(runs.map(run => run.pacing.at60?.level)),
+    levelAt120: distribution(runs.map(run => run.pacing.at120?.level)),
+    killsAt60: distribution(runs.map(run => run.pacing.at60?.kills)),
+    levelsPerMinuteBeforeMidpoint: distribution(victories.map(run => run.levelsByHalf[0] * 60 / run.midpointSeconds)),
+    levelsPerMinuteAfterMidpoint: distribution(victories.map(run => run.levelsByHalf[1] * 60 / (run.seconds - run.midpointSeconds))),
+    levelUpsAfter8Minutes: distribution(victories.map(run => run.promptsAt8.level[1])),
+    topDpsPercent: distribution(victories.map(run => run.topDps?.percent))
+  };
+  console.log(`${mode}/${name} ${JSON.stringify(summary)}`);
+  return { mode, viewport: name, dimensions, midpoint: mode === "energy" ? "50% energy" : "7:30", summary, runs };
 }
-const victories = runs.filter(run => run.state === "victory");
-const summary = {
-  victories: victories.length, deaths: runs.filter(run => run.state === "gameover").length,
-  timeouts: runs.filter(run => run.state === "playing").length,
-  clearSeconds: distribution(victories.map(run => run.seconds)),
-  clearsAt9To12Minutes: victories.filter(run => run.seconds >= 540 && run.seconds <= 720).length,
-  firstWaveSeconds: distribution(runs.map(run => run.pacing.firstWaveSeconds)),
-  firstLevelUpSeconds: distribution(runs.map(run => run.pacing.firstLevelUpSeconds)),
-  levelAt60: distribution(runs.map(run => run.pacing.at60?.level)),
-  levelAt120: distribution(runs.map(run => run.pacing.at120?.level)),
-  killsAt60: distribution(runs.map(run => run.pacing.at60?.kills)),
-  levelsPerMinuteBeforeMidpoint: distribution(victories.map(run => run.levelsByHalf[0] * 60 / run.midpointSeconds)),
-  levelsPerMinuteAfterMidpoint: distribution(victories.map(run => run.levelsByHalf[1] * 60 / (run.seconds - run.midpointSeconds)))
-};
-console.log(JSON.stringify(summary));
+
+const { A, game } = instance(seeds[0], viewports.portrait);
+const availableModes = A.Modes ? ["classic", "energy"] : [Number.isFinite(game.energyPct) ? "energy" : "classic"];
+const modes = requestedMode === "both" ? ["classic", "energy"] : [requestedMode || game.mode?.id || availableModes[0]];
+for (const mode of modes) if (!availableModes.includes(mode)) throw new Error("Selected revision does not support " + mode);
+const names = viewport === "all" ? Object.keys(viewports) : [viewport];
+const scenarios = modes.flatMap(mode => names.map(name => scenario(mode, name, viewports[name])));
 const report = {
-  dimensions: [390, 844], steering: casual ? "600ms checks, 110-unit bullet scan" : "200ms checks, 160-unit bullet scan",
-  initialSave: "empty", damageEnabled: true, maxSeconds: limit, midpoint: runs.some(run => run.energyPct !== null) ? "50% energy" : "7:30",
-  revision: revision || null, summary, runs
+  steering: casual ? "600ms checks, 110-unit bullet scan" : "200ms checks, 160-unit bullet scan",
+  initialSave: "empty", damageEnabled: true, maxSeconds: limit, revision: revision || null,
+  ...(scenarios.length === 1 ? scenarios[0] : { scenarios })
 };
 if (output) fs.writeFileSync(path.join(root, "_codex", "test", path.basename(output)), JSON.stringify(report, null, 2) + "\n");

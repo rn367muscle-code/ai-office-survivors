@@ -8,7 +8,7 @@
 - `AOS.Pool(capacity)` 提供 `use(initialFields)`（池滿傳回 null）、`items` 活動陣列、`remove(entity)`、`clear()`。單位死亡立即移除，刪除會交換活動陣列的尾項。走訪可刪除的陣列用逆序，或先複製目標清單。超出視窗的世界座標允許為負數。
 - `g.grid` 為空間格網。`g.grid.query(x,y,r,out)` 清空 out，再填入附近格子裡仍持有原入格 ID 的存活敵人。呼叫端自行做精確半徑判定，巢狀查詢使用各自的 out。分裂後的子敵人於下一步加入，黑洞位移也於重建格網前套用。
 - `g.player` 包含 `x,y,r,hp,maxHp,level,xp,nextXp,weapons,passives,stats,invuln,face`。武器是以 ID 當鍵的物件，每項為 `{level,evolved,cd,angle}`，各武器可附加欄位。被動是 `{[id]: level}`。 `stats` 含 `speed,attack,haste,area,pickup,regen,xp,crit,duration`，其中 haste 為攻擊頻率倍率，area、attack、xp、duration 為倍率，pickup 為世界距離，crit 為機率。 `g.charIndex` 為 0–4。
-- `g.time` 為戰鬥秒數，`g.dt` 固定為 1/60。`g.energy` 儲存累積除錯能量，以整數計量，10,000 單位為 1 個百分點。`g.energyPct` 為本輪進度，`g.energyLoop` 於主線為 0，進入無盡後自 1 起算。`g.camera` 含世界中心座標 x/y，`g.width / g.height` 為 CSS 像素，`g.zoom` 為世界至 CSS 像素的比例。`g.enemyPool.items` 及 `g.gems.items` 是敵人與拾取物。敵人共用欄位 `id,type,x,y,r,hp,maxHp,hit,elite,boss,face`。拾取物有 `x,y,value,type`，type 為 gem / coffee / magnet / chest。
+- `g.time` 為戰鬥秒數，`g.dt` 固定為 1/60。除錯能量制的 `g.energy` 以整數儲存累積能量，10,000 單位為 1 個百分點。`g.energyPct` 為本輪進度，`g.energyLoop` 於主線為 0，進入無盡後自 1 起算。`g.camera` 含世界中心座標 x/y，`g.width / g.height` 為 CSS 像素，`g.zoom` 為世界至 CSS 像素的比例。`g.enemyPool.items` 及 `g.gems.items` 是敵人與拾取物。敵人共用欄位 `id,type,x,y,r,hp,maxHp,hit,elite,boss,face`。拾取物有 `x,y,value,type`，type 為 gem / coffee / magnet / chest。
 - 共用 `g.damage(enemy,amount,weaponId,knockback=0)` 回傳實際傷害。 `g.hurt(amount)` 套用受傷。 `g.spawnLoot(type,x,y,value=1)` 產生拾取物。 `g.effect(kind,x,y,color,count=8)`、`g.sound(name,value)`、`g.discover(group,id)`、`g.announce(title,subtitle,duration)` 處理回饋。敵人防護與擊殺由 Game 收尾。
 - `g.effects` / `g.numbers` 各為池。粒子欄位 `kind,x,y,vx,vy,life,maxLife,color,size`，飄字 `x,y,life,maxLife,text,color,crit`。 `g.settings` 為目前生效設定。 `g.state` 為 title/playing/levelup/paused/gameover/victory。
 
@@ -18,17 +18,19 @@
 - `AOS.WeaponDefs` 為物件，鍵依序為 `code,coffee,sticky,pulse,firewall,laser,cloud,merge,keyboard,drone,recycle`。每筆 `{id,name,description,color,passive,evolution,evolutionDescription,levels}`，levels 為從第一級到第八級的說明陣列。每把武器使用獨立的機制，共享投射物與視效池。
 - `AOS.Weapons.init(g)` 初始化池，`update(g,dt)` 每幀執行，`draw(ctx,g)` 在世界座標、畫完地板之後執行。主程式敵人渲染於武器之上。武器自行管理發射物與接觸間隔，禁止使用 UI 或更動遊戲狀態。
 - `AOS.Passives` 紀錄 `mech,screen,network,backup,mouse,overtime,fan,cache,focus` 的介面說明與數值。 `AOS.Upgrades` 提供角色資料 `AOS.Characters`、產生候選、套用選擇、重算數值。
-- `AOS.Enemies` 擁有普通種、菁英、頭目、敵方投射物、預警更新與繪製。`AOS.Energy` 定義各敵種的能量、菁英倍率、最終頭目在場時的折減及頭目門檻。`g.damage(...)` 收尾時累積能量，`AOS.Enemies.schedule(...)` 於下一步依門檻安排頭目。波次強度取累積能量和時間下限的較高者。`draw(ctx,g,halfW,halfH,foreground)` 分兩個圖層，區域填色在角色下方，預警描邊與敵彈在角色和視效上方。頭目招式以頭目 ID 標記，撤離或擊倒時由 `clearHazards(g,owner)` 清理。`healthFloor(g,e)` 保留階段血量門檻，直到該階段第一個招式完成。`AOS.EnemyDefs` 提供 UI 欄位 `{id,name,description,color}`。死亡回呼 `onDeath(g,enemy)` 於池移除後同步讀取掉落資料。
+- `AOS.Modes` 依 ID 提供 `classic` 與 `energy` 規則。規則處理波次、頭目門檻、擊倒後進度、後段晶片經驗與結算紀錄。`g.mode` 為目前規則。`AOS.Energy` 定義能量制各敵種的能量、菁英倍率與最終頭目在場時的折減。能量制的波次進度取累積能量和時間下限的較高者。
+- `AOS.Enemies` 擁有普通種、菁英、頭目、敵方投射物、預警更新與繪製。`schedule(g,dt)` 套用當局規則，重用生成、淘汰與召喚流程。`draw(ctx,g,halfW,halfH,foreground)` 分兩個圖層，區域填色在角色下方，預警描邊與敵彈在角色和視效上方。頭目招式以頭目 ID 標記，撤離或擊倒時由 `clearHazards(g,owner)` 清理。`healthFloor(g,e)` 保留階段血量門檻，直到該階段第一個招式完成。`AOS.EnemyDefs` 提供 UI 欄位 `{id,name,description,color}`。死亡回呼 `onDeath(g,enemy)` 於池移除後同步讀取掉落資料。
 
 ## 介面、存檔與控制
 
-- `AOS.UI.init(g,root)` 回傳 `{render(),update(),openShop(),key(event)}`。render 在狀態變化時執行，update 用於 HUD、計數與動畫。UI 呼叫 Game 方法 `start, pause, resume, toTitle, choose(index), reroll, skip, banish(index), continueEndless, changeSetting(key,value), purchase(id), unlock(index), resetSave, dismissTutorial, sound`。Enter/Esc 導覽由 UI.key 消化，成功時回 true。主程式負責遊戲鍵、單獨處理 Esc/P 暫停、1–4 選卡以及觸控。 `banish(index)` 移除本局候選並扣一次封印。UI 可先切換挑選封印模式。
+- `AOS.UI.init(g,root)` 回傳 `{render(),update(),openShop(),key(event)}`。render 在狀態變化時執行，update 用於 HUD、計數與動畫。UI 呼叫 Game 方法 `setMode(id), start, pause, resume, toTitle, choose(index), reroll, skip, banish(index), continueEndless, changeSetting(key,value), purchase(id), unlock(index), resetSave, dismissTutorial, sound`。Enter/Esc 導覽由 UI.key 消化，成功時回 true。主程式負責遊戲鍵、單獨處理 Esc/P 暫停、1–4 選卡以及觸控。 `banish(index)` 移除本局候選並扣一次封印。UI 可先切換挑選封印模式。
 - `g.choices` 為 `{kind,id,name,description,level,color,icon}` 陣列。kind 為 weapon / passive / evolution / heal / coins。 `g.reward` 為 level / chest。 `g.tools` 含 reroll, skip, banish 剩餘次數。開箱起點 `g.chestAnim` 與可操作時間 `g.rewardReadyAt` 使用 performance.now() 時基，介面和獎勵操作共用 `g.canChooseReward()`。暫停可由 playing 或 levelup 進入，`g.resumeState` 紀錄返回的畫面。
 - `AOS.Characters` 陣列每筆 `{name,role,weapon,trait,color,cost}`。 `AOS.Shop` 陣列每筆 `{id,name,description,max,cost}`，cost 為第一級成本，再乘（已擁有等級 + 1）。
-- `g.save` v3 結構 `{version,points,record:{time,kills,energy,clearTime},perks:{},unlocked:[],seen:{weapons:[],passives:[],enemies:[],evolutions:[]},settings:{},tutorialSeen}`。`energy` 是最高百分比，`clearTime` 是最快通關的戰鬥秒數，0 表示未有紀錄。settings 鍵為 `muted,sfx,music,shake,numbers,quality,joystick,fps,speed`，音量 0–1，quality auto/high/low，joystick floating/fixed，speed 為 1、1.5 或 2，其他為布林。v1／v2 由讀取時正規化，下一次儲存寫入 v3。
+- `g.save` v4 結構 `{version,points,records:{classic:{time,kills},energy:{time,kills,energy,clearTime}},perks,unlocked,seen,settings,tutorialSeen}`。模式各自儲存最久存活秒數與最多擊倒。除錯能量制另記最高百分比與最快通關的戰鬥秒數，`clearTime: 0` 表示尚無通關紀錄。讀取時將 v1／v2 紀錄歸入 `classic`，v3 紀錄歸入 `energy`，下一次儲存寫入 v4。商店點數、能力、解鎖、圖鑑與教學進度由兩個模式共用。
+- `settings` 鍵為 `muted,sfx,music,shake,numbers,quality,joystick,fps,speed,mode`。音量範圍 0–1，quality 可為 auto/high/low，joystick 可為 floating/fixed，speed 可為 1、1.5 或 2，mode 可為 classic/energy，其餘為布林。標題和選角畫面由 `g.setMode(id)` 保存模式，沒有偏好時預選除錯能量制。
 - `g.kills`、`g.earned`、`g.weaponDamage`（武器 ID 對應傷害）、`g.newRecord`、`g.endless`、`g.fps`、`g.boss`、`g.announcement`（title/subtitle/until，until 為 performance.now() 時基）及 `g.tutorial` 供 UI 讀取。
 - `AOS.Audio` 提供 `unlock()`、`play(name,value)`、`update(settings,state,bossActive)`，音效 ID 為 click, shoot, hit, die, gem, level, hurt, warning, win, chest, revive。
-- `window.__game` 公開測試入口，支援 file:// 以及網址查詢參數。`setTime(seconds)` 調戰鬥時間和時間型生成。`setEnergy(pct)` 調本輪能量，頭目於下一次固定更新登場。`setSpeed(value)` 設定加速倍率。`logicSteps`、`frameSteps` 分別記錄累計與最近一幀的戰鬥更新次數，`stepCapHits` 計算達到上限的幀數。測試可直接試用角色，正常標題選單遵循商店解鎖規則。
+- `window.__game` 公開測試入口，支援 `file://` 以及網址查詢參數。`setMode(id)` 可在標題畫面選定模式，`start(charIndex, mode)` 可指定模式開局，省略模式時沿用設定。`?mode=classic`、`?mode=energy` 直接開局，可加上 `&char=0` 至 `&char=4`。`?autostart=1` 依設定的模式開局。`setTime(seconds)` 調戰鬥時間。`setEnergy(pct)` 調能量制的本輪能量，頭目於下一次固定更新登場。`setSpeed(value)` 設定加速倍率。`forceLevelUp()`、`grantMeta(amount)`、`openShop()` 可測強化、點數和商店。`logicSteps`、`frameSteps` 分別記錄累計與最近一幀的戰鬥更新次數，`stepCapHits` 計算達到上限的幀數。測試可直接試用角色，正常標題選單遵循商店解鎖規則。
 
 ## 審查紀錄
 
@@ -179,3 +181,19 @@
 | [844 × 390](../_codex/test/landscape-report.json) | 36 | 0／0 | 10.35 秒 | 60.00 | 59.99 |
 
 1×、1.5×、2× 的平均更新步數分別約為每幀 1、1.5、2，三檔均使用固定 1/60 秒並每幀繪製一次。測試涵蓋六步上限與超額時間捨棄、連續達上限觸發自動畫質降低、2× 投射物碰撞、暫停／升級／寶箱／切頁凍結、實際擊倒能量、30%／60%／90% 換場、100% 勝利、無盡頭目、舊存檔遷移與速度保存。遊戲及 Node 測試的 12 支 JavaScript 均通過 `node --check`。兩種手機尺寸以桌面 Chrome 模擬，實機效能及 iOS Safari 音訊仍待量測。
+
+## 審查紀錄 第四輪（雙模式）
+
+### 玩法與切換
+
+標題的選角畫面可點按模式卡，也可用 Tab 聚焦，以方向鍵切換。選擇會立即儲存。每局使用開局時選定的規則，可從暫停選單或結算返回標題切換。HUD 和暫停畫面顯示模式，結算與標題紀錄依模式更新。
+
+| 項目 | 經典時間制 | 除錯能量制 |
+| --- | --- | --- |
+| 波次 | 隨戰鬥時間推進 | 依累積能量與時間下限推進 |
+| 藍色當機畫面／殭屍程序／生產環境爆炸 | 5:00／10:00／15:00 | 30%／60%／90% |
+| 勝利 | 擊倒 15:00 的最終頭目 | 擊倒最終頭目並補滿能量至 100% |
+| 無盡 | 每隔 5 分鐘出現更強的頭目 | 每輪重新累積能量並迎戰更強的頭目 |
+| 紀錄 | 最久存活、最多擊倒 | 最高能量、最快通關、最久存活、最多擊倒 |
+
+兩種模式共用提早生成的首波、開局四隻小蟲、首次選卡的武器優先、前五級經驗與 1×／1.5×／2× 固定步長。經典時間制把首分鐘基本生成率調為每秒 2.10 名，60 秒後沿用 `9804624` 的時間波次表。菁英、包圍、敵人生命成長、8:00–10:00 的晶片經驗衰減與武器數值也沿用該版。除錯能量制沿用第三輪的能量表、波次與後段經驗規則。

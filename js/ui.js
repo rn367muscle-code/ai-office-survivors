@@ -8,7 +8,7 @@
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[char]);
   const formatTime = value => {
-    const s = Math.max(0, Math.floor(value || 0));
+    const s = Math.max(0, Math.floor((value || 0) + 1e-7));
     return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
   };
   const ratio = (value, max) => max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
@@ -19,12 +19,33 @@
   };
   const formatEnergy = value => displayedEnergy(value) + "%";
   const speedLabel = value => value + "×";
-  const recordStats = record => [
-    ["最高除錯能量", formatEnergy(record.energy)],
-    ["最快通關", record.clearTime ? formatTime(record.clearTime) : "尚未通關"],
-    ["最久存活", formatTime(record.time)],
-    ["最多擊倒", number(record.kills)]
-  ];
+  const modeCopy = {
+    classic: {
+      description: "撐過 15 分鐘，擊倒最終頭目",
+      tutorial: "頭目會在 5:00、10:00、15:00 出現。",
+      win: "已擊倒 15:00 登場的最終頭目，生產環境重新上線！",
+      lose: "值班結束。下次再挑戰最終頭目。",
+      endlessLose: "無盡值班結束。下次再挑戰下一位頭目。"
+    },
+    energy: {
+      description: "擊倒敵人，累積除錯能量",
+      tutorial: "擊倒敵人累積除錯能量，引出頭目。",
+      win: "除錯能量已達 100%，生產環境重新上線！",
+      lose: "值班結束。下次再累積能量挑戰頭目。",
+      endlessLose: "超頻值班結束。下次再挑戰下一輪頭目。"
+    }
+  };
+  function recordStats(save, modeId) {
+    const record = save.records[modeId];
+    const stats = [["最久存活", formatTime(record.time)], ["最多擊倒", number(record.kills)]];
+    if (modeId === "energy") {
+      stats.unshift(
+        ["最高除錯能量", formatEnergy(record.energy)],
+        ["最快通關", record.clearTime ? formatTime(record.clearTime) : "尚未通關"]
+      );
+    }
+    return stats;
+  }
   const collectionNames = { weapons: "武器", passives: "被動強化", enemies: "敵人", evolutions: "武器進化" };
   const kindNames = { weapon: "武器", passive: "被動強化", evolution: "進化！", coins: "算力點數", heal: "回復生命" };
   const chestDuration = 670;
@@ -82,10 +103,22 @@
           'aria-label="' + label + '" title="' + label + '" aria-pressed="' + muted + '"');
       }
 
+      function modeSelector() {
+        return '<fieldset class="mode-selector"><legend>遊戲模式</legend><div class="mode-options">' +
+          ["classic", "energy"].map(id => {
+            const input = "game-mode-" + id;
+            const checked = g.mode.id === id ? " checked" : "";
+            return '<div class="mode-choice"><input type="radio" name="game-mode" id="' + input + '" value="' + id +
+              '" data-action="mode" ' + valueAttr(id) + ' aria-labelledby="' + input + '-name" aria-describedby="' +
+              input + '-desc"' + checked + '><label class="mode-option" for="' + input + '"><strong id="' + input +
+              '-name">' + AOS.Modes[id].name + '</strong><small id="' + input + '-desc">' + modeCopy[id].description +
+              '</small></label></div>';
+          }).join("") + '</div></fieldset>';
+      }
+
       function title() {
         const character = AOS.Characters[selected];
         const weapon = AOS.WeaponDefs[character.weapon];
-        const record = g.save.record || {};
         const cast = AOS.Characters.map((member, index) => {
           const locked = !unlocked(index);
           const active = index === selected;
@@ -105,8 +138,7 @@
           button("shop", "升級商店", "flat") + button("collection", "圖鑑", "flat") + button("settings", "設定", "flat") + '</nav></header>' +
           '<main class="title-board">' +
           '<div class="brief">' +
-          '<h1 class="sr-only">AI 辦公室求生記</h1>' + art("logo", "", "title-logo") +
-          '<p class="pitch">擊倒敵人累積除錯能量，讓生產環境重新上線。</p></div>' +
+          '<h1 class="sr-only">AI 辦公室求生記</h1>' + art("logo", "", "title-logo") + '</div>' +
           '<section class="cast" aria-label="選擇角色" ' + tone(character.color) + '><div class="cast-top"><h2>選擇角色</h2><span>' +
           AOS.Characters.filter((_, i) => unlocked(i)).length + ' / ' + AOS.Characters.length + ' 已解鎖</span></div>' +
           '<div class="cast-stage"><span class="stage-floor" aria-hidden="true"></span><span class="stage-beacon" aria-hidden="true"></span>' +
@@ -114,9 +146,10 @@
           '<div class="cast-details"><h3>' + escape(character.name) + '</h3><div class="starting-weapon">' +
           art("icon", character.weapon) + '<div><small>起始武器</small><strong>' + escape(weapon.name) + '</strong></div></div>' +
           '<p>' + escape(character.trait) + '</p></div><div class="cast-roster">' + cast + '</div></section>' +
-          '<div class="title-actions"><section class="record" aria-label="最高紀錄"><h2>最高紀錄</h2><div class="record-stats">' +
-          recordStats(record).map(([name, value]) => '<div><span>' + name + '</span><strong>' + value + '</strong></div>').join("") +
-          '</div></section>' + cta + '</div>' +
+          '<div class="title-actions">' + modeSelector() + cta + '<section class="record" aria-label="' + g.mode.name +
+          '最高紀錄"><h2>最高紀錄</h2><div class="record-stats">' +
+          recordStats(g.save, g.mode.id).map(([name, value]) => '<div><span>' + name + '</span><strong>' + value + '</strong></div>').join("") +
+          '</div></section></div>' +
           '</main><footer class="title-footer"><p><kbd>WASD</kbd> 或 <kbd>方向鍵</kbd> 移動 <span aria-hidden="true">·</span> 手機拖曳搖桿 <span aria-hidden="true">·</span> 武器自動攻擊</p>' +
           muteButton() + '</footer></div>';
       }
@@ -203,17 +236,19 @@
             '<div><h3>' + escape(title) + '</h3>' + (description ? '<p>' + escape(description) + '</p>' : '') +
             (recipe ? '<p class="evolution-hint">' + escape(recipe) + '</p>' : '') + '</div></li>';
         }).join("");
-        const intro = collection === "enemies" ? "擊倒敵人可累積除錯能量。能量達到 " +
-          AOS.Energy.milestones.map(({ pct }) => formatEnergy(pct)).join("、") + " 時，頭目會依序登場。" : "";
+        const intro = collection === "enemies"
+          ? "經典時間制按 5:00、10:00、15:00 出頭目。除錯能量制擊倒敵人累積能量，達到 30%、60%、90% 時頭目依序登場。"
+          : "";
         return pane("圖鑑", intro, '<nav class="catalog-tabs" aria-label="圖鑑分類">' + tabs + '</nav>' +
           '<div class="pane-scroll"><p class="discovery-count">已發現 ' + count + ' / ' + entries.length + '</p>' +
           '<ul class="catalog-grid">' + items + '</ul></div>', "wide catalog-pane");
       }
 
       function pauseView() {
+        const energy = g.mode.id === "energy" ? " · 除錯能量 " + formatEnergy(g.energyPct) : "";
         return '<div class="shade"><section class="pane pause-pane" role="dialog" aria-modal="true" aria-labelledby="pane-title">' +
-          '<div class="pause-mark" aria-hidden="true">Ⅱ</div><h2 id="pane-title">暫停</h2><p>除錯能量 ' +
-          formatEnergy(g.energyPct) + ' · 存活 ' + formatTime(g.time) + '</p>' +
+          '<div class="pause-mark" aria-hidden="true">Ⅱ</div><h2 id="pane-title">暫停</h2><span class="pause-mode">' +
+          g.mode.name + '</span><p>存活 ' + formatTime(g.time) + energy + '</p>' +
           '<div class="vertical-actions">' + button("resume", "繼續", "primary", 'data-default="true"') +
           button("restart", "重新開始", "flat") + button("settings", "設定", "flat") +
           button("title", "回到標題", "flat") + '</div><div class="pause-audio">' +
@@ -281,20 +316,23 @@
 
       function resultView() {
         const won = g.state === "victory";
-        const stats = [["除錯能量", formatEnergy(g.endless ? 100 : g.energyPct)]];
-        if (g.endless) stats.push(["超頻第 " + g.energyLoop + " 輪", formatEnergy(g.energyPct)]);
-        stats.push([won ? "通關時間" : "存活時間", formatTime(g.time)], ["等級", g.player.level], ["擊倒數", number(g.kills)],
-          ["獲得算力點數", "+" + number(g.earned)]);
-        const record = g.save.record || {};
-        const message = won ? "除錯能量已達 100%，生產環境重新上線！" :
-          g.endless ? "超頻值班結束。下次再挑戰下一輪頭目。" : "值班結束。下次再累積能量挑戰頭目。";
+        const energy = g.mode.id === "energy";
+        const stats = [[won ? "通關時間" : "存活時間", formatTime(won ? g.clearTime : g.time)],
+          ["等級", g.player.level], ["擊倒數", number(g.kills)], ["獲得算力點數", "+" + number(g.earned)]];
+        if (energy) {
+          if (g.endless) stats.unshift(["超頻第 " + g.energyLoop + " 輪", formatEnergy(g.energyPct)]);
+          stats.unshift(["除錯能量", formatEnergy(g.endless ? 100 : g.energyPct)]);
+        }
+        const copy = modeCopy[g.mode.id];
+        const message = won ? copy.win : g.endless ? copy.endlessLose : copy.lose;
         return '<div class="shade"><section class="pane wide result-pane ' + (won ? 'win-pane' : 'lose-pane') + '" role="dialog" aria-modal="true" aria-labelledby="pane-title">' +
           '<div class="result-header"><span class="result-symbol" aria-hidden="true">' + (won ? '✓' : '×') + '</span><h2 id="pane-title">' +
-          (won ? "勝利" : "系統崩潰") + '</h2><p>' + message + '</p></div>' +
+          (won ? "勝利" : "系統崩潰") + '</h2><span class="result-mode">' + g.mode.name + (g.endless ? ' · 無盡模式' : '') +
+          '</span><p>' + message + '</p></div>' +
           '<div class="pane-scroll result-scroll"><div class="result-stats">' + stats.map(([name, value]) =>
             '<div><span>' + name + '</span><strong>' + value + '</strong></div>').join("") + '</div>' +
           '<div class="result-record' + (g.newRecord ? ' new-record' : '') + '"><strong>' + (g.newRecord ? "新紀錄！" : "最高紀錄") + '</strong>' +
-          recordStats(record).map(([name, value]) => '<span>' + name + ' <b>' + value + '</b></span>').join("") +
+          recordStats(g.save, g.mode.id).map(([name, value]) => '<span>' + name + ' <b>' + value + '</b></span>').join("") +
           '</div>' + weaponsChart() + '</div>' +
           '<div class="result-actions">' + (won ? button("endless", "繼續無盡模式", "primary", 'data-default="true"') :
             button("restart", "重新開始", "primary", 'data-default="true"')) + button("title", "回到標題", "flat") + '</div></section></div>';
@@ -302,25 +340,35 @@
 
 
       function hudLayout() {
-        const milestones = AOS.Energy.milestones.map(({ pct, type }) => {
-          const label = pct + "% " + AOS.EnemyDefs[type].name;
-          return '<span class="energy-tick" data-milestone="' + pct + '" style="--milestone:' + pct +
+        const energy = g.mode.id === "energy";
+        const trackMax = energy ? 100 : g.mode.milestones.at(-1);
+        const heading = energy ? "除錯能量" : "存活時間";
+        const milestones = g.mode.milestones.map((value, index) => {
+          const type = AOS.BossTypes[index];
+          const milestone = energy ? formatEnergy(value) : formatTime(value);
+          const label = milestone + " " + AOS.EnemyDefs[type].name;
+          return '<span class="hud-milestone ' + g.mode.id + '-tick" data-milestone="' + value + '" style="--milestone:' + (value / trackMax * 100) +
             '%" title="' + escape(label) + '">' + art("icon", type, "energy-boss-art") +
-            '<small aria-hidden="true">' + formatEnergy(pct) + '</small><span class="sr-only">' + escape(label) + '</span></span>';
+            '<small aria-hidden="true">' + milestone + '</small><span class="sr-only">' + escape(label) + '</span></span>';
         }).join("");
+        const valueClass = energy ? "hud-energy-value" : "hud-time";
+        const trackRole = energy ? ' role="progressbar" aria-label="除錯能量" aria-valuemin="0" aria-valuemax="100"' : ' aria-hidden="true"';
         return '<div class="xp-track" role="progressbar" aria-label="經驗值" aria-valuemin="0" aria-valuemax="100"><i></i></div>' +
           '<div class="hud-body"><div class="hud-player"><div class="hud-player-top"><strong class="hud-level"></strong><span class="hud-hp-number"></span></div>' +
           '<div class="hp-track" role="progressbar" aria-label="生命值" aria-valuemin="0" aria-valuemax="100"><i></i></div>' +
           '<div class="hud-gear" aria-label="已獲得的武器和被動強化"></div></div>' +
-          '<div class="hud-energy"><div class="hud-energy-heading"><strong>除錯能量</strong><strong class="hud-energy-value"></strong></div>' +
-          '<div class="energy-track" role="progressbar" aria-label="除錯能量" aria-valuemin="0" aria-valuemax="100"><i></i></div>' +
-          '<div class="energy-ticks">' + milestones + '</div><div class="hud-run-stats"><span class="hud-mode" hidden></span>' +
-          '<span class="hud-time" aria-label="存活時間"></span><span class="hud-kills"></span></div></div><div class="hud-actions">' + muteButton() +
+          '<div class="hud-progress hud-' + g.mode.id + '" data-mode="' + g.mode.id + '"><div class="hud-progress-heading"><strong>' + heading +
+          '</strong><strong class="' + valueClass + '"></strong></div><div class="hud-milestones"><div class="hud-track ' + g.mode.id + '-track"' +
+          trackRole + '><i></i></div><div class="hud-ticks">' + milestones + '</div></div><div class="hud-run-stats">' +
+          '<span class="hud-mode">' + g.mode.name + '</span><span class="hud-endless" hidden></span>' +
+          (energy ? '<span class="hud-time" aria-label="存活時間"></span>' : '') +
+          '<span class="hud-kills"></span></div></div><div class="hud-actions">' + muteButton() +
           button("pause", '<span aria-hidden="true">Ⅱ</span>', 'icon-button', 'title="暫停（Esc／P）" aria-label="暫停"') +
           button("speed", speedLabel(g.settings.speed), "speed-button") +
           '<span class="fps-meter" hidden></span></div><div class="boss-health" hidden><div><strong></strong><span></span></div>' +
           '<div class="boss-track" role="progressbar" aria-label="頭目生命值" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>' +
-          '<div class="tutorial-panel" hidden><div><strong>拖曳搖桿或按方向鍵移動</strong><small>武器會自動攻擊。擊倒敵人可累積除錯能量、引出頭目，靠近資料晶片即可吸取經驗。</small></div>' +
+          '<div class="tutorial-panel" hidden><div><strong>拖曳搖桿或按方向鍵移動</strong><small>武器會自動攻擊。靠近資料晶片即可吸取經驗。' +
+          modeCopy[g.mode.id].tutorial + '回到標題可切換遊戲模式。</small></div>' +
           button("tutorial", '<span aria-hidden="true">×</span>', 'icon-button', 'aria-label="關閉操作提示"') + '</div>';
       }
 
@@ -335,20 +383,34 @@
         }
       };
 
+      function refreshModeHud(parts) {
+        const energy = g.mode.id === "energy";
+        const value = energy ? g.energyPct : g.time + 1e-7;
+        const max = energy ? 100 : g.mode.milestones.at(-1);
+        const track = parts["hud-track"];
+        const fill = ratio(value, max);
+        if (energy) {
+          setText(parts["hud-energy-value"], formatEnergy(value));
+          progress(track, fill, displayedEnergy(value));
+        } else {
+          const scale = "scaleX(" + fill.toFixed(4) + ")";
+          if (track.firstElementChild.style.transform !== scale) track.firstElementChild.style.transform = scale;
+        }
+        for (const tick of parts.ticks) tick.classList.toggle("reached", value >= Number(tick.dataset.milestone));
+        const endless = parts["hud-endless"];
+        endless.hidden = !g.endless;
+        if (g.endless) setText(endless, energy ? "超頻第 " + g.energyLoop + " 輪" : "無盡模式");
+      }
+
       function refreshHud() {
         if (hud.hidden || !g.player) return;
         const player = g.player;
         const parts = hudParts;
         setText(parts["hud-level"], "等級 " + player.level);
         setText(parts["hud-hp-number"], Math.ceil(player.hp) + " / " + Math.ceil(player.maxHp));
-        parts["hud-mode"].hidden = !g.endless;
-        if (g.endless) setText(parts["hud-mode"], "超頻第 " + g.energyLoop + " 輪");
+        refreshModeHud(parts);
         setText(parts["hud-time"], formatTime(g.time));
         setText(parts["hud-kills"], "擊倒 " + number(g.kills));
-        const energy = g.energyPct;
-        setText(parts["hud-energy-value"], formatEnergy(energy));
-        progress(parts["energy-track"], ratio(energy, 100), displayedEnergy(energy));
-        for (const tick of parts.ticks) tick.classList.toggle("reached", energy >= Number(tick.dataset.milestone));
         const speed = parts["speed-button"];
         const speedText = speedLabel(g.settings.speed);
         if (speed.textContent !== speedText || !speed.hasAttribute("aria-label")) {
@@ -480,12 +542,13 @@
         }
         const nextView = g.state + "/" + page;
         const showHud = g.state !== "title";
-        if (showHud && hud.hidden) {
+        if (showHud && (hud.hidden || hud.dataset.mode !== g.mode.id)) {
           hud.innerHTML = hudLayout();
-          const names = ["hud-level", "hud-hp-number", "hud-mode", "hud-time", "hud-kills", "hud-energy-value",
-            "xp-track", "hp-track", "energy-track", "speed-button", "hud-gear", "tutorial-panel", "fps-meter", "boss-health", "boss-track"];
+          hud.dataset.mode = g.mode.id;
+          const names = ["hud-level", "hud-hp-number", "hud-endless", "hud-time", "hud-kills", "hud-energy-value",
+            "xp-track", "hp-track", "hud-track", "speed-button", "hud-gear", "tutorial-panel", "fps-meter", "boss-health", "boss-track"];
           hudParts = Object.fromEntries(names.map(name => [name, hud.querySelector("." + name)]));
-          hudParts.ticks = hud.querySelectorAll(".energy-tick");
+          hudParts.ticks = hud.querySelectorAll(".hud-milestone");
           gearPlayer = null;
         } else if (!showHud && !hud.hidden) {
           hud.textContent = "";
@@ -528,8 +591,8 @@
             dialog.querySelector("[data-default]:not(:disabled)") || dialog.querySelector("button:not(:disabled)");
           target?.focus({ preventScroll: true });
         } else if (keepFocus && keepFocus[0]) {
-          const buttons = Array.from(gameScreen.querySelectorAll('button:not(:disabled)'));
-          const same = buttons.find(item => item.dataset.action === keepFocus[0] && item.dataset.value === keepFocus[1] && !item.closest("[inert]"));
+          const controls = Array.from(gameScreen.querySelectorAll('button:not(:disabled), input[name="game-mode"]'));
+          const same = controls.find(item => item.dataset.action === keepFocus[0] && item.dataset.value === keepFocus[1] && !item.closest("[inert]"));
           if (same) {
             same.focus({ preventScroll: true });
             restored = true;
@@ -583,7 +646,7 @@
         "close-page": closePage,
         pause: () => g.pause(),
         resume: () => g.resume(),
-        restart: () => g.start(g.charIndex),
+        restart: () => g.start(g.charIndex, g.mode.id),
         title: () => g.toTitle(),
         endless: () => g.continueEndless(),
         speed: () => { g.cycleSpeed(); refreshHud(); },
@@ -624,6 +687,11 @@
 
       root.addEventListener("change", event => {
         const select = event.target;
+        if (select.name === "game-mode") {
+          g.sound("click");
+          g.setMode(select.value);
+          return;
+        }
         const key = select.dataset.setting;
         if (key === "speed") {
           g.setSpeed(Number(select.value));

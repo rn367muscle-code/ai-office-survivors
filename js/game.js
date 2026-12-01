@@ -28,6 +28,7 @@
       this.reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
       this.camera = { x: 0, y: 0 };
       this.state = "title";
+      this.runMode = null;
       this.charIndex = 0;
       this.visualTime = 0;
       this.time = 0;
@@ -184,8 +185,23 @@
       if (this.joystick.id !== null) this.resetPad();
     }
 
-    start(index = this.charIndex) {
+    get mode() {
+      return this.runMode ?? A.Modes[this.settings.mode] ?? A.Modes.energy;
+    }
+
+    setMode(id) {
+      if (this.state === "title" && A.Modes[id] && this.settings.mode !== id) {
+        this.commitSave(save => { save.settings.mode = id; });
+        this.ui.render();
+      }
+      return this.mode.id;
+    }
+
+    start(index = this.charIndex, modeId = this.mode.id) {
+      const mode = A.Modes[modeId] ?? this.mode;
       if (this.player && this.state !== "title") this.settle();
+      if (this.settings.mode !== mode.id) this.commitSave(save => { save.settings.mode = mode.id; });
+      this.runMode = mode;
       this.charIndex = clamp(Number.isFinite(index) ? Math.floor(index) : 0, 0, A.Characters.length - 1);
       const character = A.Characters[this.charIndex];
       this.runPerks = { ...this.save.perks };
@@ -250,6 +266,7 @@
 
     toTitle() {
       if (this.player && this.state !== "title") this.settle();
+      this.runMode = null;
       this.transition("title");
     }
 
@@ -257,7 +274,7 @@
       if (this.state !== "victory") return;
       this.endless = true;
       this.player.invuln = Math.max(this.player.invuln, 1.4);
-      this.announce("開啟無盡模式", "累積除錯能量，迎戰更強的超頻頭目", 2.5);
+      this.announce("開啟無盡模式", this.mode.endlessHint, 2.5);
       this.transition("playing");
     }
 
@@ -281,21 +298,7 @@
     }
 
     setEnergy(pct) {
-      if (this.state !== "playing" || !Number.isFinite(pct)) return;
-      const { full, perPercent } = A.Energy;
-      const target = this.energyLoop * full + Math.round(clamp(pct, 0, 99.99) * perPercent);
-      const rewind = target < this.energy;
-      this.energy = target;
-      if (rewind) A.Enemies.rewindEnergy(this);
-      this.ui.update();
-    }
-
-    gainEnergy(type, boss, elite) {
-      const { full, perPercent, milestones, normal, eliteMultiplier, finalNormalScale } = A.Energy;
-      const loopEnd = (this.energyLoop + 1) * full;
-      const award = boss ? milestones.find(entry => entry.type === type).gain
-        : normal[type] * (elite ? eliteMultiplier : this.boss?.type === "prod" ? finalNormalScale : 1);
-      this.energy = award === "fill" ? loopEnd : Math.min(loopEnd - perPercent / 100, this.energy + Math.round(award));
+      this.mode.setEnergy?.(this, pct);
     }
 
     setSpeed(value) {
@@ -364,6 +367,9 @@
         this.resetPad();
       } else if (key === "speed") {
         if (!SPEEDS.includes(value) || value === this.settings.speed) return;
+      } else if (key === "mode") {
+        this.setMode(value);
+        return;
       } else {
         value = Boolean(value);
       }
@@ -411,6 +417,7 @@
     }
 
     settle() {
+      const mode = this.mode;
       const points = Math.floor(this.time / 3 + this.kills * 0.67) + this.bossKills * 105 + this.bonusPoints;
       this.earned = Math.max(this.earned, points);
       const delta = this.earned - this.paidPoints;
@@ -419,18 +426,9 @@
           save.points = Math.min(Number.MAX_SAFE_INTEGER, save.points + delta);
           this.paidPoints = this.earned;
         }
-        const record = save.record;
-        const bestEnergy = this.endless ? 100 : this.energyPct;
-        const fastest = this.clearTime > 0 && (!record.clearTime || this.clearTime < record.clearTime);
-        if (Math.floor(this.time) > Math.floor(record.time) || this.kills > record.kills || bestEnergy > record.energy || fastest) {
-          record.time = Math.max(record.time, this.time);
-          record.kills = Math.max(record.kills, this.kills);
-          record.energy = Math.max(record.energy || 0, bestEnergy);
-          if (fastest) record.clearTime = this.clearTime;
-          this.newRecord = true;
-          return true;
-        }
-        return delta > 0;
+        const improved = mode.updateRecord(this, save.records[mode.id]);
+        if (improved) this.newRecord = true;
+        return improved || delta > 0;
       });
     }
 
@@ -490,7 +488,8 @@
       const x = enemy.x;
       const y = enemy.y;
       this.kills++;
-      this.gainEnergy(type, boss, enemy.elite);
+      const mode = this.mode;
+      mode.onKill?.(this, type, boss, enemy.elite);
       this.effect(boss ? "boss" : "death", x, y, A.EnemyDefs[type].color, boss ? 65 : enemy.elite ? 21 : 8);
       this.sound(boss ? "win" : "die");
       this.enemyPool.remove(enemy);
@@ -501,16 +500,14 @@
         this.bossKills++;
         this.hitStop = 0.075;
         this.shake = 11;
-        if (type === "prod" && !this.endless) {
+        if (!this.endless && mode.isVictory(this, type)) {
           this.enemyBullets.clear();
           this.warnings.clear();
           this.clearTime = this.time;
           this.settle();
           this.transition("victory");
-        } else if (type === "prod") {
-          this.announce("超頻完成", `進入第 ${this.energyLoop} 輪，拾取頭目留下的寶箱`, 3.0);
         } else {
-          this.announce(A.EnemyDefs[type].name + "已排除", "拾取頭目留下的寶箱", 3.0);
+          mode.announceDefeat(this, type);
         }
       }
       return dealt;
@@ -557,7 +554,7 @@
     collect(item) {
       const p = this.player;
       if (item.type === "gem") {
-        const lateRamp = Math.max((this.time - 480) / 120, (this.energy / A.Energy.perPercent - 42) / 22);
+        const lateRamp = this.mode.xpRamp(this);
         const lateRunScale = 1 - 0.56 * clamp(lateRamp, 0, 1);
         const earlyScale = p.level <= EARLY_XP.length && this.time <= 60 ? 1.20 : 1;
         p.xp += item.value * p.stats.xp * lateRunScale * earlyScale;

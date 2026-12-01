@@ -2,7 +2,7 @@
   "use strict";
   const A = window.AOS;
   const KEY = "aos.office-survival";
-  const VERSION = 3;
+  const VERSION = 4;
   const GameSpeeds = Object.freeze([1, 1.5, 2]);
   const Shop = [
     { id: "hp", name: "耐用機殼", description: "每級增加最大生命值 10 點", max: 5, cost: 90 },
@@ -20,13 +20,16 @@
     return {
       version: VERSION,
       points: 0,
-      record: { time: 0, kills: 0, energy: 0, clearTime: 0 },
+      records: {
+        classic: { time: 0, kills: 0 },
+        energy: { time: 0, kills: 0, energy: 0, clearTime: 0 }
+      },
       perks: {},
       unlocked: [0, 1, 2],
       seen: { weapons: [], passives: [], enemies: [], evolutions: [] },
       settings: {
         muted: false, sfx: 0.72, music: 0.46, shake: true, numbers: true,
-        quality: "auto", joystick: "floating", fps: false, speed: GameSpeeds[0]
+        quality: "auto", joystick: "floating", fps: false, speed: GameSpeeds[0], mode: "energy"
       },
       tutorialSeen: false
     };
@@ -40,10 +43,18 @@
     const save = fresh();
     if (!raw || typeof raw !== "object") return save;
     save.points = Math.floor(number(raw.points ?? raw.currency));
-    save.record.time = number(raw.record?.time ?? raw.bestTime);
-    save.record.kills = Math.floor(number(raw.record?.kills ?? raw.bestKills));
-    save.record.energy = number(raw.record?.energy, 0, 100);
-    save.record.clearTime = number(raw.record?.clearTime);
+    const legacy = raw.record;
+    const hasLegacyEnergy = legacy?.energy != null || legacy?.clearTime != null;
+    const legacyMode = raw.version === 3 || (raw.version == null && hasLegacyEnergy) ? "energy" : "classic";
+    const legacyStats = { time: legacy?.time ?? raw.bestTime, kills: legacy?.kills ?? raw.bestKills };
+    for (const [id, record] of Object.entries(save.records)) {
+      const stored = raw.records?.[id];
+      const previous = id === legacyMode ? legacyStats : null;
+      record.time = number(stored?.time ?? previous?.time);
+      record.kills = Math.floor(number(stored?.kills ?? previous?.kills));
+    }
+    save.records.energy.energy = number(raw.records?.energy?.energy ?? legacy?.energy, 0, 100);
+    save.records.energy.clearTime = number(raw.records?.energy?.clearTime ?? legacy?.clearTime);
     for (const perk of Shop) {
       const level = Math.floor(number(raw.perks?.[perk.id], 0, perk.max));
       if (level) save.perks[perk.id] = level;
@@ -65,6 +76,7 @@
     if (["auto", "high", "low"].includes(settings.quality)) save.settings.quality = settings.quality;
     if (["floating", "fixed"].includes(settings.joystick)) save.settings.joystick = settings.joystick;
     if (GameSpeeds.includes(settings.speed)) save.settings.speed = settings.speed;
+    if (settings.mode === "classic" || settings.mode === "energy") save.settings.mode = settings.mode;
     save.tutorialSeen = raw.tutorialSeen === true;
     return save;
   }
