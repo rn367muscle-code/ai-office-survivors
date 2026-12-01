@@ -16,6 +16,7 @@
   define("popup", "彈出視窗", "保持距離，瞄準後發射慢速彈。", "#ffe688", 19, 57, 85, 15, 4);
   define("spam", "垃圾訊息", "讀取進度跑滿時會向前衝刺。", "#f397c2", 16, 76, 89, 18, 4);
   define("crash", "無回應程式", "疑似當機，受到重擊時仍會向前推進。", "#94c5ff", 27, 190, 52, 24, 8);
+  define("mortar", "排程轟炸器", "約 1:36 起出現。鎖定你當下的位置，準心變成實線時灼燒落點。看到瞄準圈就離開。", "#ff9b53", 21, 210, 112, 16, 6);
   define("blue", "藍色當機畫面", "經典時間制 5:00、除錯能量制 30% 時登場。隨生命下降加入環射、區域攻擊與召喚。", "#67acff", 52, 5200, 70, 22, 25);
   define("zombie", "殭屍程序", "經典時間制 10:00、除錯能量制 60% 時登場。會召喚殘存程序並發動扇形攻勢。", "#b2ef9d", 55, 12500, 78, 27, 34);
   define("prod", "生產環境爆炸", "經典時間制 15:00、除錯能量制 90% 時登場。火線與環射隨階段交錯，擊倒後過關。", "#ff9176", 59, 24500, 85, 33, 44);
@@ -61,6 +62,10 @@
   const threats = [];
   const bulletColors = { blue: "#ff758b", zombie: "#ff967b", prod: "#ff695d", popup: "#ffad79", burst: variants.burst.color };
   const dangerColor = "#ff7d87";
+  const mortar = { first: 96, interval: 16, distance: 385, range: 540, radius: 62,
+    delay: 0.95, linger: 1.25, recovery: 4.25, damage: 30, color: "#ffb45d" };
+  const eliteShock = { radius: 105, delay: 1.08, recovery: 4.8, damage: 1.15, color: "#ffe08a" };
+  const eliteHp = 10;
   const phaseThresholds = [0.68, 0.34, 0];
   const serverWarnings = {
     "heat-zone": "#ffb76e", "heat-ring": "#ffb76e", "packet-beam": "#d8bcff",
@@ -75,7 +80,8 @@
       credit: 0, opening: true, pressure: 0, minutes: 0, nextBoss: 0,
       mobTier: A.mobTier(g), tierNoticeUntil: 0, fragments: [],
       variantSeen: new Set(), variantQueue: [], variantNotice: null, variantNoticeUntil: 0,
-      nextElite: g.mode.firstElite, nextSwarm: g.mode.firstSwarm, uid: 0, frame: 0, splits: []
+      nextElite: g.mode.firstElite, nextSwarm: g.mode.firstSwarm, nextPressure: mortar.first,
+      swarms: 0, uid: 0, frame: 0, splits: []
     };
   }
 
@@ -114,8 +120,10 @@
       x = g.camera.x + dx * (edge + margin);
       y = g.camera.y + dy * (edge + margin);
     }
+    // Fresh waves harden after the opening. Boss summons keep their own pacing.
+    const waveRamp = wave ? clamp((g.time - 115) / 75, 0, 1) : 0;
     let hp = d.hp;
-    if (mob) hp *= mob.hp * (elite ? 4.5 : 1) * (isFragment ? fragment.hp : variant?.hp ?? 1);
+    if (mob) hp *= mob.hp * (elite ? eliteHp : 1) * (isFragment ? fragment.hp : variant?.hp ?? 1) * (1 + 0.9 * waveRamp);
     else if (g.endless) {
       const round = g.mode.endlessRound(g);
       hp = defs[(g.map?.bosses ?? A.BossTypes).at(-1)].hp * (1 + round * 0.31 + round * round * 0.04);
@@ -123,10 +131,12 @@
     const id = ++g.director.uid;
     const enemy = g.enemyPool.use({
       id, type, x, y, r: d.r * (elite ? 1.24 : 1),
-      hp, maxHp: hp, elite, boss: isBoss, mob, phase: 1, attack: 0, phaseAttack: 0, phaseReady: Infinity,
+      hp, maxHp: hp, elite, boss: isBoss, mob, waveSpeed: 1 + 0.22 * waveRamp,
+      phase: 1, attack: 0, phaseAttack: 0, phaseReady: Infinity,
       birth: g.time, hit: 0, face: 1, vx: 0, vy: 0, pushX: 0, pushY: 0,
       sepX: 0, sepY: 0, pullX: 0, pullY: 0, aim: 0,
-      cooldown: isBoss ? 2.9 : (type === "spam" ? 1.5 : 1.1) + Math.random() * 1.55,
+      cooldown: isBoss ? 2.9 : type === "mortar" ? 0.65 : (type === "spam" ? 1.5 : 1.1) + Math.random() * 1.55,
+      eliteAttackAt: g.time + 1.9, eliteWindupUntil: 0,
       windup: 0, rush: 0, variant, fragment: isFragment, variantMet: false,
       armorHits: variant?.hits ?? 0, burstLeft: 0, contactSafeUntil: 0
     });
@@ -182,9 +192,10 @@
     let waveIndex = 0;
     while (waveIndex + 1 < waves.length && pressure >= mode.waveThresholds[waveIndex + 1]) waveIndex++;
     const wave = waves[waveIndex];
-    const rate = mode.waveRates[waveIndex];
-    const spawnRate = rate + minutes * 0.15 + Math.max(0, minutes - 15) * 0.17;
-    s.credit = Math.min(3, s.credit + dt * Math.min(13, spawnRate * tier.spawn));
+    const openingRamp = clamp((g.time - 10) / 22, 0, 1);
+    const rate = 2.10 + (mode.waveRates[waveIndex] - 2.10) * openingRamp;
+    const spawnRate = rate + minutes * (0.15 + 0.02 * openingRamp) + Math.max(0, minutes - 15) * 0.19;
+    s.credit = Math.min(3, s.credit + dt * Math.min(16, spawnRate * tier.spawn));
     const limit = g.settings.quality === "low" ? 210 : 290;
     const far = Math.hypot(g.width, g.height) / (2 * g.zoom) + 640;
     if (s.opening && g.time >= openingTime) {
@@ -229,19 +240,32 @@
     if (g.time >= s.nextElite) {
       s.nextElite = mode.eliteBase(g) + Math.max(27, 58 - minutes * 1.5) / tier.elite;
       const elite = spawn(g, weighted(wave), undefined, undefined, true);
-      if (elite && !g.boss) g.announce("菁英異常", "擊倒菁英可開啟寶箱", 1.8);
+      if (elite && !g.boss) g.announce("菁英異常", "避開震波，擊倒後可開啟寶箱", 1.8);
     }
     if (mode.swarmDue(g)) {
       s.nextSwarm = mode.advanceSwarm(g);
       const ghosts = mode.swarmHasGhosts(g);
-      const count = Math.min(48, 24 + Math.floor(minutes * 2));
+      const count = Math.min(64, 34 + Math.floor(minutes * 2.5));
       const distance = Math.max(280, Math.min(g.width, g.height) / (2 * g.zoom) + 62);
       const rotation = Math.random() * TAU;
+      const flanks = s.swarms++ % 2 === 1;
+      const heavy = waveIndex >= 5 ? "crash" : waveIndex >= 2 ? "syntax" : "bug";
+      const fast = waveIndex >= 4 ? "spam" : waveIndex >= 3 ? "loop" : ghosts ? "ghost" : "bug";
       for (let i = 0; i < count && g.enemyPool.items.length < limit; i++) {
-        const a = rotation + i * TAU / count;
-        spawn(g, i % 5 === 0 && ghosts ? "ghost" : "bug", p.x + Math.cos(a) * distance, p.y + Math.sin(a) * distance, false, true);
+        const a = flanks ? rotation + (i % 3) * TAU / 3 + (i / count - 0.5) * 1.30 : rotation + i * TAU / count;
+        const type = flanks && i % 5 === 0 ? heavy : i % 5 === 2 ? fast : "bug";
+        spawn(g, type, p.x + Math.cos(a) * distance, p.y + Math.sin(a) * distance, false, true);
       }
-      if (!g.boss) g.announce("小蟲包圍", "缺口會隨移動改變", 2.0);
+      if (!g.boss) g.announce(flanks ? "三面夾擊" : "小蟲包圍", "沿缺口移動，別讓怪群合攏", 2.0);
+    }
+    if (g.time + 1e-7 >= s.nextPressure) {
+      const max = g.time < 150 ? 1 : 2;
+      const count = g.enemyPool.items.reduce((n, e) => n + Number(e.type === "mortar"), 0);
+      if (count < max && g.enemyPool.free.length > 1) {
+        const angle = Math.random() * TAU;
+        spawn(g, "mortar", p.x + Math.cos(angle) * mortar.distance, p.y + Math.sin(angle) * mortar.distance);
+      }
+      s.nextPressure = g.time + mortar.interval;
     }
   }
 
@@ -423,15 +447,43 @@
     }
   }
 
+  function queueEncounter(g, entry) {
+    const s = g.director;
+    if (s.variantSeen.has(entry.id)) return;
+    s.variantSeen.add(entry.id);
+    s.variantQueue.push(entry);
+    g.discover("enemies", entry.id);
+  }
+
   function encounter(g, e) {
     if (e.variantMet || !visible(g, e)) return;
     e.variantMet = true;
-    const id = e.variant.id;
-    const s = g.director;
-    if (s.variantSeen.has(id)) return;
-    s.variantSeen.add(id);
-    s.variantQueue.push(e.variant);
-    g.discover("enemies", id);
+    queueEncounter(g, e.variant);
+  }
+
+  function mortarAction(g, e, dt, aim, dist) {
+    if (!g.director.variantSeen.has(e.type) && visible(g, e)) queueEncounter(g, defs[e.type]);
+    e.cooldown = Math.max(0, e.cooldown - dt);
+    if (dist <= mortar.range && e.cooldown === 0 && g.warnings.free.length > 12) {
+      const p = g.player;
+      warning(g, e, "mortar-zone", p.x, p.y, mortar.radius, aim + Math.PI, mortar.delay, mortar.damage * e.mob.dmg);
+      e.cooldown = mortar.recovery;
+      queueEncounter(g, defs[e.type]);
+      g.sound("warning");
+    }
+    if (dist < 260) return -0.38;
+    return dist < 330 ? 0.12 : 1;
+  }
+
+  function eliteAction(g, e, dist) {
+    if (g.time < e.eliteWindupUntil) return true;
+    if (g.time < e.eliteAttackAt || e.rush > 0 || e.windup > 0 || dist > eliteShock.radius + g.player.r ||
+        g.warnings.free.length <= 12) return false;
+    const damage = defs[e.type].damage * eliteShock.damage * e.mob.dmg;
+    warning(g, e, "elite-shock", e.x, e.y, eliteShock.radius, 0, eliteShock.delay, damage);
+    e.eliteWindupUntil = g.time + eliteShock.delay;
+    e.eliteAttackAt = e.eliteWindupUntil + eliteShock.recovery;
+    return true;
   }
 
   function attackReach(e) {
@@ -453,11 +505,17 @@
       const aim = Math.atan2(dy, dx);
       const age = g.time - e.birth;
       let heading = aim;
-      let speed = d.speed * (e.elite ? 1.09 : 1) * (e.mob?.speed ?? (1 + Math.min(0.39, g.time * 0.00024)));
+      let speed = d.speed * (e.elite ? 1.09 : 1) * (e.mob?.speed ?? (1 + Math.min(0.39, g.time * 0.00024))) * e.waveSpeed;
       if (e.type === "ghost") heading += Math.sin(age * 2.8 + e.id) * 0.37;
       if (e.type === "loop") heading += Math.sin(age * 2.35 + e.id) * 1.1;
       const v = e.variant;
       if (v) encounter(g, e);
+      if (e.elite && eliteAction(g, e, dist)) {
+        e.vx = e.vy = e.pushX = e.pushY = e.pullX = e.pullY = 0;
+        e.hit = Math.max(0, e.hit - dt);
+        continue;
+      }
+      if (e.type === "mortar") speed *= mortarAction(g, e, dt, aim, dist);
       if (e.fragment) speed *= fragment.speed;
       if (v?.windup) {
         variantAction(g, e, dt, aim, dist);
@@ -579,6 +637,16 @@
       const w = areas[i];
       w.life -= dt;
       if (w.life > 0) continue;
+      if (w.type === "mortar-zone") {
+        if (w.life < -mortar.linger) {
+          g.warnings.remove(w);
+          continue;
+        }
+        w.fired = true;
+        if (p.invuln <= 0 && (p.x - w.x) ** 2 + (p.y - w.y) ** 2 < (w.size + p.r) ** 2) g.hurt(w.damage);
+        if (g.state !== "playing") return;
+        continue;
+      }
       if (w.type === "heat-ring") {
         if (w.life < -pulse.duration) {
           g.warnings.remove(w);
@@ -623,6 +691,7 @@
     if (e.fragment) return;
     const { type, x, y, elite, boss } = e;
     const d = defs[type];
+    if (elite) clearHazards(g, e.id);
     g.spawnLoot("gem", x, y, d.xp * (elite ? 3 : 1) * (e.variant?.xp ?? 1));
     if (elite || boss) {
       g.spawnLoot("chest", x + 21, y + 12, 1);
@@ -650,6 +719,7 @@
     if (Math.abs(newTime - g.time) < 3) return;
     g.director.opening = newTime < openingTime;
     g.director.nextElite = newTime + 18;
+    g.director.nextPressure = Math.max(mortar.first, newTime + 3);
     if (g.mode.jump?.(g, newTime)) retireBoss(g);
   }
 
@@ -722,6 +792,45 @@
     ctx.stroke();
   }
 
+  function drawPressureWarning(ctx, w, foreground, progress) {
+    const r = w.size;
+    const isMortar = w.type === "mortar-zone";
+    const color = isMortar ? mortar.color : eliteShock.color;
+    ctx.strokeStyle = ctx.fillStyle = color;
+    ctx.lineWidth = w.fired ? 3.6 : 3;
+    ctx.globalAlpha = w.fired ? (isMortar ? 0.9 - 0.27 * clamp(-w.life / mortar.linger, 0, 1) :
+      clamp(1 + w.life / 0.24, 0, 1)) : 0.62 + progress * 0.3;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, TAU);
+    if (!foreground) {
+      ctx.globalAlpha *= w.fired ? 0.29 : 0.13;
+      ctx.fill();
+      return;
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    if (isMortar) {
+      ctx.arc(0, 0, w.fired ? r * .64 : Math.max(7, r * progress), 0, TAU);
+      ctx.moveTo(r + 1, 0);
+      ctx.lineTo(r + 10, -5);
+      ctx.lineTo(r + 10, 5);
+      ctx.closePath();
+      ctx.moveTo(-9, 0);
+      ctx.lineTo(-4, 0);
+      ctx.moveTo(4, 0);
+      ctx.lineTo(9, 0);
+      ctx.moveTo(0, -9);
+      ctx.lineTo(0, -4);
+      ctx.moveTo(0, 4);
+      ctx.lineTo(0, 9);
+    } else {
+      ctx.arc(0, 0, w.fired ? r : Math.max(14, r * progress), 0, TAU);
+    }
+    ctx.stroke();
+  }
+
   function draw(ctx, g, halfW, halfH, foreground) {
     const { x, y } = g.camera;
     for (const w of g.warnings.items) {
@@ -735,7 +844,9 @@
       ctx.lineWidth = fired ? 4 : 2.5;
       ctx.globalAlpha = fired ? clamp(0.83 + w.life / (w.type === "heat-ring" ? 2.1 : 0.25), 0, 0.83) : 0.36 + progress * 0.36;
       if (!fired) ctx.setLineDash(dashes);
-      if (lineHazard(w.type)) {
+      if (w.type === "mortar-zone" || w.type === "elite-shock") {
+        drawPressureWarning(ctx, w, foreground, progress);
+      } else if (lineHazard(w.type)) {
         if (foreground) ctx.strokeRect(-w.size, -20, w.size * 2, 40);
         else {
           ctx.globalAlpha *= fired ? 0.66 : 0.31;

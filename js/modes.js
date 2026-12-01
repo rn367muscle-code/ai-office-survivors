@@ -10,13 +10,21 @@
     server: Object.freeze({ id: "server", name: "深夜機房", bosses: Object.freeze(["heat", "router", "blackout"]) })
   });
   const BossTypes = Maps.office.bosses;
-  const laterWaveRates = [3.55, 4.30, 4.95];
+  const laterWaveRates = [4.75, 5.65, 6.60];
+  const classicSwarmStart = 110;
+  const classicSwarmStep = 85;
+  const energySwarmStart = 8;
+  const energySwarmStep = 9;
+
+  function nextSwarm(pressure, start, step) {
+    return start + (Math.floor((pressure - start) / step) + 1) * step;
+  }
 
   // Integer units keep the displayed milestones aligned with the spawn thresholds.
   const Energy = {
     perPercent: 10000,
     full: 1000000,
-    normal: { bug: 140, ghost: 220, syntax: 400, leak: 300, leakling: 140, loop: 280, popup: 340, spam: 400, crash: 520, packet: 140 },
+    normal: { bug: 140, ghost: 220, syntax: 400, leak: 300, leakling: 140, loop: 280, popup: 340, spam: 400, crash: 520, packet: 140, mortar: 360 },
     eliteMultiplier: 12,
     finalNormalScale: 0.15,
     milestones: [
@@ -32,7 +40,7 @@
   }
 
   const classicTiers = tierRows([
-    [0,    1.00, 0.54, 1.00, 1.00, 1.00],
+    [0,    1.00, 1.00, 1.00, 1.00, 1.00],
     [150,  1.22, 1.08, 1.04, 1.05, 1.05],
     [300,  1.52, 1.18, 1.09, 1.10, 1.10],
     [450,  1.82, 1.35, 1.14, 1.16, 1.16],
@@ -46,7 +54,7 @@
   ]);
 
   const energyTiers = tierRows([
-    [0,  1.00, 0.64, 1.00, 1.00, 1.00],
+    [0,  1.00, 1.00, 1.00, 1.00, 1.00],
     [15, 1.24, 1.07, 1.03, 1.05, 1.05],
     [30, 1.53, 1.17, 1.06, 1.10, 1.10],
     [45, 1.82, 1.32, 1.10, 1.16, 1.16],
@@ -96,14 +104,14 @@
     name: "經典時間制",
     milestones: Object.freeze([300, 600, 900]),
     waveThresholds: [0, 60, 120, 180, 360, 510],
-    waveRates: [2.10, 2.18, 2.93, ...laterWaveRates],
+    waveRates: [2.70, 3.20, 4.05, ...laterWaveRates],
     firstElite: 76,
-    firstSwarm: 120,
+    firstSwarm: classicSwarmStart,
     pressure: g => g.time,
     minutes: pressure => pressure / 60,
     eliteBase: g => g.director.nextElite,
     swarmDue: g => g.time + clockEpsilon >= g.director.nextSwarm,
-    advanceSwarm: g => g.director.nextSwarm + 120,
+    advanceSwarm: g => nextSwarm(g.time + clockEpsilon, classicSwarmStart, classicSwarmStep),
     swarmHasGhosts: g => g.time >= 240,
     advanceBoss(g, index) {
       const due = Math.floor((g.time + clockEpsilon) / bossInterval);
@@ -117,7 +125,7 @@
       const d = g.director;
       const index = Math.max(0, Math.ceil(next / bossInterval) - 1);
       d.nextBoss = next > g.time ? Math.max(d.nextBoss, index) : index;
-      d.nextSwarm = Math.max(120, Math.ceil((next - 0.08) / 120) * 120);
+      d.nextSwarm = Math.max(classicSwarmStart, nextSwarm(next - 0.08, classicSwarmStart, classicSwarmStep));
       return Boolean(g.boss && next < g.boss.birth);
     },
     xpRamp: g => (g.time - 480) / 120,
@@ -135,15 +143,15 @@
     name: "除錯能量制",
     milestones: Object.freeze(Energy.milestones.map(entry => entry.pct)),
     waveThresholds: [0, 3, 9, 19, 44, 66],
-    waveRates: [2.10, 2.52, 3.06, ...laterWaveRates],
+    waveRates: [2.70, 3.35, 4.15, ...laterWaveRates],
     firstElite: 55,
-    firstSwarm: 9,
+    firstSwarm: energySwarmStart,
     // Slow runs still advance the mix through the first few waves.
     pressure: g => Math.max(g.energy / Energy.perPercent, Math.min(22, g.time * 0.04)),
     minutes: pressure => pressure * 0.15,
     eliteBase: g => g.time,
-    swarmDue: g => g.director.pressure >= g.director.nextSwarm,
-    advanceSwarm: g => 9 + (Math.floor((g.director.pressure - 9) / 12) + 1) * 12,
+    swarmDue: g => g.time >= 105 && g.director.pressure >= g.director.nextSwarm,
+    advanceSwarm: g => nextSwarm(g.director.pressure, energySwarmStart, energySwarmStep),
     swarmHasGhosts: g => g.director.pressure >= 24,
     advanceBoss(g, index) {
       while ((index < g.map.bosses.length || g.endless) && g.energy >= energyThreshold(index)) index++;

@@ -1,0 +1,6588 @@
+{
+  "steering": "stationary with normal reward selection",
+  "initialSave": "empty",
+  "damageEnabled": true,
+  "maxSeconds": 960,
+  "revision": "99fbd26",
+  "tickSeconds": 0.016666666666666666,
+  "seeds": [
+    51321,
+    78493,
+    126917
+  ],
+  "openingOnly": false,
+  "afk": true,
+  "balanceMisses": [],
+  "scenarios": [
+    {
+      "map": "office",
+      "mode": "classic",
+      "viewport": "portrait",
+      "dimensions": [
+        390,
+        844
+      ],
+      "midpoint": "7:30",
+      "summary": {
+        "victories": 0,
+        "clearRate": 0,
+        "deaths": 15,
+        "timeouts": 0,
+        "clearSeconds": {
+          "n": 0
+        },
+        "deathSeconds": {
+          "n": 15,
+          "min": 50.033,
+          "p25": 97.233,
+          "median": 126.417,
+          "p75": 189.7,
+          "max": 201.567,
+          "mean": 139.22
+        },
+        "clearsAt9To12Minutes": 0,
+        "firstWaveSeconds": {
+          "n": 15,
+          "min": 0.483,
+          "p25": 0.483,
+          "median": 0.483,
+          "p75": 0.483,
+          "max": 0.483,
+          "mean": 0.483
+        },
+        "firstLevelUpSeconds": {
+          "n": 15,
+          "min": 6.933,
+          "p25": 8.508,
+          "median": 9.95,
+          "p75": 11.258,
+          "max": 15.817,
+          "mean": 10.191
+        },
+        "levelAt60": {
+          "n": 13,
+          "min": 3,
+          "p25": 4,
+          "median": 6,
+          "p75": 7,
+          "max": 7,
+          "mean": 5.615
+        },
+        "levelAt120": {
+          "n": 10,
+          "min": 6,
+          "p25": 7.5,
+          "median": 9,
+          "p75": 10,
+          "max": 11,
+          "mean": 8.7
+        },
+        "killsAt60": {
+          "n": 13,
+          "min": 122,
+          "p25": 123,
+          "median": 125,
+          "p75": 127,
+          "max": 130,
+          "mean": 125.077
+        },
+        "levelsPerMinuteBeforeMidpoint": {
+          "n": 0
+        },
+        "levelsPerMinuteAfterMidpoint": {
+          "n": 0
+        },
+        "levelUpsAfter8Minutes": {
+          "n": 0
+        },
+        "topDpsPercent": {
+          "n": 0
+        },
+        "pressureByTier": [
+          {
+            "tier": 1,
+            "runs": 15,
+            "deaths": 8,
+            "medianDeaths": 1,
+            "hpLost": {
+              "n": 15,
+              "min": 33.993,
+              "p25": 90.108,
+              "median": 100,
+              "p75": 114.54,
+              "max": 170.391,
+              "mean": 103.216
+            }
+          },
+          {
+            "tier": 2,
+            "runs": 7,
+            "deaths": 7,
+            "medianDeaths": 1,
+            "hpLost": {
+              "n": 7,
+              "min": 19.783,
+              "p25": 34.418,
+              "median": 45.804,
+              "p75": 103.933,
+              "max": 222.471,
+              "mean": 80.68
+            }
+          }
+        ],
+        "variants": {
+          "armor": {
+            "met": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            },
+            "killed": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            }
+          },
+          "dash": {
+            "met": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            },
+            "killed": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            }
+          },
+          "split": {
+            "met": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            },
+            "killed": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            }
+          },
+          "burst": {
+            "met": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            },
+            "killed": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            }
+          }
+        }
+      },
+      "probes": {
+        "rules": {
+          "fights": [
+            {
+              "milestone": 300,
+              "type": "blue",
+              "hp": 5200
+            },
+            {
+              "milestone": 600,
+              "type": "zombie",
+              "hp": 12500
+            },
+            {
+              "milestone": 900,
+              "type": "prod",
+              "hp": 24500
+            }
+          ],
+          "finalPhases": [
+            1,
+            2,
+            3
+          ],
+          "clearProgress": 909.7333333333245,
+          "endless": {
+            "milestone": 1200,
+            "type": "blue",
+            "hp": 33075
+          }
+        },
+        "speed": {
+          "samples": [
+            {
+              "speed": 1,
+              "steps": 60,
+              "draws": 60,
+              "substepCap": 6
+            },
+            {
+              "speed": 1.5,
+              "steps": 90,
+              "draws": 60,
+              "substepCap": 6
+            },
+            {
+              "speed": 2,
+              "steps": 120,
+              "draws": 60,
+              "substepCap": 6
+            }
+          ],
+          "sweptProjectileSpeeds": [
+            1.5,
+            2
+          ]
+        },
+        "save": {
+          "migratedVersions": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "selectedModeAfterReload": "classic",
+          "selectedMapAfterReload": "office"
+        }
+      },
+      "runs": [
+        {
+          "seed": 51321,
+          "character": 0,
+          "name": "小摳",
+          "state": "gameover",
+          "seconds": 95.24999999999588,
+          "kills": 208,
+          "level": 9,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 10.866666666666786,
+            "at60": {
+              "level": 7,
+              "kills": 125
+            },
+            "at120": null
+          },
+          "levelsByHalf": [
+            8,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              8,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              8,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 120.00000000000003,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "code",
+            "percent": 51.20275730924649
+          },
+          "damage": {
+            "code": 0.5120275730924649,
+            "merge": 0.33632041835036847,
+            "cloud": 0.15165200855716662
+          },
+          "stages": {
+            "code": 0.5120275730924649,
+            "merge": 0.33632041835036847,
+            "cloud": 0.15165200855716662
+          }
+        },
+        {
+          "seed": 51321,
+          "character": 1,
+          "name": "曉晴",
+          "state": "gameover",
+          "seconds": 50.98333333333172,
+          "kills": 105,
+          "level": 6,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 15.816666666667032,
+            "at60": null,
+            "at120": null
+          },
+          "levelsByHalf": [
+            5,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              5,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              5,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 170.39083333333403,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "cloud",
+            "percent": 37.38624338624339
+          },
+          "damage": {
+            "coffee": 0.28814814814814815,
+            "cloud": 0.3738624338624339,
+            "recycle": 0.337989417989418
+          },
+          "stages": {
+            "coffee": 0.28814814814814815,
+            "cloud": 0.3738624338624339,
+            "recycle": 0.337989417989418
+          }
+        },
+        {
+          "seed": 51321,
+          "character": 2,
+          "name": "阿米",
+          "state": "gameover",
+          "seconds": 126.41666666666077,
+          "kills": 310,
+          "level": 8,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 10.050000000000079,
+            "at60": {
+              "level": 4,
+              "kills": 127
+            },
+            "at120": {
+              "level": 7,
+              "kills": 268
+            }
+          },
+          "levelsByHalf": [
+            7,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              7,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              7,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 99.99999999999999,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "drone",
+            "percent": 38.05821676716355
+          },
+          "damage": {
+            "sticky": 0.28165651495209815,
+            "code": 0.3377613173762664,
+            "drone": 0.3805821676716355
+          },
+          "stages": {
+            "sticky": 0.28165651495209815,
+            "code": 0.3377613173762664,
+            "drone": 0.3805821676716355
+          }
+        },
+        {
+          "seed": 51321,
+          "character": 3,
+          "name": "皮皮",
+          "state": "gameover",
+          "seconds": 192.91666666671233,
+          "kills": 640,
+          "level": 19,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 8.566666666666672,
+            "at60": {
+              "level": 7,
+              "kills": 124
+            },
+            "at120": {
+              "level": 10,
+              "kills": 271
+            }
+          },
+          "levelsByHalf": [
+            18,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              18,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              18,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 109.08,
+              "deaths": 0
+            },
+            "2": {
+              "hpLost": 141.85866666666342,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "cloud",
+            "percent": 39.570835701929994
+          },
+          "damage": {
+            "cloud": 0.39570835701929996,
+            "drone": 0.3675615470741437,
+            "merge": 0.2367300959065564
+          },
+          "stages": {
+            "cloud": 0.39570835701929996,
+            "drone": 0.3675615470741437,
+            "merge": 0.2367300959065564
+          }
+        },
+        {
+          "seed": 51321,
+          "character": 4,
+          "name": "小管",
+          "state": "gameover",
+          "seconds": 125.08333333332752,
+          "kills": 306,
+          "level": 7,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 11.283333333333474,
+            "at60": {
+              "level": 4,
+              "kills": 127
+            },
+            "at120": {
+              "level": 6,
+              "kills": 270
+            }
+          },
+          "levelsByHalf": [
+            6,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              6,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              6,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 99.99999999999999,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "laser",
+            "percent": 34.38440842009346
+          },
+          "damage": {
+            "drone": 0.3289907093294585,
+            "recycle": 0.32716520646960695,
+            "laser": 0.34384408420093454
+          },
+          "stages": {
+            "drone": 0.3289907093294585,
+            "recycle": 0.32716520646960695,
+            "laser": 0.34384408420093454
+          }
+        },
+        {
+          "seed": 78493,
+          "character": 0,
+          "name": "小摳",
+          "state": "gameover",
+          "seconds": 124.56666666666088,
+          "kills": 306,
+          "level": 6,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 8.733333333333347,
+            "at60": {
+              "level": 3,
+              "kills": 128
+            },
+            "at120": {
+              "level": 6,
+              "kills": 270
+            }
+          },
+          "levelsByHalf": [
+            5,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              5,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              5,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 99.99999999999997,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "cloud",
+            "percent": 40.39277030061796
+          },
+          "damage": {
+            "code": 0.3257054687379002,
+            "cloud": 0.4039277030061796,
+            "drone": 0.2703668282559201
+          },
+          "stages": {
+            "code": 0.3257054687379002,
+            "cloud": 0.4039277030061796,
+            "drone": 0.2703668282559201
+          }
+        },
+        {
+          "seed": 78493,
+          "character": 1,
+          "name": "曉晴",
+          "state": "gameover",
+          "seconds": 201.56666666671921,
+          "kills": 683,
+          "level": 16,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 13.600000000000255,
+            "at60": {
+              "level": 6,
+              "kills": 124
+            },
+            "at120": {
+              "level": 9,
+              "kills": 269
+            }
+          },
+          "levelsByHalf": [
+            15,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              15,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              15,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 130.086,
+              "deaths": 0
+            },
+            "2": {
+              "hpLost": 222.47066666666927,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "pulse",
+            "percent": 61.02111862824362
+          },
+          "damage": {
+            "coffee": 0.07819103465124702,
+            "pulse": 0.6102111862824362,
+            "code": 0.31159777906631686
+          },
+          "stages": {
+            "coffee": 0.07819103465124702,
+            "pulse": 0.6102111862824362,
+            "code": 0.31159777906631686
+          }
+        },
+        {
+          "seed": 78493,
+          "character": 2,
+          "name": "阿米",
+          "state": "gameover",
+          "seconds": 187.73333333337487,
+          "kills": 594,
+          "level": 17,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 7.516666666666645,
+            "at60": {
+              "level": 6,
+              "kills": 122
+            },
+            "at120": {
+              "level": 10,
+              "kills": 268
+            }
+          },
+          "levelsByHalf": [
+            16,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              16,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              16,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 80.21700000000001,
+              "deaths": 0
+            },
+            "2": {
+              "hpLost": 19.782999999999987,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "recycle",
+            "percent": 40.09851422866683
+          },
+          "damage": {
+            "sticky": 0.3760836236475704,
+            "recycle": 0.4009851422866683,
+            "merge": 0.22293123406576132
+          },
+          "stages": {
+            "sticky": 0.3760836236475704,
+            "recycle": 0.4009851422866683,
+            "merge": 0.22293123406576132
+          }
+        },
+        {
+          "seed": 78493,
+          "character": 3,
+          "name": "皮皮",
+          "state": "gameover",
+          "seconds": 189.33333333337615,
+          "kills": 614,
+          "level": 17,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 8.349999999999994,
+            "at60": {
+              "level": 7,
+              "kills": 122
+            },
+            "at120": {
+              "level": 11,
+              "kills": 271
+            }
+          },
+          "levelsByHalf": [
+            16,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              16,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              16,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 58.85999999999999,
+              "deaths": 0
+            },
+            "2": {
+              "hpLost": 41.13999999999997,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "firewall",
+            "percent": 56.28710677355586
+          },
+          "damage": {
+            "cloud": 0.21710947487151458,
+            "firewall": 0.5628710677355586,
+            "keyboard": 0.220019457392927
+          },
+          "stages": {
+            "cloud": 0.21710947487151458,
+            "firewall": 0.5628710677355586,
+            "keyboard": 0.220019457392927
+          }
+        },
+        {
+          "seed": 78493,
+          "character": 4,
+          "name": "小管",
+          "state": "gameover",
+          "seconds": 86.44999999999638,
+          "kills": 186,
+          "level": 6,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 11.233333333333471,
+            "at60": {
+              "level": 6,
+              "kills": 130
+            },
+            "at120": null
+          },
+          "levelsByHalf": [
+            5,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              5,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              5,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 100.00000000000001,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "drone",
+            "percent": 69.18858200079292
+          },
+          "damage": {
+            "drone": 0.6918858200079292,
+            "coffee": 0.09541429892956256,
+            "cloud": 0.21269988106250826
+          },
+          "stages": {
+            "drone": 0.6918858200079292,
+            "coffee": 0.09541429892956256,
+            "cloud": 0.21269988106250826
+          }
+        },
+        {
+          "seed": 126917,
+          "character": 0,
+          "name": "小摳",
+          "state": "gameover",
+          "seconds": 99.21666666666232,
+          "kills": 218,
+          "level": 7,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 8.733333333333347,
+            "at60": {
+              "level": 4,
+              "kills": 126
+            },
+            "at120": null
+          },
+          "levelsByHalf": [
+            6,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              6,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              6,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 99.99999999999999,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "code",
+            "percent": 46.16642137734483
+          },
+          "damage": {
+            "code": 0.46166421377344835,
+            "sticky": 0.20980606563898774,
+            "drone": 0.3285297205875639
+          },
+          "stages": {
+            "code": 0.46166421377344835,
+            "sticky": 0.20980606563898774,
+            "drone": 0.3285297205875639
+          }
+        },
+        {
+          "seed": 126917,
+          "character": 1,
+          "name": "曉晴",
+          "state": "gameover",
+          "seconds": 50.033333333331775,
+          "kills": 102,
+          "level": 7,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 12.783333333333548,
+            "at60": null,
+            "at120": null
+          },
+          "levelsByHalf": [
+            6,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              6,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              6,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 169.86833333333507,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "recycle",
+            "percent": 36.18736383442266
+          },
+          "damage": {
+            "coffee": 0.29330065359477125,
+            "code": 0.3448257080610022,
+            "recycle": 0.3618736383442266
+          },
+          "stages": {
+            "coffee": 0.29330065359477125,
+            "code": 0.3448257080610022,
+            "recycle": 0.3618736383442266
+          }
+        },
+        {
+          "seed": 126917,
+          "character": 2,
+          "name": "阿米",
+          "state": "gameover",
+          "seconds": 193.98333333337985,
+          "kills": 620,
+          "level": 13,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 9.950000000000074,
+            "at60": {
+              "level": 6,
+              "kills": 122
+            },
+            "at120": {
+              "level": 9,
+              "kills": 267
+            }
+          },
+          "levelsByHalf": [
+            12,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              12,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              12,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 33.993,
+              "deaths": 0
+            },
+            "2": {
+              "hpLost": 66.00699999999998,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "pulse",
+            "percent": 68.95230547486774
+          },
+          "damage": {
+            "sticky": 0.20845796443019554,
+            "pulse": 0.6895230547486774,
+            "firewall": 0.10201898082112715
+          },
+          "stages": {
+            "sticky": 0.20845796443019554,
+            "pulse": 0.6895230547486774,
+            "firewall": 0.10201898082112715
+          }
+        },
+        {
+          "seed": 126917,
+          "character": 3,
+          "name": "皮皮",
+          "state": "gameover",
+          "seconds": 174.70000000003117,
+          "kills": 542,
+          "level": 15,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 6.933333333333314,
+            "at60": {
+              "level": 7,
+              "kills": 123
+            },
+            "at120": {
+              "level": 10,
+              "kills": 269
+            }
+          },
+          "levelsByHalf": [
+            14,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              14,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              14,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 103.95000000000003,
+              "deaths": 0
+            },
+            "2": {
+              "hpLost": 27.69533333333151,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "coffee",
+            "percent": 42.24733469463145
+          },
+          "damage": {
+            "cloud": 0.32422516315054967,
+            "sticky": 0.2533014899031359,
+            "coffee": 0.4224733469463145
+          },
+          "stages": {
+            "cloud": 0.32422516315054967,
+            "sticky": 0.2533014899031359,
+            "coffee": 0.4224733469463145
+          }
+        },
+        {
+          "seed": 126917,
+          "character": 4,
+          "name": "小管",
+          "state": "gameover",
+          "seconds": 190.06666666671006,
+          "kills": 605,
+          "level": 16,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 8.45,
+            "at60": {
+              "level": 6,
+              "kills": 126
+            },
+            "at120": {
+              "level": 9,
+              "kills": 269
+            }
+          },
+          "levelsByHalf": [
+            15,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              15,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              15,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 71.79299999999999,
+              "deaths": 0
+            },
+            "2": {
+              "hpLost": 45.804333333333005,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "sticky",
+            "percent": 45.12457709760093
+          },
+          "damage": {
+            "drone": 0.34454631850867007,
+            "merge": 0.20420791051532072,
+            "sticky": 0.45124577097600926
+          },
+          "stages": {
+            "drone": 0.34454631850867007,
+            "merge": 0.20420791051532072,
+            "sticky": 0.45124577097600926
+          }
+        }
+      ]
+    },
+    {
+      "map": "office",
+      "mode": "energy",
+      "viewport": "portrait",
+      "dimensions": [
+        390,
+        844
+      ],
+      "midpoint": "50% energy",
+      "summary": {
+        "victories": 0,
+        "clearRate": 0,
+        "deaths": 15,
+        "timeouts": 0,
+        "clearSeconds": {
+          "n": 0
+        },
+        "deathSeconds": {
+          "n": 15,
+          "min": 16.3,
+          "p25": 24.517,
+          "median": 232.267,
+          "p75": 320.283,
+          "max": 344.667,
+          "mean": 177.231
+        },
+        "clearsAt9To12Minutes": 0,
+        "firstWaveSeconds": {
+          "n": 15,
+          "min": 0.483,
+          "p25": 0.483,
+          "median": 0.483,
+          "p75": 0.483,
+          "max": 0.483,
+          "mean": 0.483
+        },
+        "firstLevelUpSeconds": {
+          "n": 15,
+          "min": 6.933,
+          "p25": 8.508,
+          "median": 8.733,
+          "p75": 11.258,
+          "max": 15.833,
+          "mean": 10.098
+        },
+        "levelAt60": {
+          "n": 9,
+          "min": 5,
+          "p25": 6,
+          "median": 6,
+          "p75": 6,
+          "max": 7,
+          "mean": 6.111
+        },
+        "levelAt120": {
+          "n": 8,
+          "min": 7,
+          "p25": 8,
+          "median": 8.5,
+          "p75": 9.5,
+          "max": 11,
+          "mean": 8.875
+        },
+        "killsAt60": {
+          "n": 9,
+          "min": 120,
+          "p25": 121,
+          "median": 123,
+          "p75": 123,
+          "max": 126,
+          "mean": 122.667
+        },
+        "levelsPerMinuteBeforeMidpoint": {
+          "n": 0
+        },
+        "levelsPerMinuteAfterMidpoint": {
+          "n": 0
+        },
+        "levelUpsAfter8Minutes": {
+          "n": 0
+        },
+        "topDpsPercent": {
+          "n": 0
+        },
+        "pressureByTier": [
+          {
+            "tier": 1,
+            "runs": 15,
+            "deaths": 9,
+            "medianDeaths": 1,
+            "hpLost": {
+              "n": 15,
+              "min": 40.32,
+              "p25": 66.56,
+              "median": 100,
+              "p75": 113.658,
+              "max": 154.944,
+              "mean": 95.035
+            }
+          },
+          {
+            "tier": 2,
+            "runs": 6,
+            "deaths": 6,
+            "medianDeaths": 1,
+            "hpLost": {
+              "n": 6,
+              "min": 30.24,
+              "p25": 38.08,
+              "median": 52.4,
+              "p75": 82.026,
+              "max": 187.833,
+              "mean": 74.68
+            }
+          }
+        ],
+        "variants": {
+          "armor": {
+            "met": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            },
+            "killed": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            }
+          },
+          "dash": {
+            "met": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            },
+            "killed": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            }
+          },
+          "split": {
+            "met": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            },
+            "killed": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            }
+          },
+          "burst": {
+            "met": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            },
+            "killed": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            }
+          }
+        }
+      },
+      "probes": {
+        "rules": {
+          "fights": [
+            {
+              "milestone": 30,
+              "type": "blue",
+              "hp": 5200
+            },
+            {
+              "milestone": 60,
+              "type": "zombie",
+              "hp": 12500
+            },
+            {
+              "milestone": 90,
+              "type": "prod",
+              "hp": 24500
+            }
+          ],
+          "finalPhases": [
+            1,
+            2,
+            3
+          ],
+          "clearProgress": 100,
+          "endless": {
+            "milestone": 30,
+            "type": "blue",
+            "hp": 33075
+          }
+        },
+        "speed": {
+          "samples": [
+            {
+              "speed": 1,
+              "steps": 60,
+              "draws": 60,
+              "substepCap": 6
+            },
+            {
+              "speed": 1.5,
+              "steps": 90,
+              "draws": 60,
+              "substepCap": 6
+            },
+            {
+              "speed": 2,
+              "steps": 120,
+              "draws": 60,
+              "substepCap": 6
+            }
+          ],
+          "sweptProjectileSpeeds": [
+            1.5,
+            2
+          ]
+        },
+        "save": {
+          "migratedVersions": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "selectedModeAfterReload": "energy",
+          "selectedMapAfterReload": "office"
+        }
+      },
+      "runs": [
+        {
+          "seed": 51321,
+          "character": 0,
+          "name": "小摳",
+          "state": "gameover",
+          "seconds": 324.8166666666999,
+          "kills": 1065,
+          "level": 17,
+          "energyPct": 20.27,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 10.866666666666786,
+            "at60": {
+              "level": 7,
+              "kills": 123
+            },
+            "at120": {
+              "level": 11,
+              "kills": 273
+            }
+          },
+          "levelsByHalf": [
+            16,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              16,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              16,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 57.599999999999994,
+              "deaths": 0
+            },
+            "2": {
+              "hpLost": 62.399999999999984,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "merge",
+            "percent": 50.57374107446082
+          },
+          "damage": {
+            "code": 0.44539374317973335,
+            "firewall": 0.04886884607565836,
+            "merge": 0.5057374107446082
+          },
+          "stages": {
+            "code": 0.44539374317973335,
+            "firewall": 0.04886884607565836,
+            "merge": 0.19657776416489167,
+            "merge+": 0.30915964657971734
+          }
+        },
+        {
+          "seed": 51321,
+          "character": 1,
+          "name": "曉晴",
+          "state": "gameover",
+          "seconds": 16.300000000000356,
+          "kills": 15,
+          "level": 2,
+          "energyPct": 0.21,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 15.8333333333337,
+            "at60": null,
+            "at120": null
+          },
+          "levelsByHalf": [
+            1,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              1,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              1,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 127.31500000000182,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "coffee",
+            "percent": 100
+          },
+          "damage": {
+            "coffee": 1
+          },
+          "stages": {
+            "coffee": 1
+          }
+        },
+        {
+          "seed": 51321,
+          "character": 2,
+          "name": "阿米",
+          "state": "gameover",
+          "seconds": 232.26666666674365,
+          "kills": 621,
+          "level": 12,
+          "energyPct": 10.772,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 10.050000000000079,
+            "at60": {
+              "level": 6,
+              "kills": 126
+            },
+            "at120": {
+              "level": 8,
+              "kills": 273
+            }
+          },
+          "levelsByHalf": [
+            11,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              11,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              11,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 100,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "sticky",
+            "percent": 40.37656400706424
+          },
+          "damage": {
+            "sticky": 0.4037656400706424,
+            "code": 0.3147668584131091,
+            "recycle": 0.2814675015162485
+          },
+          "stages": {
+            "sticky": 0.4037656400706424,
+            "code": 0.3147668584131091,
+            "recycle": 0.2814675015162485
+          }
+        },
+        {
+          "seed": 51321,
+          "character": 3,
+          "name": "皮皮",
+          "state": "gameover",
+          "seconds": 32.48333333333277,
+          "kills": 63,
+          "level": 5,
+          "energyPct": 0.882,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 8.566666666666672,
+            "at60": null,
+            "at120": null
+          },
+          "levelsByHalf": [
+            4,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              4,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              4,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 100,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "drone",
+            "percent": 39.682539682539684
+          },
+          "damage": {
+            "cloud": 0.38095238095238093,
+            "drone": 0.3968253968253968,
+            "coffee": 0.2222222222222222
+          },
+          "stages": {
+            "cloud": 0.38095238095238093,
+            "drone": 0.3968253968253968,
+            "coffee": 0.2222222222222222
+          }
+        },
+        {
+          "seed": 51321,
+          "character": 4,
+          "name": "小管",
+          "state": "gameover",
+          "seconds": 16.55000000000034,
+          "kills": 23,
+          "level": 2,
+          "energyPct": 0.322,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 11.283333333333474,
+            "at60": null,
+            "at120": null
+          },
+          "levelsByHalf": [
+            1,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              1,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              1,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 100,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "drone",
+            "percent": 82.6086956521739
+          },
+          "damage": {
+            "drone": 0.8260869565217391,
+            "coffee": 0.17391304347826086
+          },
+          "stages": {
+            "drone": 0.8260869565217391,
+            "coffee": 0.17391304347826086
+          }
+        },
+        {
+          "seed": 78493,
+          "character": 0,
+          "name": "小摳",
+          "state": "gameover",
+          "seconds": 318.10000000003936,
+          "kills": 1030,
+          "level": 19,
+          "energyPct": 19.672,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 8.733333333333347,
+            "at60": {
+              "level": 6,
+              "kills": 124
+            },
+            "at120": {
+              "level": 8,
+              "kills": 274
+            }
+          },
+          "levelsByHalf": [
+            18,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              18,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              18,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 69.75999999999999,
+              "deaths": 0
+            },
+            "2": {
+              "hpLost": 30.23999999999998,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "code",
+            "percent": 57.861518315016
+          },
+          "damage": {
+            "code": 0.57861518315016,
+            "cloud": 0.19268416404614477,
+            "merge": 0.22870065280369523
+          },
+          "stages": {
+            "code": 0.57861518315016,
+            "cloud": 0.19268416404614477,
+            "merge": 0.22870065280369523
+          }
+        },
+        {
+          "seed": 78493,
+          "character": 1,
+          "name": "曉晴",
+          "state": "gameover",
+          "seconds": 16.300000000000356,
+          "kills": 14,
+          "level": 2,
+          "energyPct": 0.196,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 13.416666666666913,
+            "at60": null,
+            "at120": null
+          },
+          "levelsByHalf": [
+            1,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              1,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              1,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 127.31500000000182,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "coffee",
+            "percent": 78.57142857142857
+          },
+          "damage": {
+            "coffee": 0.7857142857142857,
+            "code": 0.21428571428571427
+          },
+          "stages": {
+            "coffee": 0.7857142857142857,
+            "code": 0.21428571428571427
+          }
+        },
+        {
+          "seed": 78493,
+          "character": 2,
+          "name": "阿米",
+          "state": "gameover",
+          "seconds": 232.98333333341088,
+          "kills": 629,
+          "level": 12,
+          "energyPct": 10.992,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 7.516666666666645,
+            "at60": {
+              "level": 5,
+              "kills": 123
+            },
+            "at120": {
+              "level": 7,
+              "kills": 274
+            }
+          },
+          "levelsByHalf": [
+            11,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              11,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              11,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 100,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "laser",
+            "percent": 38.83235477240927
+          },
+          "damage": {
+            "sticky": 0.3854665291994995,
+            "laser": 0.38832354772409267,
+            "keyboard": 0.22620992307640778
+          },
+          "stages": {
+            "sticky": 0.3854665291994995,
+            "laser": 0.38832354772409267,
+            "keyboard": 0.22620992307640778
+          }
+        },
+        {
+          "seed": 78493,
+          "character": 3,
+          "name": "皮皮",
+          "state": "gameover",
+          "seconds": 332.9333333333592,
+          "kills": 1069,
+          "level": 19,
+          "energyPct": 20.068,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 8.349999999999994,
+            "at60": {
+              "level": 7,
+              "kills": 120
+            },
+            "at120": {
+              "level": 11,
+              "kills": 273
+            }
+          },
+          "levelsByHalf": [
+            18,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              18,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              18,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 57.599999999999994,
+              "deaths": 0
+            },
+            "2": {
+              "hpLost": 42.39999999999998,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "cloud",
+            "percent": 36.25286420487694
+          },
+          "damage": {
+            "cloud": 0.36252864204876944,
+            "firewall": 0.3423923494297013,
+            "pulse": 0.2950790085215293
+          },
+          "stages": {
+            "cloud": 0.36252864204876944,
+            "firewall": 0.3423923494297013,
+            "pulse": 0.2950790085215293
+          }
+        },
+        {
+          "seed": 78493,
+          "character": 4,
+          "name": "小管",
+          "state": "gameover",
+          "seconds": 344.66666666668186,
+          "kills": 1159,
+          "level": 18,
+          "energyPct": 22.138,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 11.233333333333471,
+            "at60": {
+              "level": 6,
+              "kills": 123
+            },
+            "at120": {
+              "level": 8,
+              "kills": 272
+            }
+          },
+          "levelsByHalf": [
+            17,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              17,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              17,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 154.94400000000002,
+              "deaths": 0
+            },
+            "2": {
+              "hpLost": 187.83266666666506,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "coffee",
+            "percent": 40.7011924142377
+          },
+          "damage": {
+            "drone": 0.3412720453991625,
+            "coffee": 0.407011924142377,
+            "sticky": 0.25171603045846036
+          },
+          "stages": {
+            "drone": 0.3412720453991625,
+            "coffee": 0.407011924142377,
+            "sticky": 0.25171603045846036
+          }
+        },
+        {
+          "seed": 126917,
+          "character": 0,
+          "name": "小摳",
+          "state": "gameover",
+          "seconds": 93.76666666666263,
+          "kills": 202,
+          "level": 7,
+          "energyPct": 3.046,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 8.733333333333347,
+            "at60": {
+              "level": 6,
+              "kills": 123
+            },
+            "at120": null
+          },
+          "levelsByHalf": [
+            6,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              6,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              6,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 100,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "code",
+            "percent": 40.65872328472108
+          },
+          "damage": {
+            "code": 0.40658723284721077,
+            "sticky": 0.2323166116560157,
+            "recycle": 0.3610961554967736
+          },
+          "stages": {
+            "code": 0.40658723284721077,
+            "sticky": 0.2323166116560157,
+            "recycle": 0.3610961554967736
+          }
+        },
+        {
+          "seed": 126917,
+          "character": 1,
+          "name": "曉晴",
+          "state": "gameover",
+          "seconds": 16.300000000000356,
+          "kills": 14,
+          "level": 2,
+          "energyPct": 0.196,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 12.783333333333548,
+            "at60": null,
+            "at120": null
+          },
+          "levelsByHalf": [
+            1,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              1,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              1,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 127.31500000000182,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "coffee",
+            "percent": 71.42857142857143
+          },
+          "damage": {
+            "coffee": 0.7142857142857143,
+            "code": 0.2857142857142857
+          },
+          "stages": {
+            "coffee": 0.7142857142857143,
+            "code": 0.2857142857142857
+          }
+        },
+        {
+          "seed": 126917,
+          "character": 2,
+          "name": "阿米",
+          "state": "gameover",
+          "seconds": 322.46666666670205,
+          "kills": 1055,
+          "level": 17,
+          "energyPct": 20.334,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 8.71666666666668,
+            "at60": {
+              "level": 6,
+              "kills": 121
+            },
+            "at120": {
+              "level": 9,
+              "kills": 274
+            }
+          },
+          "levelsByHalf": [
+            16,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              16,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              16,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 40.32,
+              "deaths": 0
+            },
+            "2": {
+              "hpLost": 88.56800000001508,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "merge",
+            "percent": 40.47852041802483
+          },
+          "damage": {
+            "sticky": 0.4036794477164499,
+            "drone": 0.1915353481033018,
+            "merge": 0.40478520418024827
+          },
+          "stages": {
+            "sticky": 0.4036794477164499,
+            "drone": 0.1915353481033018,
+            "merge": 0.40478520418024827
+          }
+        },
+        {
+          "seed": 126917,
+          "character": 3,
+          "name": "皮皮",
+          "state": "gameover",
+          "seconds": 44.783333333332074,
+          "kills": 88,
+          "level": 5,
+          "energyPct": 1.232,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 6.933333333333314,
+            "at60": null,
+            "at120": null
+          },
+          "levelsByHalf": [
+            4,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              4,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              4,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 100,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "sticky",
+            "percent": 37.5
+          },
+          "damage": {
+            "cloud": 0.2727272727272727,
+            "sticky": 0.375,
+            "drone": 0.3522727272727273
+          },
+          "stages": {
+            "cloud": 0.2727272727272727,
+            "sticky": 0.375,
+            "drone": 0.3522727272727273
+          }
+        },
+        {
+          "seed": 126917,
+          "character": 4,
+          "name": "小管",
+          "state": "gameover",
+          "seconds": 313.7500000000433,
+          "kills": 1001,
+          "level": 19,
+          "energyPct": 19.654,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 8.45,
+            "at60": {
+              "level": 6,
+              "kills": 121
+            },
+            "at120": {
+              "level": 9,
+              "kills": 271
+            }
+          },
+          "levelsByHalf": [
+            18,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              18,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              18,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 63.35999999999999,
+              "deaths": 0
+            },
+            "2": {
+              "hpLost": 36.63999999999998,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "drone",
+            "percent": 44.48119261805962
+          },
+          "damage": {
+            "drone": 0.44481192618059623,
+            "merge": 0.14273512481112519,
+            "keyboard": 0.41245294900827856
+          },
+          "stages": {
+            "drone": 0.44481192618059623,
+            "merge": 0.14273512481112519,
+            "keyboard": 0.41245294900827856
+          }
+        }
+      ]
+    },
+    {
+      "map": "server",
+      "mode": "classic",
+      "viewport": "portrait",
+      "dimensions": [
+        390,
+        844
+      ],
+      "midpoint": "7:30",
+      "summary": {
+        "victories": 0,
+        "clearRate": 0,
+        "deaths": 15,
+        "timeouts": 0,
+        "clearSeconds": {
+          "n": 0
+        },
+        "deathSeconds": {
+          "n": 15,
+          "min": 50.033,
+          "p25": 97.233,
+          "median": 126.417,
+          "p75": 189.7,
+          "max": 201.567,
+          "mean": 139.22
+        },
+        "clearsAt9To12Minutes": 0,
+        "firstWaveSeconds": {
+          "n": 15,
+          "min": 0.483,
+          "p25": 0.483,
+          "median": 0.483,
+          "p75": 0.483,
+          "max": 0.483,
+          "mean": 0.483
+        },
+        "firstLevelUpSeconds": {
+          "n": 15,
+          "min": 6.933,
+          "p25": 8.508,
+          "median": 9.95,
+          "p75": 11.258,
+          "max": 15.817,
+          "mean": 10.191
+        },
+        "levelAt60": {
+          "n": 13,
+          "min": 3,
+          "p25": 4,
+          "median": 6,
+          "p75": 7,
+          "max": 7,
+          "mean": 5.615
+        },
+        "levelAt120": {
+          "n": 10,
+          "min": 6,
+          "p25": 7.5,
+          "median": 9,
+          "p75": 10,
+          "max": 11,
+          "mean": 8.7
+        },
+        "killsAt60": {
+          "n": 13,
+          "min": 122,
+          "p25": 123,
+          "median": 125,
+          "p75": 127,
+          "max": 130,
+          "mean": 125.077
+        },
+        "levelsPerMinuteBeforeMidpoint": {
+          "n": 0
+        },
+        "levelsPerMinuteAfterMidpoint": {
+          "n": 0
+        },
+        "levelUpsAfter8Minutes": {
+          "n": 0
+        },
+        "topDpsPercent": {
+          "n": 0
+        },
+        "pressureByTier": [
+          {
+            "tier": 1,
+            "runs": 15,
+            "deaths": 8,
+            "medianDeaths": 1,
+            "hpLost": {
+              "n": 15,
+              "min": 33.993,
+              "p25": 90.108,
+              "median": 100,
+              "p75": 114.54,
+              "max": 170.391,
+              "mean": 103.216
+            }
+          },
+          {
+            "tier": 2,
+            "runs": 7,
+            "deaths": 7,
+            "medianDeaths": 1,
+            "hpLost": {
+              "n": 7,
+              "min": 19.783,
+              "p25": 34.418,
+              "median": 45.804,
+              "p75": 103.933,
+              "max": 222.471,
+              "mean": 80.68
+            }
+          }
+        ],
+        "variants": {
+          "armor": {
+            "met": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            },
+            "killed": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            }
+          },
+          "dash": {
+            "met": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            },
+            "killed": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            }
+          },
+          "split": {
+            "met": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            },
+            "killed": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            }
+          },
+          "burst": {
+            "met": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            },
+            "killed": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            }
+          }
+        }
+      },
+      "probes": {
+        "rules": {
+          "fights": [
+            {
+              "milestone": 300,
+              "type": "heat",
+              "hp": 5200
+            },
+            {
+              "milestone": 600,
+              "type": "router",
+              "hp": 12500
+            },
+            {
+              "milestone": 900,
+              "type": "blackout",
+              "hp": 24500
+            }
+          ],
+          "finalPhases": [
+            1,
+            2,
+            3
+          ],
+          "clearProgress": 910.5999999999904,
+          "endless": {
+            "milestone": 1200,
+            "type": "heat",
+            "hp": 33075
+          }
+        },
+        "speed": {
+          "samples": [
+            {
+              "speed": 1,
+              "steps": 60,
+              "draws": 60,
+              "substepCap": 6
+            },
+            {
+              "speed": 1.5,
+              "steps": 90,
+              "draws": 60,
+              "substepCap": 6
+            },
+            {
+              "speed": 2,
+              "steps": 120,
+              "draws": 60,
+              "substepCap": 6
+            }
+          ],
+          "sweptProjectileSpeeds": [
+            1.5,
+            2
+          ]
+        },
+        "save": {
+          "migratedVersions": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "selectedModeAfterReload": "classic",
+          "selectedMapAfterReload": "server"
+        }
+      },
+      "runs": [
+        {
+          "seed": 51321,
+          "character": 0,
+          "name": "小摳",
+          "state": "gameover",
+          "seconds": 95.24999999999588,
+          "kills": 208,
+          "level": 9,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 10.866666666666786,
+            "at60": {
+              "level": 7,
+              "kills": 125
+            },
+            "at120": null
+          },
+          "levelsByHalf": [
+            8,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              8,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              8,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 120.00000000000003,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "code",
+            "percent": 51.20275730924649
+          },
+          "damage": {
+            "code": 0.5120275730924649,
+            "merge": 0.33632041835036847,
+            "cloud": 0.15165200855716662
+          },
+          "stages": {
+            "code": 0.5120275730924649,
+            "merge": 0.33632041835036847,
+            "cloud": 0.15165200855716662
+          }
+        },
+        {
+          "seed": 51321,
+          "character": 1,
+          "name": "曉晴",
+          "state": "gameover",
+          "seconds": 50.98333333333172,
+          "kills": 105,
+          "level": 6,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 15.816666666667032,
+            "at60": null,
+            "at120": null
+          },
+          "levelsByHalf": [
+            5,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              5,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              5,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 170.39083333333403,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "cloud",
+            "percent": 37.38624338624339
+          },
+          "damage": {
+            "coffee": 0.28814814814814815,
+            "cloud": 0.3738624338624339,
+            "recycle": 0.337989417989418
+          },
+          "stages": {
+            "coffee": 0.28814814814814815,
+            "cloud": 0.3738624338624339,
+            "recycle": 0.337989417989418
+          }
+        },
+        {
+          "seed": 51321,
+          "character": 2,
+          "name": "阿米",
+          "state": "gameover",
+          "seconds": 126.41666666666077,
+          "kills": 310,
+          "level": 8,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 10.050000000000079,
+            "at60": {
+              "level": 4,
+              "kills": 127
+            },
+            "at120": {
+              "level": 7,
+              "kills": 268
+            }
+          },
+          "levelsByHalf": [
+            7,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              7,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              7,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 99.99999999999999,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "drone",
+            "percent": 38.05821676716355
+          },
+          "damage": {
+            "sticky": 0.28165651495209815,
+            "code": 0.3377613173762664,
+            "drone": 0.3805821676716355
+          },
+          "stages": {
+            "sticky": 0.28165651495209815,
+            "code": 0.3377613173762664,
+            "drone": 0.3805821676716355
+          }
+        },
+        {
+          "seed": 51321,
+          "character": 3,
+          "name": "皮皮",
+          "state": "gameover",
+          "seconds": 192.91666666671233,
+          "kills": 640,
+          "level": 19,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 8.566666666666672,
+            "at60": {
+              "level": 7,
+              "kills": 124
+            },
+            "at120": {
+              "level": 10,
+              "kills": 271
+            }
+          },
+          "levelsByHalf": [
+            18,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              18,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              18,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 109.08,
+              "deaths": 0
+            },
+            "2": {
+              "hpLost": 141.85866666666342,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "cloud",
+            "percent": 39.570835701929994
+          },
+          "damage": {
+            "cloud": 0.39570835701929996,
+            "drone": 0.3675615470741437,
+            "merge": 0.2367300959065564
+          },
+          "stages": {
+            "cloud": 0.39570835701929996,
+            "drone": 0.3675615470741437,
+            "merge": 0.2367300959065564
+          }
+        },
+        {
+          "seed": 51321,
+          "character": 4,
+          "name": "小管",
+          "state": "gameover",
+          "seconds": 125.08333333332752,
+          "kills": 306,
+          "level": 7,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 11.283333333333474,
+            "at60": {
+              "level": 4,
+              "kills": 127
+            },
+            "at120": {
+              "level": 6,
+              "kills": 270
+            }
+          },
+          "levelsByHalf": [
+            6,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              6,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              6,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 99.99999999999999,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "laser",
+            "percent": 34.38440842009346
+          },
+          "damage": {
+            "drone": 0.3289907093294585,
+            "recycle": 0.32716520646960695,
+            "laser": 0.34384408420093454
+          },
+          "stages": {
+            "drone": 0.3289907093294585,
+            "recycle": 0.32716520646960695,
+            "laser": 0.34384408420093454
+          }
+        },
+        {
+          "seed": 78493,
+          "character": 0,
+          "name": "小摳",
+          "state": "gameover",
+          "seconds": 124.56666666666088,
+          "kills": 306,
+          "level": 6,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 8.733333333333347,
+            "at60": {
+              "level": 3,
+              "kills": 128
+            },
+            "at120": {
+              "level": 6,
+              "kills": 270
+            }
+          },
+          "levelsByHalf": [
+            5,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              5,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              5,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 99.99999999999997,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "cloud",
+            "percent": 40.39277030061796
+          },
+          "damage": {
+            "code": 0.3257054687379002,
+            "cloud": 0.4039277030061796,
+            "drone": 0.2703668282559201
+          },
+          "stages": {
+            "code": 0.3257054687379002,
+            "cloud": 0.4039277030061796,
+            "drone": 0.2703668282559201
+          }
+        },
+        {
+          "seed": 78493,
+          "character": 1,
+          "name": "曉晴",
+          "state": "gameover",
+          "seconds": 201.56666666671921,
+          "kills": 683,
+          "level": 16,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 13.600000000000255,
+            "at60": {
+              "level": 6,
+              "kills": 124
+            },
+            "at120": {
+              "level": 9,
+              "kills": 269
+            }
+          },
+          "levelsByHalf": [
+            15,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              15,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              15,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 130.086,
+              "deaths": 0
+            },
+            "2": {
+              "hpLost": 222.47066666666927,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "pulse",
+            "percent": 61.02111862824362
+          },
+          "damage": {
+            "coffee": 0.07819103465124702,
+            "pulse": 0.6102111862824362,
+            "code": 0.31159777906631686
+          },
+          "stages": {
+            "coffee": 0.07819103465124702,
+            "pulse": 0.6102111862824362,
+            "code": 0.31159777906631686
+          }
+        },
+        {
+          "seed": 78493,
+          "character": 2,
+          "name": "阿米",
+          "state": "gameover",
+          "seconds": 187.73333333337487,
+          "kills": 594,
+          "level": 17,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 7.516666666666645,
+            "at60": {
+              "level": 6,
+              "kills": 122
+            },
+            "at120": {
+              "level": 10,
+              "kills": 268
+            }
+          },
+          "levelsByHalf": [
+            16,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              16,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              16,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 80.21700000000001,
+              "deaths": 0
+            },
+            "2": {
+              "hpLost": 19.782999999999987,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "recycle",
+            "percent": 40.09851422866683
+          },
+          "damage": {
+            "sticky": 0.3760836236475704,
+            "recycle": 0.4009851422866683,
+            "merge": 0.22293123406576132
+          },
+          "stages": {
+            "sticky": 0.3760836236475704,
+            "recycle": 0.4009851422866683,
+            "merge": 0.22293123406576132
+          }
+        },
+        {
+          "seed": 78493,
+          "character": 3,
+          "name": "皮皮",
+          "state": "gameover",
+          "seconds": 189.33333333337615,
+          "kills": 614,
+          "level": 17,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 8.349999999999994,
+            "at60": {
+              "level": 7,
+              "kills": 122
+            },
+            "at120": {
+              "level": 11,
+              "kills": 271
+            }
+          },
+          "levelsByHalf": [
+            16,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              16,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              16,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 58.85999999999999,
+              "deaths": 0
+            },
+            "2": {
+              "hpLost": 41.13999999999997,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "firewall",
+            "percent": 56.28710677355586
+          },
+          "damage": {
+            "cloud": 0.21710947487151458,
+            "firewall": 0.5628710677355586,
+            "keyboard": 0.220019457392927
+          },
+          "stages": {
+            "cloud": 0.21710947487151458,
+            "firewall": 0.5628710677355586,
+            "keyboard": 0.220019457392927
+          }
+        },
+        {
+          "seed": 78493,
+          "character": 4,
+          "name": "小管",
+          "state": "gameover",
+          "seconds": 86.44999999999638,
+          "kills": 186,
+          "level": 6,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 11.233333333333471,
+            "at60": {
+              "level": 6,
+              "kills": 130
+            },
+            "at120": null
+          },
+          "levelsByHalf": [
+            5,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              5,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              5,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 100.00000000000001,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "drone",
+            "percent": 69.18858200079292
+          },
+          "damage": {
+            "drone": 0.6918858200079292,
+            "coffee": 0.09541429892956256,
+            "cloud": 0.21269988106250826
+          },
+          "stages": {
+            "drone": 0.6918858200079292,
+            "coffee": 0.09541429892956256,
+            "cloud": 0.21269988106250826
+          }
+        },
+        {
+          "seed": 126917,
+          "character": 0,
+          "name": "小摳",
+          "state": "gameover",
+          "seconds": 99.21666666666232,
+          "kills": 218,
+          "level": 7,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 8.733333333333347,
+            "at60": {
+              "level": 4,
+              "kills": 126
+            },
+            "at120": null
+          },
+          "levelsByHalf": [
+            6,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              6,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              6,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 99.99999999999999,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "code",
+            "percent": 46.16642137734483
+          },
+          "damage": {
+            "code": 0.46166421377344835,
+            "sticky": 0.20980606563898774,
+            "drone": 0.3285297205875639
+          },
+          "stages": {
+            "code": 0.46166421377344835,
+            "sticky": 0.20980606563898774,
+            "drone": 0.3285297205875639
+          }
+        },
+        {
+          "seed": 126917,
+          "character": 1,
+          "name": "曉晴",
+          "state": "gameover",
+          "seconds": 50.033333333331775,
+          "kills": 102,
+          "level": 7,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 12.783333333333548,
+            "at60": null,
+            "at120": null
+          },
+          "levelsByHalf": [
+            6,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              6,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              6,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 169.86833333333507,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "recycle",
+            "percent": 36.18736383442266
+          },
+          "damage": {
+            "coffee": 0.29330065359477125,
+            "code": 0.3448257080610022,
+            "recycle": 0.3618736383442266
+          },
+          "stages": {
+            "coffee": 0.29330065359477125,
+            "code": 0.3448257080610022,
+            "recycle": 0.3618736383442266
+          }
+        },
+        {
+          "seed": 126917,
+          "character": 2,
+          "name": "阿米",
+          "state": "gameover",
+          "seconds": 193.98333333337985,
+          "kills": 620,
+          "level": 13,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 9.950000000000074,
+            "at60": {
+              "level": 6,
+              "kills": 122
+            },
+            "at120": {
+              "level": 9,
+              "kills": 267
+            }
+          },
+          "levelsByHalf": [
+            12,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              12,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              12,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 33.993,
+              "deaths": 0
+            },
+            "2": {
+              "hpLost": 66.00699999999998,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "pulse",
+            "percent": 68.95230547486774
+          },
+          "damage": {
+            "sticky": 0.20845796443019554,
+            "pulse": 0.6895230547486774,
+            "firewall": 0.10201898082112715
+          },
+          "stages": {
+            "sticky": 0.20845796443019554,
+            "pulse": 0.6895230547486774,
+            "firewall": 0.10201898082112715
+          }
+        },
+        {
+          "seed": 126917,
+          "character": 3,
+          "name": "皮皮",
+          "state": "gameover",
+          "seconds": 174.70000000003117,
+          "kills": 542,
+          "level": 15,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 6.933333333333314,
+            "at60": {
+              "level": 7,
+              "kills": 123
+            },
+            "at120": {
+              "level": 10,
+              "kills": 269
+            }
+          },
+          "levelsByHalf": [
+            14,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              14,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              14,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 103.95000000000003,
+              "deaths": 0
+            },
+            "2": {
+              "hpLost": 27.69533333333151,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "coffee",
+            "percent": 42.24733469463145
+          },
+          "damage": {
+            "cloud": 0.32422516315054967,
+            "sticky": 0.2533014899031359,
+            "coffee": 0.4224733469463145
+          },
+          "stages": {
+            "cloud": 0.32422516315054967,
+            "sticky": 0.2533014899031359,
+            "coffee": 0.4224733469463145
+          }
+        },
+        {
+          "seed": 126917,
+          "character": 4,
+          "name": "小管",
+          "state": "gameover",
+          "seconds": 190.06666666671006,
+          "kills": 605,
+          "level": 16,
+          "energyPct": null,
+          "firstKillEnergy": null,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 8.45,
+            "at60": {
+              "level": 6,
+              "kills": 126
+            },
+            "at120": {
+              "level": 9,
+              "kills": 269
+            }
+          },
+          "levelsByHalf": [
+            15,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              15,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              15,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 71.79299999999999,
+              "deaths": 0
+            },
+            "2": {
+              "hpLost": 45.804333333333005,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "sticky",
+            "percent": 45.12457709760093
+          },
+          "damage": {
+            "drone": 0.34454631850867007,
+            "merge": 0.20420791051532072,
+            "sticky": 0.45124577097600926
+          },
+          "stages": {
+            "drone": 0.34454631850867007,
+            "merge": 0.20420791051532072,
+            "sticky": 0.45124577097600926
+          }
+        }
+      ]
+    },
+    {
+      "map": "server",
+      "mode": "energy",
+      "viewport": "portrait",
+      "dimensions": [
+        390,
+        844
+      ],
+      "midpoint": "50% energy",
+      "summary": {
+        "victories": 0,
+        "clearRate": 0,
+        "deaths": 15,
+        "timeouts": 0,
+        "clearSeconds": {
+          "n": 0
+        },
+        "deathSeconds": {
+          "n": 15,
+          "min": 16.3,
+          "p25": 24.517,
+          "median": 232.267,
+          "p75": 320.283,
+          "max": 344.667,
+          "mean": 177.231
+        },
+        "clearsAt9To12Minutes": 0,
+        "firstWaveSeconds": {
+          "n": 15,
+          "min": 0.483,
+          "p25": 0.483,
+          "median": 0.483,
+          "p75": 0.483,
+          "max": 0.483,
+          "mean": 0.483
+        },
+        "firstLevelUpSeconds": {
+          "n": 15,
+          "min": 6.933,
+          "p25": 8.508,
+          "median": 8.733,
+          "p75": 11.258,
+          "max": 15.833,
+          "mean": 10.098
+        },
+        "levelAt60": {
+          "n": 9,
+          "min": 5,
+          "p25": 6,
+          "median": 6,
+          "p75": 6,
+          "max": 7,
+          "mean": 6.111
+        },
+        "levelAt120": {
+          "n": 8,
+          "min": 7,
+          "p25": 8,
+          "median": 8.5,
+          "p75": 9.5,
+          "max": 11,
+          "mean": 8.875
+        },
+        "killsAt60": {
+          "n": 9,
+          "min": 120,
+          "p25": 121,
+          "median": 123,
+          "p75": 123,
+          "max": 126,
+          "mean": 122.667
+        },
+        "levelsPerMinuteBeforeMidpoint": {
+          "n": 0
+        },
+        "levelsPerMinuteAfterMidpoint": {
+          "n": 0
+        },
+        "levelUpsAfter8Minutes": {
+          "n": 0
+        },
+        "topDpsPercent": {
+          "n": 0
+        },
+        "pressureByTier": [
+          {
+            "tier": 1,
+            "runs": 15,
+            "deaths": 9,
+            "medianDeaths": 1,
+            "hpLost": {
+              "n": 15,
+              "min": 40.32,
+              "p25": 66.56,
+              "median": 100,
+              "p75": 113.658,
+              "max": 154.944,
+              "mean": 95.035
+            }
+          },
+          {
+            "tier": 2,
+            "runs": 6,
+            "deaths": 6,
+            "medianDeaths": 1,
+            "hpLost": {
+              "n": 6,
+              "min": 30.24,
+              "p25": 38.08,
+              "median": 52.4,
+              "p75": 82.026,
+              "max": 187.833,
+              "mean": 74.68
+            }
+          }
+        ],
+        "variants": {
+          "armor": {
+            "met": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            },
+            "killed": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            }
+          },
+          "dash": {
+            "met": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            },
+            "killed": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            }
+          },
+          "split": {
+            "met": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            },
+            "killed": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            }
+          },
+          "burst": {
+            "met": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            },
+            "killed": {
+              "n": 15,
+              "min": 0,
+              "p25": 0,
+              "median": 0,
+              "p75": 0,
+              "max": 0,
+              "mean": 0
+            }
+          }
+        }
+      },
+      "probes": {
+        "rules": {
+          "fights": [
+            {
+              "milestone": 30,
+              "type": "heat",
+              "hp": 5200
+            },
+            {
+              "milestone": 60,
+              "type": "router",
+              "hp": 12500
+            },
+            {
+              "milestone": 90,
+              "type": "blackout",
+              "hp": 24500
+            }
+          ],
+          "finalPhases": [
+            1,
+            2,
+            3
+          ],
+          "clearProgress": 100,
+          "endless": {
+            "milestone": 30,
+            "type": "heat",
+            "hp": 33075
+          }
+        },
+        "speed": {
+          "samples": [
+            {
+              "speed": 1,
+              "steps": 60,
+              "draws": 60,
+              "substepCap": 6
+            },
+            {
+              "speed": 1.5,
+              "steps": 90,
+              "draws": 60,
+              "substepCap": 6
+            },
+            {
+              "speed": 2,
+              "steps": 120,
+              "draws": 60,
+              "substepCap": 6
+            }
+          ],
+          "sweptProjectileSpeeds": [
+            1.5,
+            2
+          ]
+        },
+        "save": {
+          "migratedVersions": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "selectedModeAfterReload": "energy",
+          "selectedMapAfterReload": "server"
+        }
+      },
+      "runs": [
+        {
+          "seed": 51321,
+          "character": 0,
+          "name": "小摳",
+          "state": "gameover",
+          "seconds": 324.8166666666999,
+          "kills": 1065,
+          "level": 17,
+          "energyPct": 20.27,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 10.866666666666786,
+            "at60": {
+              "level": 7,
+              "kills": 123
+            },
+            "at120": {
+              "level": 11,
+              "kills": 273
+            }
+          },
+          "levelsByHalf": [
+            16,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              16,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              16,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 57.599999999999994,
+              "deaths": 0
+            },
+            "2": {
+              "hpLost": 62.399999999999984,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "merge",
+            "percent": 50.57374107446082
+          },
+          "damage": {
+            "code": 0.44539374317973335,
+            "firewall": 0.04886884607565836,
+            "merge": 0.5057374107446082
+          },
+          "stages": {
+            "code": 0.44539374317973335,
+            "firewall": 0.04886884607565836,
+            "merge": 0.19657776416489167,
+            "merge+": 0.30915964657971734
+          }
+        },
+        {
+          "seed": 51321,
+          "character": 1,
+          "name": "曉晴",
+          "state": "gameover",
+          "seconds": 16.300000000000356,
+          "kills": 15,
+          "level": 2,
+          "energyPct": 0.21,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 15.8333333333337,
+            "at60": null,
+            "at120": null
+          },
+          "levelsByHalf": [
+            1,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              1,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              1,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 127.31500000000182,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "coffee",
+            "percent": 100
+          },
+          "damage": {
+            "coffee": 1
+          },
+          "stages": {
+            "coffee": 1
+          }
+        },
+        {
+          "seed": 51321,
+          "character": 2,
+          "name": "阿米",
+          "state": "gameover",
+          "seconds": 232.26666666674365,
+          "kills": 621,
+          "level": 12,
+          "energyPct": 10.772,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 10.050000000000079,
+            "at60": {
+              "level": 6,
+              "kills": 126
+            },
+            "at120": {
+              "level": 8,
+              "kills": 273
+            }
+          },
+          "levelsByHalf": [
+            11,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              11,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              11,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 100,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "sticky",
+            "percent": 40.37656400706424
+          },
+          "damage": {
+            "sticky": 0.4037656400706424,
+            "code": 0.3147668584131091,
+            "recycle": 0.2814675015162485
+          },
+          "stages": {
+            "sticky": 0.4037656400706424,
+            "code": 0.3147668584131091,
+            "recycle": 0.2814675015162485
+          }
+        },
+        {
+          "seed": 51321,
+          "character": 3,
+          "name": "皮皮",
+          "state": "gameover",
+          "seconds": 32.48333333333277,
+          "kills": 63,
+          "level": 5,
+          "energyPct": 0.882,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 8.566666666666672,
+            "at60": null,
+            "at120": null
+          },
+          "levelsByHalf": [
+            4,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              4,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              4,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 100,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "drone",
+            "percent": 39.682539682539684
+          },
+          "damage": {
+            "cloud": 0.38095238095238093,
+            "drone": 0.3968253968253968,
+            "coffee": 0.2222222222222222
+          },
+          "stages": {
+            "cloud": 0.38095238095238093,
+            "drone": 0.3968253968253968,
+            "coffee": 0.2222222222222222
+          }
+        },
+        {
+          "seed": 51321,
+          "character": 4,
+          "name": "小管",
+          "state": "gameover",
+          "seconds": 16.55000000000034,
+          "kills": 23,
+          "level": 2,
+          "energyPct": 0.322,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 11.283333333333474,
+            "at60": null,
+            "at120": null
+          },
+          "levelsByHalf": [
+            1,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              1,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              1,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 100,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "drone",
+            "percent": 82.6086956521739
+          },
+          "damage": {
+            "drone": 0.8260869565217391,
+            "coffee": 0.17391304347826086
+          },
+          "stages": {
+            "drone": 0.8260869565217391,
+            "coffee": 0.17391304347826086
+          }
+        },
+        {
+          "seed": 78493,
+          "character": 0,
+          "name": "小摳",
+          "state": "gameover",
+          "seconds": 318.10000000003936,
+          "kills": 1030,
+          "level": 19,
+          "energyPct": 19.672,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 8.733333333333347,
+            "at60": {
+              "level": 6,
+              "kills": 124
+            },
+            "at120": {
+              "level": 8,
+              "kills": 274
+            }
+          },
+          "levelsByHalf": [
+            18,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              18,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              18,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 69.75999999999999,
+              "deaths": 0
+            },
+            "2": {
+              "hpLost": 30.23999999999998,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "code",
+            "percent": 57.861518315016
+          },
+          "damage": {
+            "code": 0.57861518315016,
+            "cloud": 0.19268416404614477,
+            "merge": 0.22870065280369523
+          },
+          "stages": {
+            "code": 0.57861518315016,
+            "cloud": 0.19268416404614477,
+            "merge": 0.22870065280369523
+          }
+        },
+        {
+          "seed": 78493,
+          "character": 1,
+          "name": "曉晴",
+          "state": "gameover",
+          "seconds": 16.300000000000356,
+          "kills": 14,
+          "level": 2,
+          "energyPct": 0.196,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 13.416666666666913,
+            "at60": null,
+            "at120": null
+          },
+          "levelsByHalf": [
+            1,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              1,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              1,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 127.31500000000182,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "coffee",
+            "percent": 78.57142857142857
+          },
+          "damage": {
+            "coffee": 0.7857142857142857,
+            "code": 0.21428571428571427
+          },
+          "stages": {
+            "coffee": 0.7857142857142857,
+            "code": 0.21428571428571427
+          }
+        },
+        {
+          "seed": 78493,
+          "character": 2,
+          "name": "阿米",
+          "state": "gameover",
+          "seconds": 232.98333333341088,
+          "kills": 629,
+          "level": 12,
+          "energyPct": 10.992,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 7.516666666666645,
+            "at60": {
+              "level": 5,
+              "kills": 123
+            },
+            "at120": {
+              "level": 7,
+              "kills": 274
+            }
+          },
+          "levelsByHalf": [
+            11,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              11,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              11,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 100,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "laser",
+            "percent": 38.83235477240927
+          },
+          "damage": {
+            "sticky": 0.3854665291994995,
+            "laser": 0.38832354772409267,
+            "keyboard": 0.22620992307640778
+          },
+          "stages": {
+            "sticky": 0.3854665291994995,
+            "laser": 0.38832354772409267,
+            "keyboard": 0.22620992307640778
+          }
+        },
+        {
+          "seed": 78493,
+          "character": 3,
+          "name": "皮皮",
+          "state": "gameover",
+          "seconds": 332.9333333333592,
+          "kills": 1069,
+          "level": 19,
+          "energyPct": 20.068,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 8.349999999999994,
+            "at60": {
+              "level": 7,
+              "kills": 120
+            },
+            "at120": {
+              "level": 11,
+              "kills": 273
+            }
+          },
+          "levelsByHalf": [
+            18,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              18,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              18,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 57.599999999999994,
+              "deaths": 0
+            },
+            "2": {
+              "hpLost": 42.39999999999998,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "cloud",
+            "percent": 36.25286420487694
+          },
+          "damage": {
+            "cloud": 0.36252864204876944,
+            "firewall": 0.3423923494297013,
+            "pulse": 0.2950790085215293
+          },
+          "stages": {
+            "cloud": 0.36252864204876944,
+            "firewall": 0.3423923494297013,
+            "pulse": 0.2950790085215293
+          }
+        },
+        {
+          "seed": 78493,
+          "character": 4,
+          "name": "小管",
+          "state": "gameover",
+          "seconds": 344.66666666668186,
+          "kills": 1159,
+          "level": 18,
+          "energyPct": 22.138,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 11.233333333333471,
+            "at60": {
+              "level": 6,
+              "kills": 123
+            },
+            "at120": {
+              "level": 8,
+              "kills": 272
+            }
+          },
+          "levelsByHalf": [
+            17,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              17,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              17,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 154.94400000000002,
+              "deaths": 0
+            },
+            "2": {
+              "hpLost": 187.83266666666506,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "coffee",
+            "percent": 40.7011924142377
+          },
+          "damage": {
+            "drone": 0.3412720453991625,
+            "coffee": 0.407011924142377,
+            "sticky": 0.25171603045846036
+          },
+          "stages": {
+            "drone": 0.3412720453991625,
+            "coffee": 0.407011924142377,
+            "sticky": 0.25171603045846036
+          }
+        },
+        {
+          "seed": 126917,
+          "character": 0,
+          "name": "小摳",
+          "state": "gameover",
+          "seconds": 93.76666666666263,
+          "kills": 202,
+          "level": 7,
+          "energyPct": 3.046,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 8.733333333333347,
+            "at60": {
+              "level": 6,
+              "kills": 123
+            },
+            "at120": null
+          },
+          "levelsByHalf": [
+            6,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              6,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              6,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 100,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "code",
+            "percent": 40.65872328472108
+          },
+          "damage": {
+            "code": 0.40658723284721077,
+            "sticky": 0.2323166116560157,
+            "recycle": 0.3610961554967736
+          },
+          "stages": {
+            "code": 0.40658723284721077,
+            "sticky": 0.2323166116560157,
+            "recycle": 0.3610961554967736
+          }
+        },
+        {
+          "seed": 126917,
+          "character": 1,
+          "name": "曉晴",
+          "state": "gameover",
+          "seconds": 16.300000000000356,
+          "kills": 14,
+          "level": 2,
+          "energyPct": 0.196,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 12.783333333333548,
+            "at60": null,
+            "at120": null
+          },
+          "levelsByHalf": [
+            1,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              1,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              1,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 127.31500000000182,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "coffee",
+            "percent": 71.42857142857143
+          },
+          "damage": {
+            "coffee": 0.7142857142857143,
+            "code": 0.2857142857142857
+          },
+          "stages": {
+            "coffee": 0.7142857142857143,
+            "code": 0.2857142857142857
+          }
+        },
+        {
+          "seed": 126917,
+          "character": 2,
+          "name": "阿米",
+          "state": "gameover",
+          "seconds": 322.46666666670205,
+          "kills": 1055,
+          "level": 17,
+          "energyPct": 20.334,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 8.71666666666668,
+            "at60": {
+              "level": 6,
+              "kills": 121
+            },
+            "at120": {
+              "level": 9,
+              "kills": 274
+            }
+          },
+          "levelsByHalf": [
+            16,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              16,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              16,
+              0
+            ],
+            "chest": [
+              1,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 40.32,
+              "deaths": 0
+            },
+            "2": {
+              "hpLost": 88.56800000001508,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "merge",
+            "percent": 40.47852041802483
+          },
+          "damage": {
+            "sticky": 0.4036794477164499,
+            "drone": 0.1915353481033018,
+            "merge": 0.40478520418024827
+          },
+          "stages": {
+            "sticky": 0.4036794477164499,
+            "drone": 0.1915353481033018,
+            "merge": 0.40478520418024827
+          }
+        },
+        {
+          "seed": 126917,
+          "character": 3,
+          "name": "皮皮",
+          "state": "gameover",
+          "seconds": 44.783333333332074,
+          "kills": 88,
+          "level": 5,
+          "energyPct": 1.232,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 6.933333333333314,
+            "at60": null,
+            "at120": null
+          },
+          "levelsByHalf": [
+            4,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              4,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              4,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 100,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "sticky",
+            "percent": 37.5
+          },
+          "damage": {
+            "cloud": 0.2727272727272727,
+            "sticky": 0.375,
+            "drone": 0.3522727272727273
+          },
+          "stages": {
+            "cloud": 0.2727272727272727,
+            "sticky": 0.375,
+            "drone": 0.3522727272727273
+          }
+        },
+        {
+          "seed": 126917,
+          "character": 4,
+          "name": "小管",
+          "state": "gameover",
+          "seconds": 313.7500000000433,
+          "kills": 1001,
+          "level": 19,
+          "energyPct": 19.654,
+          "firstKillEnergy": 0.014,
+          "pacing": {
+            "initialNextXp": 9,
+            "firstWaveSeconds": 0.4833333333333333,
+            "firstLevelUpSeconds": 8.45,
+            "at60": {
+              "level": 6,
+              "kills": 121
+            },
+            "at120": {
+              "level": 9,
+              "kills": 271
+            }
+          },
+          "levelsByHalf": [
+            18,
+            0
+          ],
+          "midpointSeconds": null,
+          "prompts": {
+            "level": [
+              18,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "promptsAt8": {
+            "level": [
+              18,
+              0
+            ],
+            "chest": [
+              0,
+              0
+            ]
+          },
+          "bossFights": [],
+          "bossKills": 0,
+          "finalHpPercent": 0,
+          "minimumAfter8Hp": 100,
+          "minimumLateBossHp": 100,
+          "pressureByTier": {
+            "1": {
+              "hpLost": 63.35999999999999,
+              "deaths": 0
+            },
+            "2": {
+              "hpLost": 36.63999999999998,
+              "deaths": 1
+            }
+          },
+          "variants": {
+            "armor": {
+              "met": 0,
+              "killed": 0
+            },
+            "dash": {
+              "met": 0,
+              "killed": 0
+            },
+            "split": {
+              "met": 0,
+              "killed": 0
+            },
+            "burst": {
+              "met": 0,
+              "killed": 0
+            }
+          },
+          "topDps": {
+            "weapon": "drone",
+            "percent": 44.48119261805962
+          },
+          "damage": {
+            "drone": 0.44481192618059623,
+            "merge": 0.14273512481112519,
+            "keyboard": 0.41245294900827856
+          },
+          "stages": {
+            "drone": 0.44481192618059623,
+            "merge": 0.14273512481112519,
+            "keyboard": 0.41245294900827856
+          }
+        }
+      ]
+    }
+  ]
+}

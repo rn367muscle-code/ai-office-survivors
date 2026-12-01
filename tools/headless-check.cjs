@@ -58,7 +58,7 @@ function variantFixture(mode) {
     g.setTime(classic ? (tier - 1) * 150 : 650);
     if (!classic) g.setEnergy([0, 15, 30, 45, 60, 75, 90][tier - 1]);
     const s = g.director;
-    Object.assign(s, { opening: false, nextElite: Infinity, nextSwarm: Infinity, nextBoss: boss ? 2 : Infinity });
+    Object.assign(s, { opening: false, nextElite: Infinity, nextSwarm: Infinity, nextPressure: Infinity, nextBoss: boss ? 2 : Infinity });
     E.schedule(g, 0);
     Object.assign(g.player, { weapons: {}, nextXp: Infinity, invuln: 30 });
     Object.assign(g.player.stats, { attack: 1, crit: 0 });
@@ -101,11 +101,11 @@ function serverFixture(mode) {
   freeze();
   Object.assign(g.player, { invuln: 6000, weapons: {}, xp: 0, nextXp: Infinity });
   g.player.stats.crit = 0;
-  Object.assign(g.director, { opening: false, credit: 0, nextElite: Infinity, nextSwarm: Infinity });
+  Object.assign(g.director, { opening: false, credit: 0, nextElite: Infinity, nextSwarm: Infinity, nextPressure: Infinity });
   const jump = value => {
     if (classic) g.setTime(value);
     else g.setEnergy(value);
-    g.director.nextElite = g.director.nextSwarm = Infinity;
+    g.director.nextElite = g.director.nextSwarm = g.director.nextPressure = Infinity;
     E.schedule(g, 0);
   };
   const slot = (index, endless = false) => {
@@ -480,6 +480,326 @@ async function checkServer({ send, evaluate, eventually, click, key, capture, st
   checks.push("map-query-selects-office-and-autostarts-server-with-mode");
 }
 
+// Pass 5 fixtures run against the live game and Canvas renderer in an isolated page.
+function difficultyFixture(mode, map, spawnFixture) {
+  const g = window.testGame;
+  const E = AOS.Enemies;
+  const dt = 1 / 60;
+  const step = g.step;
+  const freeze = () => { g.step = () => {}; };
+  function begin() {
+    freeze();
+    g.start(0, mode, map);
+    return g.player;
+  }
+  function seed(value) {
+    const random = Math.random;
+    Math.random = () => (value = (Math.imul(value, 1664525) + 1013904223) >>> 0) / 4294967296;
+    return () => { Math.random = random; };
+  }
+  function advance(condition, maxSteps, tick) {
+    for (let i = 0; i < maxSteps; i++) {
+      if (condition()) return true;
+      tick();
+    }
+    return Boolean(condition());
+  }
+  function sampleDrawing(draw) {
+    const ctx = g.ctx;
+    const original = { stroke: ctx.stroke, fillRect: ctx.fillRect, arc: ctx.arc, drawImage: ctx.drawImage };
+    const result = { strokes: [], fills: [], radii: [], sprites: [] };
+    ctx.stroke = function (...args) {
+      result.strokes.push([this.strokeStyle, this.getLineDash()]);
+      return original.stroke.apply(this, args);
+    };
+    ctx.fillRect = function (...args) {
+      result.fills.push([this.fillStyle, args[2], args[3]]);
+      return original.fillRect.apply(this, args);
+    };
+    ctx.arc = function (...args) {
+      result.radii.push(args[2]);
+      return original.arc.apply(this, args);
+    };
+    ctx.drawImage = function (sprite, ...args) {
+      result.sprites.push([sprite.width, sprite.height]);
+      return original.drawImage.call(this, sprite, ...args);
+    };
+    try {
+      ctx.save();
+      draw(ctx);
+    } finally {
+      ctx.restore();
+      Object.assign(ctx, original);
+    }
+    return result;
+  }
+  function tierAndElite() {
+    const p = begin();
+    Object.assign(g.director, { credit: 1, nextElite: 0 });
+    E.schedule(g, 0);
+    const normal = g.enemyPool.items.find(e => !e.elite);
+    const elite = g.enemyPool.items.find(e => e.elite);
+    Object.assign(normal, { x: 110, y: -30 });
+    Object.assign(elite, { x: -90, y: 48 });
+    p.stats.crit = 0;
+    g.damage(normal, 1, "code", 100);
+    g.damage(elite, 1, "code", 100);
+    const knockback = Math.hypot(elite.pushX, elite.pushY) / Math.hypot(normal.pushX, normal.pushY);
+    elite.pushX = elite.pushY = 0;
+    const art = sampleDrawing(ctx => AOS.Art.enemy(ctx, elite, 0));
+    const normalArt = sampleDrawing(ctx => AOS.Art.enemy(ctx, normal, 0));
+    function actualContact(e) {
+      p.x = e.x;
+      p.y = e.y;
+      p.hp = p.maxHp;
+      p.invuln = 0;
+      g.grid.rebuild([e]);
+      E.hazards(g, 0);
+      return p.maxHp - p.hp;
+    }
+    const contact = actualContact(normal);
+    const eliteContact = actualContact(elite);
+    Object.assign(p, { x: 0, y: 0, hp: p.maxHp, invuln: 0 });
+    g.enemyPool.remove(normal);
+    const shock = () => g.warnings.items.find(w => w.type === "elite-shock");
+    if (!advance(shock, 360, () => {
+      g.time += dt;
+      g.grid.rebuild(g.enemyPool.items);
+      E.move(g, dt);
+    })) throw new Error("Elite in range never telegraphed a shockwave");
+    const w = shock();
+    const warning = { type: w.type, delay: w.delay, damage: w.damage, radius: w.size, ownerMatched: w.owner === elite.id };
+    const telegraph = sampleDrawing(ctx => E.draw(ctx, g, g.width / 2, g.height / 2, true));
+    g.shake = g.hitFlash = 0;
+    return { multiplier: normal.mob.dmg, baseContact: AOS.EnemyDefs[normal.type].damage,
+      contact, eliteContact, normalMaxHp: normal.maxHp, eliteMaxHp: elite.maxHp, knockback, art, normalArt, warning,
+      telegraph };
+  }
+  function eliteImpact() {
+    const p = g.player;
+    const w = g.warnings.items.find(w => w.type === "elite-shock");
+    p.x = w.x;
+    p.y = w.y;
+    g.grid.rebuild([]);
+    E.hazards(g, w.delay / 2);
+    const beforeImpact = p.maxHp - p.hp;
+    E.hazards(g, w.delay / 2 + dt);
+    return { beforeImpact, impact: p.maxHp - p.hp, fired: w.fired };
+  }
+  function mortarCharge() {
+    const p = begin();
+    const restore = seed(51321);
+    try {
+      Object.assign(g.director, { opening: false, nextElite: Infinity, nextSwarm: Infinity });
+      const mortar = () => g.enemyPool.items.find(e => e.type === "mortar");
+      g.time = 89.9;
+      E.schedule(g, 0);
+      const early = Boolean(mortar());
+      if (!advance(mortar, 1810, () => {
+        g.time += dt;
+        E.schedule(g, 0);
+      })) throw new Error("No pressure enemy in the 1:30–2:00 window");
+      const e = mortar();
+      const warning = () => g.warnings.items.find(w => w.type === "mortar-zone");
+      if (!advance(warning, 600, () => {
+        g.time += dt;
+        E.move(g, dt);
+      })) throw new Error("The pressure enemy never aimed");
+      const w = warning();
+      E.move(g, dt);
+      const drawing = sampleDrawing(ctx => E.draw(ctx, g, g.width / 2, g.height / 2, true));
+      const art = sampleDrawing(ctx => AOS.Art.enemy(ctx, e, 0));
+      return { early, firstSpawn: e.birth, delay: w.delay, x: w.x, y: w.y, px: p.x, py: p.y,
+        radius: w.size, damage: w.damage, ownerMatched: w.owner === e.id, drawing, art };
+    } finally {
+      restore();
+    }
+  }
+  function mortarImpact() {
+    const p = g.player;
+    const w = g.warnings.items.find(w => w.type === "mortar-zone");
+    const origin = [w.x, w.y];
+    g.grid.rebuild([]);
+    E.hazards(g, w.delay * .6);
+    const beforeImpact = p.maxHp - p.hp;
+    p.x = w.x + w.size + p.r + 15;
+    E.hazards(g, w.delay * .4 + dt);
+    const dodged = p.maxHp - p.hp;
+    const fired = w.fired;
+    const activeDrawing = sampleDrawing(ctx => E.draw(ctx, g, g.width / 2, g.height / 2, true));
+    p.x = w.x;
+    p.y = w.y;
+    E.hazards(g, .25);
+    const lingering = p.maxHp - p.hp;
+    const unchanged = w.x === origin[0] && w.y === origin[1];
+    E.hazards(g, 5);
+    return { beforeImpact, dodged, fired, lingering, unchanged, expired: w.slot < 0, activeDrawing };
+  }
+  function swarms() {
+    begin();
+    const restore = seed(78493);
+    try {
+      Object.assign(g.director, { opening: false, nextElite: Infinity, nextPressure: Infinity });
+      const classic = mode === "classic";
+      g.time = classic ? g.director.nextSwarm : 120;
+      if (!classic) g.setEnergy(g.director.nextSwarm);
+      const sizes = [];
+      for (let round = 0; round < 2; round++) {
+        E.schedule(g, 0);
+        const angles = g.enemyPool.items.map(e => Math.atan2(e.y, e.x)).sort((a, b) => a - b);
+        const largestGap = Math.max(angles[0] + Math.PI * 2 - angles.at(-1),
+          ...angles.slice(1).map((a, i) => a - angles[i]));
+        sizes.push({ number: angles.length, largestGap, time: g.time, pressure: g.director.pressure });
+        g.enemyPool.clear();
+        if (classic) g.time = g.director.nextSwarm;
+        else g.setEnergy(g.director.nextSwarm);
+      }
+      return sizes;
+    } finally {
+      restore();
+    }
+  }
+  function afk() {
+    const now = performance.now();
+    let clock = now;
+    const restore = seed(51321);
+    Object.defineProperty(performance, "now", { configurable: true, value: () => clock });
+    try {
+      const p = begin();
+      let choices = 0;
+      let firstLevel = null;
+      let firstPressure = null;
+      let maxTravel = 0;
+      for (let i = 0; i < 16500 && g.time < 240 && g.state !== "gameover"; i++) {
+        clock += 1000 * dt;
+        if (g.state === "levelup") {
+          if (g.canChooseReward() && g.choose(0)) choices++;
+        } else {
+          step.call(g);
+        }
+        if (firstLevel === null && p.level > 1) firstLevel = g.time;
+        if (firstPressure === null && g.enemyPool.items.some(e => e.type === "mortar")) firstPressure = g.time;
+        maxTravel = Math.max(maxTravel, Math.hypot(p.x, p.y));
+      }
+      return { seed: 51321, state: g.state, seconds: g.time, hp: p.hp, maxTravel, firstLevel, firstPressure,
+        choices, kills: g.kills };
+    } finally {
+      delete performance.now;
+      restore();
+    }
+  }
+  function dense() {
+    const p = begin();
+    const restore = seed(126917);
+    try {
+      g.setTime(900);
+      if (mode !== "classic") g.setEnergy(90);
+      Object.assign(g.director, { nextElite: Infinity, nextSwarm: Infinity, nextPressure: Infinity });
+      E.schedule(g, 0);
+      const { spawn } = spawnFixture(mode);
+      const rolls = [.02, .08, .13, .19];
+      for (let i = 0; i < 124; i++) {
+        const angle = i * 2.39996;
+        const radius = 128 + (i % 40) * 5.6;
+        const variant = i < 12 ? rolls[i % 4] : .99;
+        const e = spawn(variant, Math.cos(angle) * radius, Math.sin(angle) * radius, i < 12 ? .01 : (i * .19) % 1);
+        if (e.variant) e.cooldown = .1 + (i % 3) * .25;
+      }
+      for (const x of [-105, 107]) {
+        const old = new Set(g.enemyPool.items);
+        Object.assign(g.director, { nextElite: g.time, nextPressure: g.time });
+        E.schedule(g, 0);
+        for (const e of g.enemyPool.items) {
+          if (old.has(e)) continue;
+          Object.assign(e, { x: e.elite ? x : x * 1.72, y: e.elite ? 32 : -52, cooldown: 0, eliteAttackAt: g.time });
+        }
+      }
+      const boss = g.boss;
+      Object.assign(boss, { x: -80, y: -118, phase: 3, phaseReady: 0, phaseAttack: 0, cooldown: .12 });
+      for (const id of ["pulse", "laser", "cloud", "coffee", "sticky"]) {
+        for (let level = 0; level < 5; level++) AOS.Upgrades.apply(g, { kind: "weapon", id });
+      }
+      Object.assign(p, { invuln: 30, nextXp: Infinity });
+      p.stats.crit = 0;
+      g.settings.shake = false;
+      delete g.step;
+      return { enemies: g.enemyPool.items.length, tier: g.director.mobTier.tier, boss: boss.type,
+        elites: g.enemyPool.items.filter(e => e.elite).length, mortars: g.enemyPool.items.filter(e => e.type === "mortar").length };
+    } finally {
+      restore();
+    }
+  }
+  return { freeze, tierAndElite, eliteImpact, mortarCharge, mortarImpact, swarms, afk, dense };
+}
+
+async function checkDifficulty({ send, evaluate, eventually, click, capture, speedSample, report }) {
+  const { checks, mode, map } = report;
+  await evaluate("testGame.toTitle(); testGame.flushSave(); localStorage.removeItem(AOS.Save.key)");
+  await send("Page.navigate", { url: gameUrl + "?pass5=1" });
+  await eventually("location.search === '?pass5=1' && window.__game?.state === 'title'");
+  await evaluate(`window.pass5 = (${difficultyFixture.toString()})(${JSON.stringify(mode)}, ${JSON.stringify(map)}, ${variantFixture.toString()}); true`);
+  const difficulty = report.difficulty = {};
+  const elite = difficulty.elite = await evaluate("pass5.tierAndElite()");
+  const near = (actual, expected) => Math.abs(actual - expected) < 1e-8;
+  assert.ok(elite.multiplier >= 1 && near(elite.contact, elite.baseContact * elite.multiplier), JSON.stringify(elite));
+  assert.ok(near(elite.eliteContact, elite.contact * 1.35));
+  checks.push("tier-one-contact-damage-at-least-base");
+  assert.ok(elite.eliteMaxHp >= elite.normalMaxHp * 8 && elite.knockback <= .2, JSON.stringify(elite));
+  assert.ok(elite.art.strokes.some(([color]) => color === "#ffd77d") &&
+    !elite.normalArt.strokes.some(([color]) => color === "#ffd77d"), "Actual elite-only gold aura draw");
+  assert.ok(elite.art.fills.some(([color, w, h]) => color === "#ffe08a" && w > 0 && h > 0) &&
+    !elite.normalArt.fills.some(([color]) => color === "#ffe08a"), "Actual elite-only health bar draw");
+  checks.push("elites-have-high-hp-knockback-resistance-and-draw-aura-and-hp-bar");
+  assert.ok(elite.warning.ownerMatched && elite.warning.delay >= .7 && elite.warning.radius >= 60 &&
+    elite.telegraph.radii.includes(elite.warning.radius) && elite.telegraph.strokes.some(([, dash]) => dash.length), JSON.stringify(elite));
+  await capture("pass5-elite-shock");
+  elite.impact = await evaluate("pass5.eliteImpact()");
+  assert.ok(elite.impact.beforeImpact === 0 && elite.impact.fired && near(elite.impact.impact, elite.warning.damage), JSON.stringify(elite));
+  checks.push("elite-shock-has-drawn-advance-warning-and-deals-damage-at-impact");
+  const mortar = difficulty.mortar = await evaluate("pass5.mortarCharge()");
+  assert.ok(!mortar.early && mortar.firstSpawn >= 90 && mortar.firstSpawn <= 120 && mortar.ownerMatched &&
+    near(mortar.x, mortar.px) && near(mortar.y, mortar.py) && mortar.delay >= .7 &&
+    mortar.drawing.radii.includes(mortar.radius) && mortar.drawing.strokes.some(([, dash]) => dash.length) &&
+    mortar.art.sprites.some(([w, h]) => w > 0 && h > 0), JSON.stringify(mortar));
+  mortar.toast = await eventually("document.querySelector('.hud-variant-toast')?.textContent");
+  assert.equal(mortar.toast, "新威脅：排程轟炸器");
+  checks.push("pressure-enemy-scheduled-at-90-to-120-seconds-draws-aimed-warning-and-announces-first-encounter");
+  await capture("pass5-mortar-warning");
+  const impact = difficulty.impact = await evaluate("pass5.mortarImpact()");
+  assert.ok(impact.fired && impact.unchanged && impact.expired && impact.beforeImpact === 0 && impact.dodged === 0 &&
+    impact.lingering > 0 && impact.activeDrawing.radii.includes(mortar.radius), JSON.stringify(impact));
+  checks.push("moving-dodges-mortar-lock-then-pool-damages-on-reentry-and-expires");
+  await evaluate("testGame.toTitle()");
+  await click('[data-action="collection"]');
+  await click('.catalog-tab[data-value="enemies"]');
+  const codex = await evaluate(`Array.from(document.querySelectorAll(".catalog-card.known"), card => card.textContent)
+    .find(text => text.includes("排程轟炸器"))`);
+  assert.ok(codex?.includes("排程轟炸器"), "Mortar encounter unlocks the known codex entry");
+  checks.push("pressure-enemy-appears-in-codex");
+  const swarms = difficulty.swarms = await evaluate("pass5.swarms()");
+  assert.ok(swarms.every(swarm => swarm.number >= 33) &&
+    swarms[0].largestGap < .25 && swarms[1].largestGap > .8, JSON.stringify(swarms));
+  checks.push("denser-swarms-alternate-encircling-ring-and-three-sided-burst");
+  const afk = difficulty.afk = await evaluate("pass5.afk()");
+  assert.ok(afk.state === "gameover" && afk.seconds <= 240 && afk.hp === 0 && afk.maxTravel === 0 &&
+    afk.choices > 0 && afk.kills > 0, JSON.stringify(afk));
+  checks.push("unassisted-stationary-fixed-step-run-dies-by-four-minutes-with-upgrades");
+  difficulty.denseSamples = [];
+  for (const speed of [1, 1.5, 2]) {
+    const scene = await evaluate("pass5.dense()");
+    assert.ok(scene.enemies >= 128 && scene.elites >= 2 && scene.mortars >= 1, JSON.stringify(scene));
+    const sample = { ...scene, ...await speedSample(speed) };
+    assert.ok(sample.fps >= 55 && sample.fps <= 65 && sample.draws === 75 && sample.invalidDt === 0 &&
+      sample.averageEnemies >= 85 && sample.peakVariants >= 8 && sample.peakElites >= 2 &&
+      sample.peakMortars > 0 && sample.peakPressureWarnings > 0 && Math.abs(sample.frameStepRatio - speed) < .15,
+      `Dense Pass 5 ${speed}× sample: ${JSON.stringify(sample)}`);
+    difficulty.denseSamples.push(sample);
+  }
+  await evaluate("pass5.freeze()");
+  await capture("pass5-dense-late-swarm");
+  checks.push("late-swarm-with-elites-mortars-and-boss-renders-near-60-fps-at-each-speed");
+}
+
 class Browser {
   constructor(profile) {
     this.id = 0;
@@ -556,7 +876,7 @@ async function check(name, width, height, mobile, mode, map) {
   const classic = mode === "classic";
   const modeName = classic ? "經典時間制" : "除錯能量制";
   const otherMode = classic ? "energy" : "classic";
-  const prefix = `item4-${name}-${map}-${mode}`;
+  const prefix = `pass5-${name}-${map}-${mode}`;
   const selector = '.mode-selector input[name="game-mode"]';
   const profile = await fs.mkdtemp(path.join(scratch, "chrome-" + prefix + "-"));
   const browser = new Browser(profile);
@@ -622,12 +942,9 @@ async function check(name, width, height, mobile, mode, map) {
       assert.equal(layout.height, report.height);
       assert.deepEqual(layout.overflow, [], "Text overflow in " + step);
       assert.deepEqual(layout.narrowButtons, [], "Touch target size in " + step);
-      const example = name === (classic ? "desktop" : "portrait");
-      const mapEvidence = classic && ["title-selector", "floor"].includes(step);
-      const combatEvidence = example && (step.startsWith("boss-") || ["victory", "dense-late-fight"].includes(step));
-      if (map === "server" && (mapEvidence || combatEvidence)) {
+      if (step.startsWith("pass5-")) {
         const { data } = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
-        await writeArtifact(prefix + "-" + step + ".png", Buffer.from(data, "base64"));
+        await writeArtifact(prefix + "-" + step.slice("pass5-".length) + ".png", Buffer.from(data, "base64"));
       }
       checks.push(step);
     };
@@ -653,6 +970,9 @@ async function check(name, width, height, mobile, mode, map) {
       let peakVariants = 0;
       let peakFragments = 0;
       let peakBurstBullets = 0;
+      let peakElites = 0;
+      let peakMortars = 0;
+      let peakPressureWarnings = 0;
       __game.setSpeed(${speed});
       await new Promise(requestAnimationFrame);
       const start = await new Promise(requestAnimationFrame);
@@ -681,14 +1001,22 @@ async function check(name, width, height, mobile, mode, map) {
             let variants = 0;
             let fragments = 0;
             let burstBullets = 0;
+            let elites = 0;
+            let mortars = 0;
             for (const e of g.enemyPool.items) {
               if (e.variant) variants++;
               if (e.fragment) fragments++;
+              if (e.elite) elites++;
+              if (e.type === "mortar") mortars++;
             }
             for (const b of g.enemyBullets.items) if (b.color === AOS.EnemyVariantDefs.burst.color) burstBullets++;
             peakVariants = Math.max(peakVariants, variants);
             peakFragments = Math.max(peakFragments, fragments);
             peakBurstBullets = Math.max(peakBurstBullets, burstBullets);
+            peakElites = Math.max(peakElites, elites);
+            peakMortars = Math.max(peakMortars, mortars);
+            peakPressureWarnings = Math.max(peakPressureWarnings,
+              g.warnings.items.filter(w => w.type === "mortar-zone" || w.type === "elite-shock").length);
           }
         }
       } finally {
@@ -699,6 +1027,7 @@ async function check(name, width, height, mobile, mode, map) {
       return { speed: g.settings.speed, fps: draws * 1000 / (end - start), updates, draws,
         invalidDt, largest, cap: __game.maxSubsteps, logicSteps: __game.logicSteps - startSteps,
         minimumEnemies, averageEnemies: enemyTotal / 75, peakVariants, peakFragments, peakBurstBullets,
+        peakElites, peakMortars, peakPressureWarnings,
         frameStepRatio: frameSteps * (1000 / 60) / (end - start),
         stepsPerFrame: updates / draws, simulationRatio: updates * (1000 / 60) / (end - start) };
     })()`);
@@ -757,6 +1086,7 @@ async function check(name, width, height, mobile, mode, map) {
     ` });
     if (map === "server") {
       await checkServer({ send, evaluate, eventually, click, key, capture, state, speedSample, report });
+      await checkDifficulty({ send, evaluate, eventually, click, capture, speedSample, report });
       assert.deepEqual(browser.console, [], "Browser console messages");
       return true;
     }
@@ -1418,6 +1748,7 @@ async function check(name, width, height, mobile, mode, map) {
       g.player.invuln = 30;
       const thresholds = classic ? [150, 300, 450, 600, 750, 900] : [15, 30, 45, 60, 75, 90];
       if (!classic) g.setTime(900);
+      g.director.nextPressure = Infinity;
       const step = value => {
         if (classic) g.setTime(value);
         else g.setEnergy(value);
@@ -1428,6 +1759,7 @@ async function check(name, width, height, mobile, mode, map) {
       g.director.credit = 1;
       AOS.Enemies.schedule(g, 0);
       const existing = g.enemyPool.items.find(enemy => !enemy.boss);
+      const initialDamage = existing.mob.dmg;
       const hits = thresholds.map(at => ({ before: step(at - .01), at: step(at) }));
       const retainedTier = existing.mob.tier;
       for (const enemy of g.enemyPool.items.slice().reverse()) if (!enemy.boss) g.enemyPool.remove(enemy);
@@ -1463,17 +1795,20 @@ async function check(name, width, height, mobile, mode, map) {
         return { type: e.type, elite: e.elite, hp: e.hp, maxHp: e.maxHp, projectile, contact: p.maxHp - p.hp };
       });
       p.invuln = 10;
-      return { initial, hits, retainedTier, rate, normal: stats.find(e => !e.elite), elite: stats.find(e => e.elite) };
+      return { initial, initialDamage, hits, retainedTier, rate,
+        normal: stats.find(e => !e.elite), elite: stats.find(e => e.elite) };
     })()`);
     assert.equal(report.threat.initial, 1);
+    assert.ok(report.threat.initialDamage >= 1, "Tier-one enemies retain at least their base damage");
     assert.deepEqual(report.threat.hits, Array.from({ length: 6 }, (_, i) => ({ before: i + 1, at: i + 2 })));
     assert.equal(report.threat.retainedTier, 1);
-    assert.ok(Math.abs(report.threat.rate - (classic ? 9.72 : 9.41625)) < 1e-8);
+    assert.ok(report.threat.rate > (classic ? 9.72 : 9.41625), "Tier-seven density increases from Pass 4");
     const lateHp = classic ? 2.95 : 2.80;
     const lateDmg = classic ? 2.02 : 1.90;
     for (const sample of [report.threat.normal, report.threat.elite]) {
       assert.equal(sample.type, "popup");
-      assert.ok(Math.abs(sample.maxHp - 57 * lateHp * (sample.elite ? 4.5 : 1)) < 1e-8);
+      if (sample.elite) assert.ok(sample.maxHp >= report.threat.normal.maxHp * 8);
+      else assert.ok(Math.abs(sample.maxHp - 57 * lateHp) < 1e-8);
       assert.equal(sample.hp, sample.maxHp);
       assert.ok(Math.abs(sample.projectile - 15 * lateDmg) < 1e-8);
       assert.ok(Math.abs(sample.contact - 15 * lateDmg * (sample.elite ? 1.35 : 1)) < 1e-8);
@@ -2018,6 +2353,7 @@ async function check(name, width, height, mobile, mode, map) {
       assert.deepEqual(await evaluate("JSON.parse(localStorage.getItem(AOS.Save.key))"), { ...expected, points: fixture.points + 1 });
       checks.push(`v${version}-fixture-migrates-to-v6-with-both-mode-records-and-every-setting`);
     }
+    await checkDifficulty({ send, evaluate, eventually, click, capture, speedSample, report });
     assert.deepEqual(browser.console, [], "Browser console messages");
   } catch (error) {
     report.failure = error.stack;

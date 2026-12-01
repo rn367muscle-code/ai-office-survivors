@@ -537,7 +537,7 @@
       if (knockback > 0) {
         const dx = enemy.x - p.x;
         const dy = enemy.y - p.y;
-        const scale = knockback * (enemy.boss ? 0.22 : enemy.type === "crash" ? 0.45 : 1) *
+        const scale = knockback * (enemy.boss ? 0.22 : enemy.elite ? 0.18 : enemy.type === "crash" ? 0.45 : 1) *
           (armor?.knockback ?? 1) / Math.max(1, Math.hypot(dx, dy));
         enemy.pushX += dx * scale;
         enemy.pushY += dy * scale;

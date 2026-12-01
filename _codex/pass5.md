@@ -1,0 +1,21 @@
+# Pass 5 — 難度提升、更多小怪、更硬的菁英、反站樁 (「AI 辦公室求生記」)
+
+You are in git worktree D:\GAME\survivors-web-work, branch pass5-difficulty, from master 99fbd26 (Items 1–4: 威脅等級, 4 variants, endless milestones, Map 2 深夜機房 + 3 bosses, save v6). Write ONLY inside this folder. NEVER write to C:. Do not touch D:\GAME\survivors-web. Read docs/ARCHITECTURE.md (all 審查紀錄, esp. 第五–第八輪), js/modes.js, js/enemies.js, js/weapons.js, js/game.js, tools/replay-check.cjs first. Same rules (no installs/network, classic scripts, file://, procedural visuals, zh-TW). Use sub-agents in parallel where helpful (balance/sim, enemy behaviours+sprites, tests/docs).
+
+## Why
+Owner playtest of 經典時間制: 「不到 2 分鐘就能站著不動了也不會死」. The game is far too easy; auto weapons kill everything before it reaches a stationary player. He approved raising the DEFAULT difficulty (no difficulty selector) so it feels like a real survivors-like swarm.
+
+## Changes (both maps, both modes)
+1. Higher difficulty & density: undo the gentle threat-level-1 damage reduction (tier 1 damage ≥ 1.0), raise spawn density/horde pressure across all waves (ring/encircle hordes, swarm bursts) so the screen fills like a real survivors game, keeping 60 fps (respect pooling/caps; raise caps carefully) and readability.
+2. Tankier elites: much higher elite HP (mini-boss feel), strong knockback resistance, clear aura + small HP bar, and an elite attack (e.g. telegraphed charge or shockwave). Elites should need focusing/kiting.
+3. Anti-AFK pressure from ~1:30–2:00: add 1–2 new pressure behaviours/enemies, e.g. aimed mortar that lands a telegraphed hazard puddle on the player's current spot, sniper/laser lock-on with a visible charge line, and/or flankers/chargers that arrive from multiple directions earlier. Standing still must reliably die (by ~3–4 min in classic), while moving/kiting can dodge everything fairly (all telegraphed, readable on phone). Add matching procedural sprites and 圖鑑 entries; first-encounter toast.
+4. Bosses: this is an intentional balance change. Prefer keeping boss HP/damage/patterns as they are; only change boss values if needed for pacing, and then update the office (vs 92e73d5) and server (tools/fixtures/boss-server.json) snapshot assertions cleanly to a new documented baseline, and list exactly what changed. If bosses are untouched, keep the existing assertions passing.
+5. Keep save v6, threat levels, variants, endless milestones, Map 2 all working. Main-game first level-up median should stay ≤ 9 s (early fun), but pressure ramps fast after.
+
+## Balance targets & tests
+- tools/replay-check.cjs: add an AFK / stand-still scenario (--afk: never moves, still picks level-ups) for both maps × both modes × 5 characters × 3 seeds; it must die in 100% of runs (report median death time; target classic death before ~4:00). Report it in the summary.
+- Active standard bot (existing kiting bot, no cheating; you may improve its dodging of new telegraphed attacks honestly): clear rate roughly 60–85% per map×mode; casual (--casual) lower but nonzero (≈30–60%). Report clear rate, median clear time, death times, first level-up, endless milestones per map×mode.
+- Browser: powershell -File tools\headless-check.ps1 -Node "C:\Program Files\WindowsApps\OpenAI.Codex_26.1120.6357.0_x64__2p2nqsd0c76g0\app\resources\cua_node\bin\node.exe" -NoChromeSandbox — both maps × both modes × 3 viewports, 0 console errors/warnings, 60 fps at 1×/1.5×/2× including a denser late swarm with elites and new pressure enemies. Add assertions: tier-1 damage ≥ 1, elite HP/knockback/aura/attack, new pressure enemies spawn from ~1:30–2:00 and their telegraphs/hazards work, AFK death in a short headless sim. Update old assertions that encoded the gentle balance. Screenshots _codex/test/pass5-*.png.
+- node --check all JS/CJS.
+- Update README, 企劃書, docs/ARCHITECTURE.md (append 「審查紀錄 第九輪（難度與反站樁）」 with all new numbers/tables, before/after).
+Reply with: change summary with exact numbers (before→after), new enemies/behaviours, boss changes (or confirmation untouched), AFK results, active/casual replay results per map×mode, browser checks per map×mode×viewport, remaining issues.

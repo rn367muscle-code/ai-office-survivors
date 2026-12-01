@@ -15,7 +15,7 @@
   const ENEMY_COLOR = {
     bug: '#ff8499', ghost: '#82dbc4', syntax: '#ff765d', leak: '#b2e978',
     leakling: '#b2e978', loop: '#d4a4ff', popup: '#8babff', spam: '#f8bb72',
-    crash: '#f281a8', blue: '#74a2ff', zombie: '#b4f6a1', prod: '#ff946f',
+    crash: '#f281a8', mortar: '#ff9b53', blue: '#74a2ff', zombie: '#b4f6a1', prod: '#ff946f',
   };
   const ICON_COLOR = {
     code: '#8dbbff', coffee: '#ffc490', sticky: '#f9de83', pulse: '#94f4d0', firewall: '#ff977b',
@@ -366,6 +366,19 @@
         path(ctx, [0,-12,13,7,10,9,-10,9,-13,7], c, INK, 1.5);
         path(ctx, [1,-8,-5,1,-.5,1,-3,7,5,-2,.5,-2], '#fff1ed', '#633753', .8);
         break;
+      case 'mortar':
+        box(ctx, -17, 4, 10, 10, 3, '#3c3850', INK, 1.6);
+        box(ctx, 7, 4, 10, 10, 3, '#3c3850', INK, 1.6);
+        box(ctx, -14, -4, 28, 16, 4, c, INK, 1.8);
+        box(ctx, -9, 2, 18, 6.5, 2, '#694356', INK, 1.3);
+        trace(ctx, [-6, 5.2, -.8, 5.2], '#ffe5b2', 1.3);
+        oval(ctx, 4.5, 5.2, 1.4, 1.4, '#fff4ca');
+        path(ctx, [-7, -5, -1, -15, 9, -10, 5, -1], '#e7784c', INK, 1.7);
+        oval(ctx, 4, -13.4, 6.2, 3.6, '#ffd198', INK, 1.7);
+        oval(ctx, 4, -13.4, 3.4, 1.7, '#552e43');
+        trace(ctx, [-14, 7.3, -14, 11.4], '#b68488', 1.2);
+        trace(ctx, [14, 7.3, 14, 11.4], '#b68488', 1.2);
+        break;
       case 'blue':
         box(ctx, -8.5, 9, 17, 6, 2.5, '#4162b3', INK);
         box(ctx, -13, 12, 26, 4, 1.8, c, INK);
@@ -507,8 +520,18 @@
     ctx.save();
     ctx.translate(e.x, e.y);
     oval(ctx, 0, e.r * .73, e.r, e.r * .34, 'rgba(4,9,18,.5)');
-    if (e.elite || e.boss) {
-      const ring = e.boss ? ENEMY_COLOR[e.type] || AOS.EnemyDefs[e.type].color : '#ffd77d';
+    if (e.elite && !e.boss) {
+      const barWidth = Math.max(26, e.r * 1.8);
+      const barX = -barWidth / 2;
+      const barY = -e.r * 1.47 - 7;
+      oval(ctx, 0, e.r * .59, e.r * 1.32, e.r * .56, '#76551975', '#ffd77d', 2.5);
+      oval(ctx, 0, e.r * .59, e.r * 1.48, e.r * .7, null, '#ffd77d66', 1.8);
+      ctx.fillStyle = '#1b1525';
+      ctx.fillRect(barX - 1, barY - 1, barWidth + 2, 5);
+      ctx.fillStyle = '#ffe08a';
+      ctx.fillRect(barX, barY, barWidth * Math.max(0, e.hp / e.maxHp), 3);
+    } else if (e.boss) {
+      const ring = ENEMY_COLOR[e.type] || AOS.EnemyDefs[e.type].color;
       ctx.globalAlpha = .45 + swing * .1;
       oval(ctx, 0, e.r * .58, e.r * 1.16, e.r * .55, null, ring, 1.5);
       ctx.globalAlpha = .13;

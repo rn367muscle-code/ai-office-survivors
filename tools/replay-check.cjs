@@ -14,17 +14,26 @@ const args = process.argv.slice(2);
 const [output, ...characters] = args.filter(arg => !arg.startsWith("--"));
 const option = name => args.find(arg => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const revision = option("revision");
-const requestedMode = option("mode");
-const requestedMap = option("map") || "office";
+const afk = args.includes("--afk");
+const casual = args.includes("--casual");
+const reportOnly = args.includes("--report-only");
+const parkAfter = option("park-after") === undefined ? null : Number(option("park-after"));
+const stationary = afk || parkAfter !== null;
+const requestedMode = option("mode") || (stationary ? "both" : undefined);
+const requestedMap = option("map") || (stationary ? "both" : "office");
 const recordServerBaseline = args.includes("--record-server-baseline");
 const viewport = option("viewport") || "portrait";
-const casual = args.includes("--casual");
 const openingOnly = args.includes("--opening-only");
+const mainOnly = args.includes("--main-only");
 const endlessDuration = 9 * 60;
 const steerEvery = casual ? 36 : 12;
 const bulletRange = casual ? 110 : 160;
 const limit = openingOnly ? 120 : 960;
 const only = characters.map(Number);
+if (afk && (casual || openingOnly)) throw new Error("--afk runs independently of --casual and --opening-only");
+if (parkAfter !== null && (!(parkAfter > 0 && parkAfter < limit) || afk || casual || openingOnly)) {
+  throw new Error("--park-after requires a positive time within the main run and uses standard steering before parking");
+}
 if (requestedMode && !["energy", "classic", "both"].includes(requestedMode)) throw new Error("Unsupported mode: " + requestedMode);
 if (!["office", "server", "both"].includes(requestedMap)) throw new Error("Unsupported map: " + requestedMap);
 if (recordServerBaseline && (requestedMap === "office" || revision || requestedMode !== "both")) {
@@ -120,6 +129,13 @@ function serverWarningPenalty(w, x, y, playerRadius) {
   return ramp(distance, w.size + playerRadius + 32) * 3.2;
 }
 
+function pressureWarningPenalty(w, p, dx, dy) {
+  // Score where this input would take us before the warning expires or we can react again.
+  const horizon = w.fired ? .21 : Math.min(.75, Math.max(.21, w.life));
+  const distance = Math.hypot(p.x + dx * p.stats.speed * horizon - w.x, p.y + dy * p.stats.speed * horizon - w.y);
+  return Math.max(0, 1 - distance / (w.size + p.r + 22)) * 6;
+}
+
 function steer(game, seed) {
   const p = game.player;
   let goal = null;
@@ -139,6 +155,11 @@ function steer(game, seed) {
   const signals = nearby.filter(e => e.variant?.windup && e.variantMet && (e.windup > 0 || e.rush > 0 || e.burstLeft));
   const bullets = game.enemyBullets.items.filter(e => (e.x - p.x) ** 2 + (e.y - p.y) ** 2 < bulletRange ** 2);
   const warnings = game.map?.id === "server" ? game.warnings.items.filter(w => w.owner === game.boss?.id) : [];
+  const pressureWarnings = game.warnings.items.filter(w => {
+    if (w.type !== "mortar-zone" && (w.type !== "elite-shock" || w.fired)) return false;
+    return Math.abs(w.x - game.camera.x) <= game.width / (2 * game.zoom) + w.size &&
+      Math.abs(w.y - game.camera.y) <= game.height / (2 * game.zoom) + w.size;
+  });
   let direction = { dx: 0, dy: 0 };
   let value = -Infinity;
   for (let i = 0; i <= 8; i++) {
@@ -158,6 +179,7 @@ function steer(game, seed) {
     }
     for (const e of signals) score -= telegraphPenalty(e, x, y, p.r);
     for (const w of warnings) score -= serverWarningPenalty(w, x, y, p.r);
+    for (const w of pressureWarnings) score -= pressureWarningPenalty(w, p, dx, dy);
     if (score <= value) continue;
     value = score;
     direction = { dx, dy };
@@ -173,6 +195,7 @@ function replay(seed, character, map, mode, dimensions) {
   if (game.mode && game.mode.id !== mode) throw new Error("Game started in the wrong mode: " + game.mode.id);
   if (game.map && game.map.id !== map) throw new Error("Game started on the wrong map: " + game.map.id);
   const expected = game.map?.bosses ?? ["blue", "zombie", "prod"];
+  let parkedAt = afk ? { x: game.player.x, y: game.player.y, time: game.time } : null;
   const damage = game.damage.bind(game);
   const stages = {};
   const variantCounts = A.EnemyVariantDefs && Object.fromEntries(Object.keys(A.EnemyVariantDefs).map(id => [id, { met: 0, killed: 0 }]));
@@ -203,7 +226,13 @@ function replay(seed, character, map, mode, dimensions) {
     return amount;
   };
   const advanceBattle = step => {
-    if (step % steerEvery === 0 || !game.joystick.dx && !game.joystick.dy && step % (steerEvery / 2) === 0) steer(game, seed);
+    if (!parkedAt && parkAfter !== null && !game.endless && game.time + 1e-7 >= parkAfter) {
+      parkedAt = { x: game.player.x, y: game.player.y, time: game.time };
+      game.joystick.dx = game.joystick.dy = 0;
+    }
+    if (!parkedAt && (step % steerEvery === 0 || !game.joystick.dx && !game.joystick.dy && step % (steerEvery / 2) === 0)) {
+      steer(game, seed);
+    }
     game.update(tick);
   };
   const chooseReward = () => {
@@ -300,6 +329,7 @@ function replay(seed, character, map, mode, dimensions) {
   const run = {
     seed, character, name: A.Characters[character].name, state: game.state, seconds: game.time,
     kills: game.kills, level: game.player.level, energyPct: hasEnergy ? game.energyPct : null, firstKillEnergy,
+    ...(parkAfter !== null && { parkedAtSeconds: parkedAt?.time ?? null }),
     pacing, levelsByHalf, midpointSeconds, prompts, promptsAt8, bossFights, bossKills: game.bossKills,
     finalHpPercent: 100 * game.player.hp / game.player.maxHp, minimumAfter8Hp, minimumLateBossHp,
     ...(A.mobTier && { pressureByTier }),
@@ -307,7 +337,7 @@ function replay(seed, character, map, mode, dimensions) {
     topDps: topWeapon ? { weapon: topWeapon[0], percent: 100 * topWeapon[1] } : null,
     damage: damageShares, stages: shares(stages)
   };
-  if (run.state === "victory" && game.mode?.endlessMilestones) {
+  if (!mainOnly && run.state === "victory" && game.mode?.endlessMilestones) {
     const milestones = [];
     game.continueEndless();
     for (let step = 0; step < endlessDuration * 60 && game.state === "playing"; step++) {
@@ -329,6 +359,7 @@ function replay(seed, character, map, mode, dimensions) {
     };
     assert.ok(["survived", "gameover"].includes(run.endless.state), "Unexpected endless outcome");
   }
+  if (parkedAt) assert.deepEqual([game.player.x, game.player.y], [parkedAt.x, parkedAt.y], "Stationary replay stayed in place");
   return run;
 }
 
@@ -346,7 +377,7 @@ function bossSnapshot(map, mode, dimensions, scripts) {
     if (!classic) game.setEnergy(pct);
     // Isolate the boss's behavior while using the real director for its spawn.
     game.director.opening = false;
-    game.director.nextElite = game.director.nextSwarm = Infinity;
+    game.director.nextElite = game.director.nextSwarm = game.director.nextPressure = Infinity;
     A.Enemies.schedule(game, 0);
     const e = game.boss;
     assert.equal(e?.type, (game.map?.bosses ?? A.BossTypes)[index % 3]);
@@ -431,7 +462,10 @@ function rulesProbe(map, mode, dimensions) {
   const classic = mode === "classic";
   const milestones = classic ? [300, 600, 900] : [30, 60, 90];
   const setProgress = value => classic ? game.setTime(value) : game.setEnergy(value);
-  const schedule = () => A.Enemies.schedule(game, 0);
+  const schedule = () => {
+    game.director.nextPressure = Infinity;
+    A.Enemies.schedule(game, 0);
+  };
   const fights = [];
   for (const [index, milestone] of milestones.entries()) {
     const earlier = game.boss;
@@ -625,11 +659,13 @@ function scenario(map, mode, name, dimensions, verifyRules) {
     }
   }
   const victories = runs.filter(run => run.state === "victory");
+  const deaths = runs.filter(run => run.state === "gameover");
   const tiers = [...new Set(runs.flatMap(run => Object.keys(run.pressureByTier || {}).map(Number)))].sort((a, b) => a - b);
   const summary = {
-    victories: victories.length, clearRate: victories.length / runs.length, deaths: runs.filter(run => run.state === "gameover").length,
+    victories: victories.length, clearRate: victories.length / runs.length, deaths: deaths.length,
     timeouts: openingOnly ? 0 : runs.filter(run => run.state === "playing").length,
     clearSeconds: distribution(victories.map(run => run.seconds)),
+    deathSeconds: distribution(deaths.map(run => run.seconds)),
     clearsAt9To12Minutes: victories.filter(run => run.seconds >= 540 && run.seconds <= 720).length,
     firstWaveSeconds: distribution(runs.map(run => run.pacing.firstWaveSeconds)),
     firstLevelUpSeconds: distribution(runs.map(run => run.pacing.firstLevelUpSeconds)),
@@ -647,6 +683,14 @@ function scenario(map, mode, name, dimensions, verifyRules) {
     return { tier, runs: samples.length, deaths: deathCounts.reduce((sum, count) => sum + count, 0),
       medianDeaths: distribution(deathCounts).median, hpLost: distribution(samples.map(sample => sample.hpLost)) };
   });
+  if (parkAfter !== null) {
+    const parked = runs.filter(run => run.parkedAtSeconds !== null);
+    const parkedDeaths = parked.filter(run => run.state === "gameover");
+    summary.parked = {
+      atSeconds: parkAfter, runs: parked.length, deaths: parkedDeaths.length,
+      secondsFromParkToDeath: distribution(parkedDeaths.map(run => run.seconds - run.parkedAtSeconds))
+    };
+  }
   if (runs[0]?.variants) {
     summary.variants = Object.fromEntries(Object.keys(runs[0].variants).map(id => [id, {
       met: distribution(runs.map(run => run.variants[id].met)),
@@ -659,23 +703,39 @@ function scenario(map, mode, name, dimensions, verifyRules) {
       targetSeconds: endlessDuration, continued: endlessRuns.length,
       survived: endlessRuns.filter(run => run.state === "survived").length,
       deaths: endlessRuns.filter(run => run.state === "gameover").length,
+      deathSeconds: distribution(endlessRuns.filter(run => run.state === "gameover").map(run => run.seconds)),
       reached: distribution(endlessRuns.map(run => run.reached)),
       points: distribution(endlessRuns.map(run => run.points)),
       damagePercent: distribution(endlessRuns.map(run => run.damagePercent)),
       counts: endlessRuns.reduce((counts, run) => ({ ...counts, [run.reached]: (counts[run.reached] || 0) + 1 }), {})
     };
   }
-  if (verifyRules && !only.length && !casual) {
-    assert.equal(summary.firstLevelUpSeconds.n, runs.length, `${map}/${mode}/${name} reaches level 2 in every replay`);
-    assert.ok(summary.firstLevelUpSeconds.median <= 9,
-      `${map}/${mode}/${name} median first level-up ${summary.firstLevelUpSeconds.median}s exceeds 9s`);
-  }
-  if (tiers.length && !only.length) {
-    assert.ok(summary.firstLevelUpSeconds.median <= 9, `${map}/${mode}/${name} median first level-up exceeds 9s`);
-    if (!openingOnly) assert.ok(summary.clearRate >= (casual ? .75 : .90), `${map}/${mode}/${name} misses the clear-rate target`);
-  }
   console.log(`${map}/${mode}/${name} ${JSON.stringify(summary)}`);
   return { map, mode, viewport: name, dimensions, midpoint: mode === "energy" ? "50% energy" : "7:30", summary, ...(probes && { probes }), runs };
+}
+
+function balanceMisses(scenarios) {
+  if (revision || only.length || parkAfter !== null) return [];
+  const misses = [];
+  for (const { map, mode, viewport, summary, runs } of scenarios) {
+    const name = `${map}/${mode}/${viewport}`;
+    if (afk) {
+      if (summary.deaths !== runs.length) misses.push(`${name} AFK deaths ${summary.deaths}/${runs.length}, expected all runs`);
+      if (mode === "classic" && summary.deathSeconds.median > 240) {
+        misses.push(`${name} AFK median death ${summary.deathSeconds.median}s exceeds 240s`);
+      }
+      continue;
+    }
+    if (!(summary.firstLevelUpSeconds.median <= 9)) {
+      misses.push(`${name} median first level-up ${summary.firstLevelUpSeconds.median ?? "missing"}s exceeds 9s`);
+    }
+    // A full 15-run sample is quantized in 6.7-point steps.
+    const [minimum, maximum] = casual ? [5, 9] : [9, 13];
+    if (!openingOnly && (summary.victories < minimum || summary.victories > maximum)) {
+      misses.push(`${name} clears ${summary.victories}/${runs.length}, expected ${minimum}–${maximum}`);
+    }
+  }
+  return misses;
 }
 
 const { A, game } = instance(seeds[0], viewports.portrait);
@@ -709,12 +769,26 @@ if (maps.includes("server") && !revision) {
   console.log(`Server boss snapshots ${recordServerBaseline ? "recorded" : "matched"}: ${modes.map(mode => mode + " 6/6").join(", ")}`);
 }
 const scenarios = maps.flatMap(map => modes.flatMap(mode => names.map(name => scenario(map, mode, name, viewports[name], Boolean(A.Modes)))));
+const misses = balanceMisses(scenarios);
+let steering = casual ? "600ms checks, 110-unit bullet scan" : "200ms checks, 160-unit bullet scan";
+if (parkAfter !== null) steering += ` for ${parkAfter}s, then stationary with normal reward selection`;
+if (afk) steering = "stationary with normal reward selection";
+let afkSummary;
+if (afk) {
+  const runs = scenarios.flatMap(scenario => scenario.runs);
+  const deaths = runs.filter(run => run.state === "gameover");
+  afkSummary = { runs: runs.length, deaths: deaths.length, deathSeconds: distribution(deaths.map(run => run.seconds)) };
+}
 const report = {
-  steering: casual ? "600ms checks, 110-unit bullet scan" : "200ms checks, 160-unit bullet scan",
+  steering,
   initialSave: "empty", damageEnabled: true, maxSeconds: limit, revision: revision || null,
-  tickSeconds: tick, seeds, openingOnly,
+  tickSeconds: tick, seeds, openingOnly, mainOnly, afk, parkAfter, balanceMisses: misses,
+  ...(afkSummary && { afkSummary }),
   ...(bossRegression && { bossRegression }),
   ...(serverBossRegression && { serverBossRegression }),
   ...(scenarios.length === 1 ? scenarios[0] : { scenarios })
 };
 if (output) fs.writeFileSync(path.join(root, "_codex", "test", path.basename(output)), JSON.stringify(report, null, 2) + "\n");
+if (afkSummary) console.log(`AFK: ${afkSummary.deaths}/${afkSummary.runs} deaths, median ${afkSummary.deathSeconds.median ?? "-"}s`);
+for (const miss of misses) console.error(miss);
+if (misses.length && !reportOnly) process.exitCode = 1;
