@@ -15,7 +15,7 @@
   const ENEMY_COLOR = {
     bug: '#ff8499', ghost: '#82dbc4', syntax: '#ff765d', leak: '#b2e978',
     leakling: '#b2e978', loop: '#d4a4ff', popup: '#8babff', spam: '#f8bb72',
-    crash: '#f281a8', mortar: '#ff9b53', blue: '#74a2ff', zombie: '#b4f6a1', prod: '#ff946f',
+    crash: '#f281a8', mortar: '#ff9b53', scanner: '#70e3ff', blue: '#74a2ff', zombie: '#b4f6a1', prod: '#ff946f',
   };
   const ICON_COLOR = {
     code: '#8dbbff', coffee: '#ffc490', sticky: '#f9de83', pulse: '#94f4d0', firewall: '#ff977b',
@@ -378,6 +378,14 @@
         oval(ctx, 4, -13.4, 3.4, 1.7, '#552e43');
         trace(ctx, [-14, 7.3, -14, 11.4], '#b68488', 1.2);
         trace(ctx, [14, 7.3, 14, 11.4], '#b68488', 1.2);
+        break;
+      case 'scanner':
+        path(ctx, [-15, -6, -9, -13, 9, -13, 15, -6, 10, 9, -10, 9], '#37799b', INK, 1.7);
+        path(ctx, [-11, 3, -16, 12, -9, 12, -4, 5], c, INK, 1.6);
+        path(ctx, [11, 3, 16, 12, 9, 12, 4, 5], c, INK, 1.6);
+        box(ctx, -12, -7.7, 24, 11, 3, '#202941', INK, 1.8);
+        trace(ctx, [-8, -2, 8, -2], c, 2.5);
+        oval(ctx, 0, -2, 3.8, 3.8, '#ddfaff', '#29708f', 1.2);
         break;
       case 'blue':
         box(ctx, -8.5, 9, 17, 6, 2.5, '#4162b3', INK);

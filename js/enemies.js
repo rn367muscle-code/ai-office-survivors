@@ -16,7 +16,8 @@
   define("popup", "彈出視窗", "保持距離，瞄準後發射慢速彈。", "#ffe688", 19, 57, 85, 15, 4);
   define("spam", "垃圾訊息", "讀取進度跑滿時會向前衝刺。", "#f397c2", 16, 76, 89, 18, 4);
   define("crash", "無回應程式", "疑似當機，受到重擊時仍會向前推進。", "#94c5ff", 27, 190, 52, 24, 8);
-  define("mortar", "排程轟炸器", "約 1:36 起出現。鎖定你當下的位置，準心變成實線時灼燒落點。看到瞄準圈就離開。", "#ff9b53", 21, 210, 112, 16, 6);
+  define("mortar", "排程轟炸器", "約 1:45 起出現。鎖定你當下的位置，準心變成實線時灼燒落點。看到瞄準圈就離開。", "#ff9b53", 21, 210, 112, 16, 6);
+  define("scanner", "超載掃描器", "約 1:58 起出現。沿鎖定方向掃出高壓光帶，看到青色虛線時往兩側閃避。", "#70e3ff", 19, 245, 127, 15, 6);
   define("blue", "藍色當機畫面", "經典時間制 5:00、除錯能量制 30% 時登場。隨生命下降加入環射、區域攻擊與召喚。", "#67acff", 52, 5200, 70, 22, 25);
   define("zombie", "殭屍程序", "經典時間制 10:00、除錯能量制 60% 時登場。會召喚殘存程序並發動扇形攻勢。", "#b2ef9d", 55, 12500, 78, 27, 34);
   define("prod", "生產環境爆炸", "經典時間制 15:00、除錯能量制 90% 時登場。火線與環射隨階段交錯，擊倒後過關。", "#ff9176", 59, 24500, 85, 33, 44);
@@ -62,10 +63,20 @@
   const threats = [];
   const bulletColors = { blue: "#ff758b", zombie: "#ff967b", prod: "#ff695d", popup: "#ffad79", burst: variants.burst.color };
   const dangerColor = "#ff7d87";
-  const mortar = { first: 96, interval: 16, distance: 385, range: 540, radius: 62,
-    delay: 0.95, linger: 1.25, recovery: 4.25, damage: 30, color: "#ffb45d" };
+  const mortar = { first: 105, interval: 18, distance: 385, range: 540, radius: 62,
+    delay: 1.05, linger: 0.68, recovery: 6.2, damage: 8, color: "#ffb45d" };
+  const scanner = { first: 118, interval: 24, distance: 338, range: 455, length: 235, halfWidth: 25,
+    delay: 0.88, recovery: 7.6, damage: 6, color: "#70e3ff" };
+  const spamRush = { duration: 0.69, speed: 2.52 };
   const eliteShock = { radius: 105, delay: 1.08, recovery: 4.8, damage: 1.15, color: "#ffe08a" };
   const eliteHp = 10;
+  const lateWave = time => clamp((time - 150) / 135, 0, 1);
+
+  function lateSurge(g) {
+    const server = g.map.id === "server";
+    if (g.mode.id === "classic") return (server ? 1.02 : 0.85) * clamp((g.time - 470) / 225, 0, 1);
+    return server ? 0.48 * clamp((g.energyPct - 82) / 8, 0, 1) : 0;
+  }
   const phaseThresholds = [0.68, 0.34, 0];
   const serverWarnings = {
     "heat-zone": "#ffb76e", "heat-ring": "#ffb76e", "packet-beam": "#d8bcff",
@@ -80,8 +91,8 @@
       credit: 0, opening: true, pressure: 0, minutes: 0, nextBoss: 0,
       mobTier: A.mobTier(g), tierNoticeUntil: 0, fragments: [],
       variantSeen: new Set(), variantQueue: [], variantNotice: null, variantNoticeUntil: 0,
-      nextElite: g.mode.firstElite, nextSwarm: g.mode.firstSwarm, nextPressure: mortar.first,
-      swarms: 0, uid: 0, frame: 0, splits: []
+      nextElite: g.mode.firstElite, nextSwarm: g.mode.firstSwarm, nextPressure: mortar.first, nextScanner: scanner.first,
+      swarms: 0, uid: 0, frame: 0, splits: [], nextContact: 0
     };
   }
 
@@ -121,9 +132,12 @@
       y = g.camera.y + dy * (edge + margin);
     }
     // Fresh waves harden after the opening. Boss summons keep their own pacing.
-    const waveRamp = wave ? clamp((g.time - 115) / 75, 0, 1) : 0;
+    const waveRamp = wave ? lateWave(g.time) : 0;
+    const surge = wave ? lateSurge(g) : 0;
+    const speedRamp = g.mode.id === "energy" && g.map.id === "server" ? 0.58 : 0.70;
     let hp = d.hp;
-    if (mob) hp *= mob.hp * (elite ? eliteHp : 1) * (isFragment ? fragment.hp : variant?.hp ?? 1) * (1 + 0.9 * waveRamp);
+    if (mob) hp *= mob.hp * (elite ? eliteHp : 1) * (isFragment ? fragment.hp : variant?.hp ?? 1) *
+      (1 + 3.4 * waveRamp + 3.4 * surge);
     else if (g.endless) {
       const round = g.mode.endlessRound(g);
       hp = defs[(g.map?.bosses ?? A.BossTypes).at(-1)].hp * (1 + round * 0.31 + round * round * 0.04);
@@ -131,11 +145,11 @@
     const id = ++g.director.uid;
     const enemy = g.enemyPool.use({
       id, type, x, y, r: d.r * (elite ? 1.24 : 1),
-      hp, maxHp: hp, elite, boss: isBoss, mob, waveSpeed: 1 + 0.22 * waveRamp,
+      hp, maxHp: hp, elite, boss: isBoss, mob, wave, waveSpeed: 1 + speedRamp * waveRamp + 0.53 * surge,
       phase: 1, attack: 0, phaseAttack: 0, phaseReady: Infinity,
       birth: g.time, hit: 0, face: 1, vx: 0, vy: 0, pushX: 0, pushY: 0,
       sepX: 0, sepY: 0, pullX: 0, pullY: 0, aim: 0,
-      cooldown: isBoss ? 2.9 : type === "mortar" ? 0.65 : (type === "spam" ? 1.5 : 1.1) + Math.random() * 1.55,
+      cooldown: isBoss ? 2.9 : type === "mortar" || type === "scanner" ? 0.65 : (type === "spam" ? 1.5 : 1.1) + Math.random() * 1.55,
       eliteAttackAt: g.time + 1.9, eliteWindupUntil: 0,
       windup: 0, rush: 0, variant, fragment: isFragment, variantMet: false,
       armorHits: variant?.hits ?? 0, burstLeft: 0, contactSafeUntil: 0
@@ -192,7 +206,7 @@
     let waveIndex = 0;
     while (waveIndex + 1 < waves.length && pressure >= mode.waveThresholds[waveIndex + 1]) waveIndex++;
     const wave = waves[waveIndex];
-    const openingRamp = clamp((g.time - 10) / 22, 0, 1);
+    const openingRamp = clamp((g.time - 8) / 22, 0, 1);
     const rate = 2.10 + (mode.waveRates[waveIndex] - 2.10) * openingRamp;
     const spawnRate = rate + minutes * (0.15 + 0.02 * openingRamp) + Math.max(0, minutes - 15) * 0.19;
     s.credit = Math.min(3, s.credit + dt * Math.min(16, spawnRate * tier.spawn));
@@ -253,20 +267,28 @@
       const fast = waveIndex >= 4 ? "spam" : waveIndex >= 3 ? "loop" : ghosts ? "ghost" : "bug";
       for (let i = 0; i < count && g.enemyPool.items.length < limit; i++) {
         const a = flanks ? rotation + (i % 3) * TAU / 3 + (i / count - 0.5) * 1.30 : rotation + i * TAU / count;
-        const type = flanks && i % 5 === 0 ? heavy : i % 5 === 2 ? fast : "bug";
+        const type = i % 5 < (flanks ? 2 : 1) ? heavy : i % 5 < 4 ? fast : "bug";
         spawn(g, type, p.x + Math.cos(a) * distance, p.y + Math.sin(a) * distance, false, true);
       }
       if (!g.boss) g.announce(flanks ? "三面夾擊" : "小蟲包圍", "沿缺口移動，別讓怪群合攏", 2.0);
     }
     if (g.time + 1e-7 >= s.nextPressure) {
-      const max = g.time < 150 ? 1 : 2;
-      const count = g.enemyPool.items.reduce((n, e) => n + Number(e.type === "mortar"), 0);
-      if (count < max && g.enemyPool.free.length > 1) {
-        const angle = Math.random() * TAU;
-        spawn(g, "mortar", p.x + Math.cos(angle) * mortar.distance, p.y + Math.sin(angle) * mortar.distance);
-      }
+      spawnPressure(g, "mortar", mortar, g.time < 150 ? 1 : g.time < 225 ? 2 : 3);
       s.nextPressure = g.time + mortar.interval;
     }
+    if (g.time + 1e-7 >= s.nextScanner) {
+      spawnPressure(g, "scanner", scanner, g.time < 185 ? 1 : g.time < 260 ? 2 : 3);
+      s.nextScanner = g.time + scanner.interval;
+    }
+  }
+
+  function spawnPressure(g, type, attack, limit) {
+    if (g.enemyPool.free.length <= 1) return;
+    const count = g.enemyPool.items.reduce((n, e) => n + Number(e.type === type), 0);
+    if (count >= limit) return;
+    const p = g.player;
+    const angle = Math.random() * TAU;
+    spawn(g, type, p.x + Math.cos(angle) * attack.distance, p.y + Math.sin(angle) * attack.distance);
   }
 
   function bullet(g, x, y, angle, speed, type, radius, damage, owner = 0, life = 5.2) {
@@ -466,13 +488,36 @@
     e.cooldown = Math.max(0, e.cooldown - dt);
     if (dist <= mortar.range && e.cooldown === 0 && g.warnings.free.length > 12) {
       const p = g.player;
-      warning(g, e, "mortar-zone", p.x, p.y, mortar.radius, aim + Math.PI, mortar.delay, mortar.damage * e.mob.dmg);
-      e.cooldown = mortar.recovery;
+      const ramp = lateWave(g.time);
+      const classic = g.mode.id === "classic";
+      const spread = classic ? clamp((g.time - 195) / 115, 0, 1) : 0;
+      const radius = mortar.radius + 45 * spread;
+      const shot = warning(g, e, "mortar-zone", p.x, p.y, radius, aim + Math.PI, mortar.delay,
+        (mortar.damage + 22 * ramp) * e.mob.dmg);
+      shot.linger = mortar.linger + 1.75 * spread;
+      e.cooldown = mortar.recovery - 1.6 * ramp;
       queueEncounter(g, defs[e.type]);
       g.sound("warning");
     }
     if (dist < 260) return -0.38;
     return dist < 330 ? 0.12 : 1;
+  }
+
+  function scannerAction(g, e, dt, aim, dist) {
+    if (!g.director.variantSeen.has(e.type) && visible(g, e)) queueEncounter(g, defs[e.type]);
+    e.cooldown = Math.max(0, e.cooldown - dt);
+    if (dist <= scanner.range && e.cooldown === 0 && g.warnings.free.length > 12) {
+      const p = g.player;
+      const ramp = lateWave(g.time);
+      const charge = clamp((g.time - 153) / 28, 0, 1);
+      warning(g, e, "scanner-line", p.x, p.y, scanner.length, aim, scanner.delay,
+        (scanner.damage + 30 * charge + 14 * ramp) * e.mob.dmg);
+      e.cooldown = scanner.recovery - 4.1 * ramp;
+      queueEncounter(g, defs[e.type]);
+      g.sound("warning");
+    }
+    if (dist < 205) return -0.25;
+    return dist < 275 ? 0.18 : 1;
   }
 
   function eliteAction(g, e, dist) {
@@ -516,6 +561,7 @@
         continue;
       }
       if (e.type === "mortar") speed *= mortarAction(g, e, dt, aim, dist);
+      else if (e.type === "scanner") speed *= scannerAction(g, e, dt, aim, dist);
       if (e.fragment) speed *= fragment.speed;
       if (v?.windup) {
         variantAction(g, e, dt, aim, dist);
@@ -547,7 +593,7 @@
         }
         if (e.cooldown <= 0) {
           e.cooldown = 2.7;
-          e.rush = 0.69;
+          e.rush = spamRush.duration;
         } else if (e.windup > 0) {
           speed *= 0.42;
         }
@@ -560,7 +606,7 @@
       if (e.rush > 0) {
         e.rush -= dt;
         heading = e.aim;
-        speed = charging ? v.speed * e.mob.speed : speed * (e.boss ? 1.55 : 2.52);
+        speed = charging ? v.speed * e.mob.speed : speed * (e.boss ? 1.55 : spamRush.speed);
       }
 
       if ((s.frame + e.id) % 4 === 0) {
@@ -603,7 +649,11 @@
   }
 
   function lineHazard(type) {
-    return type === "line" || type === "packet-beam" || type === "power-surge";
+    return type === "line" || type === "packet-beam" || type === "power-surge" || type === "scanner-line";
+  }
+
+  function lineHalfWidth(type) {
+    return type === "scanner-line" ? scanner.halfWidth : 20;
   }
 
   function activateNode(g, w) {
@@ -638,7 +688,7 @@
       w.life -= dt;
       if (w.life > 0) continue;
       if (w.type === "mortar-zone") {
-        if (w.life < -mortar.linger) {
+        if (w.life < -w.linger) {
           g.warnings.remove(w);
           continue;
         }
@@ -670,7 +720,7 @@
       const dx = p.x - w.x;
       const dy = p.y - w.y;
       const hit = lineHazard(w.type) ?
-        Math.abs(dy * Math.cos(w.angle) - dx * Math.sin(w.angle)) < 20 + p.r &&
+        Math.abs(dy * Math.cos(w.angle) - dx * Math.sin(w.angle)) < lineHalfWidth(w.type) + p.r &&
         Math.abs(dx * Math.cos(w.angle) + dy * Math.sin(w.angle)) < w.size + p.r :
         w.type === "safe-zone" ? dx * dx + dy * dy > w.size ** 2 : dx * dx + dy * dy < (w.size + p.r) ** 2;
       if (hit) g.hurt(w.damage);
@@ -681,8 +731,11 @@
       if (p.invuln > 0) break;
       if (e.fragment && g.time - e.birth < fragment.safeTime) continue;
       if (e.contactSafeUntil > g.time) continue;
+      if (!e.boss && g.time < g.director.nextContact) continue;
       if ((e.x - p.x) ** 2 + (e.y - p.y) ** 2 < (p.r + e.r * 0.87) ** 2) {
         g.hurt(defs[e.type].damage * (e.elite ? 1.35 : 1) * (e.mob?.dmg ?? 1) * (e.fragment ? fragment.dmg : e.variant?.dmg ?? 1));
+        // Give new runs room to recover from accidental body contact.
+        if (!e.boss) g.director.nextContact = g.time + 24 * clamp((171 - g.time) / 71, 0, 1);
       }
     }
   }
@@ -692,13 +745,17 @@
     const { type, x, y, elite, boss } = e;
     const d = defs[type];
     if (elite) clearHazards(g, e.id);
-    g.spawnLoot("gem", x, y, d.xp * (elite ? 3 : 1) * (e.variant?.xp ?? 1));
+    // Denser classic waves should yield more targets without filling every weapon slot early.
+    const waveXp = e.wave && g.mode.id === "classic" ? 1 - 0.55 * lateWave(g.time) : 1;
+    g.spawnLoot("gem", x, y, d.xp * (elite ? 3 : 1) * (e.variant?.xp ?? 1) * waveXp);
     if (elite || boss) {
       g.spawnLoot("chest", x + 21, y + 12, 1);
     } else {
       const roll = Math.random();
+      const coffeeTaper = g.mode.id === "energy" && g.map.id === "server" ? 0.43 : 0.68;
+      const coffeeChance = 0.0132 * (1 - coffeeTaper * lateWave(g.time));
       if (roll < 0.0038) g.spawnLoot("magnet", x, y + 16, 1);
-      else if (roll < 0.017) g.spawnLoot("coffee", x, y + 16, 1);
+      else if (roll < 0.0038 + coffeeChance) g.spawnLoot("coffee", x, y + 16, 1);
     }
     if (e.variant?.fragments) {
       const queue = g.director.fragments;
@@ -720,6 +777,8 @@
     g.director.opening = newTime < openingTime;
     g.director.nextElite = newTime + 18;
     g.director.nextPressure = Math.max(mortar.first, newTime + 3);
+    g.director.nextScanner = Math.max(scanner.first, newTime + 6);
+    g.director.nextContact = 0;
     if (g.mode.jump?.(g, newTime)) retireBoss(g);
   }
 
@@ -798,7 +857,7 @@
     const color = isMortar ? mortar.color : eliteShock.color;
     ctx.strokeStyle = ctx.fillStyle = color;
     ctx.lineWidth = w.fired ? 3.6 : 3;
-    ctx.globalAlpha = w.fired ? (isMortar ? 0.9 - 0.27 * clamp(-w.life / mortar.linger, 0, 1) :
+    ctx.globalAlpha = w.fired ? (isMortar ? 0.9 - 0.27 * clamp(-w.life / w.linger, 0, 1) :
       clamp(1 + w.life / 0.24, 0, 1)) : 0.62 + progress * 0.3;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, TAU);
@@ -840,17 +899,22 @@
       ctx.save();
       ctx.translate(w.x, w.y);
       ctx.rotate(w.angle);
-      ctx.strokeStyle = ctx.fillStyle = serverWarnings[w.type] ?? dangerColor;
+      ctx.strokeStyle = ctx.fillStyle = w.type === "scanner-line" ? scanner.color : serverWarnings[w.type] ?? dangerColor;
       ctx.lineWidth = fired ? 4 : 2.5;
       ctx.globalAlpha = fired ? clamp(0.83 + w.life / (w.type === "heat-ring" ? 2.1 : 0.25), 0, 0.83) : 0.36 + progress * 0.36;
+      if (!fired && w.type === "scanner-line") {
+        ctx.lineWidth = 3;
+        ctx.globalAlpha = 0.64 + progress * 0.27;
+      }
       if (!fired) ctx.setLineDash(dashes);
       if (w.type === "mortar-zone" || w.type === "elite-shock") {
         drawPressureWarning(ctx, w, foreground, progress);
       } else if (lineHazard(w.type)) {
-        if (foreground) ctx.strokeRect(-w.size, -20, w.size * 2, 40);
+        const halfWidth = lineHalfWidth(w.type);
+        if (foreground) ctx.strokeRect(-w.size, -halfWidth, w.size * 2, halfWidth * 2);
         else {
           ctx.globalAlpha *= fired ? 0.66 : 0.31;
-          ctx.fillRect(-w.size, -20, w.size * 2, 40);
+          ctx.fillRect(-w.size, -halfWidth, w.size * 2, halfWidth * 2);
         }
       } else if (w.type === "heat-ring" || w.type === "link-node" || w.type === "safe-zone") {
         if (foreground && w.type === "link-node" && !fired) {
@@ -878,7 +942,10 @@
       if (e.windup <= 0 && !e.burstLeft) continue;
       const v = e.variant;
       const reach = v?.windup ? attackReach(e) : 0;
-      if (Math.abs(e.x - x) > halfW + reach || Math.abs(e.y - y) > halfH + reach) continue;
+      const rushReach = !reach && e.type === "spam" ?
+        defs.spam.speed * (e.elite ? 1.09 : 1) * e.mob.speed * e.waveSpeed * spamRush.speed * spamRush.duration : 0;
+      const drawReach = Math.max(reach, rushReach);
+      if (Math.abs(e.x - x) > halfW + drawReach || Math.abs(e.y - y) > halfH + drawReach) continue;
       const directional = e.type === "spam" || e.type === "popup" || e.type === "zombie" || (e.type === "blue" && e.phase === 1);
       ctx.save();
       ctx.translate(e.x, e.y);
@@ -903,7 +970,7 @@
       } else if (directional) {
         ctx.rotate(e.aim);
         ctx.moveTo(e.r + 4, 0);
-        ctx.lineTo(e.r + (e.boss ? 104 : 62), 0);
+        ctx.lineTo(e.r + (rushReach || (e.boss ? 104 : 62)), 0);
         if (e.type === "zombie") {
           const angle = (e.phase + 2) * 0.15;
           for (const side of [-1, 1]) {

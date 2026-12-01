@@ -15,10 +15,12 @@ const [output, ...characters] = args.filter(arg => !arg.startsWith("--"));
 const option = name => args.find(arg => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const revision = option("revision");
 const afk = args.includes("--afk");
+const afkSmart = args.includes("--afk-smart");
 const casual = args.includes("--casual");
 const reportOnly = args.includes("--report-only");
 const parkAfter = option("park-after") === undefined ? null : Number(option("park-after"));
-const stationary = afk || parkAfter !== null;
+const standStill = afk || afkSmart;
+const stationary = standStill || parkAfter !== null;
 const requestedMode = option("mode") || (stationary ? "both" : undefined);
 const requestedMap = option("map") || (stationary ? "both" : "office");
 const recordServerBaseline = args.includes("--record-server-baseline");
@@ -30,8 +32,10 @@ const steerEvery = casual ? 36 : 12;
 const bulletRange = casual ? 110 : 160;
 const limit = openingOnly ? 120 : 960;
 const only = characters.map(Number);
-if (afk && (casual || openingOnly)) throw new Error("--afk runs independently of --casual and --opening-only");
-if (parkAfter !== null && (!(parkAfter > 0 && parkAfter < limit) || afk || casual || openingOnly)) {
+if ((afk && afkSmart) || (standStill && (casual || openingOnly))) {
+  throw new Error("Choose either --afk or --afk-smart independently of --casual and --opening-only");
+}
+if (parkAfter !== null && (!(parkAfter > 0 && parkAfter < limit) || standStill || casual || openingOnly)) {
   throw new Error("--park-after requires a positive time within the main run and uses standard steering before parking");
 }
 if (requestedMode && !["energy", "classic", "both"].includes(requestedMode)) throw new Error("Unsupported mode: " + requestedMode);
@@ -58,6 +62,7 @@ function readSources(fromRevision) {
 const sources = readSources(revision);
 const bossBaselineRevision = "92e73d5";
 const serverBaselineFile = path.join(__dirname, "fixtures", "boss-server.json");
+const smartPerks = Object.freeze({ hp: 3, attack: 4, pickup: 4, xp: 3, revive: 1 });
 
 function instance(seed, dimensions, storage = new Map(), scripts = sources) {
   const [width, height] = dimensions;
@@ -70,7 +75,7 @@ function instance(seed, dimensions, storage = new Map(), scripts = sources) {
     performance: { now: () => 0 }
   });
   sandbox.window = sandbox;
-  vm.runInContext(`let seed = ${seed};
+  vm.runInContext(`const Math = globalThis.Math; let seed = ${seed};
     Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);`, sandbox);
   for (const { file, source } of scripts) vm.runInContext(source, sandbox, { filename: file });
   sandbox.AOS.UI = { init: () => ({ render() {}, update() {} }) };
@@ -130,7 +135,20 @@ function serverWarningPenalty(w, x, y, playerRadius) {
 }
 
 function pressureWarningPenalty(w, p, dx, dy) {
-  // Score where this input would take us before the warning expires or we can react again.
+  // The scanner's visible rectangle is already fixed when its countdown begins.
+  if (w.type === "scanner-line") {
+    const horizon = Math.min(.75, Math.max(tick, w.life));
+    const x = p.x + dx * p.stats.speed * horizon - w.x;
+    const y = p.y + dy * p.stats.speed * horizon - w.y;
+    const cos = Math.cos(w.angle);
+    const sin = Math.sin(w.angle);
+    const along = x * cos + y * sin;
+    const across = y * cos - x * sin;
+    const pastEnds = Math.max(0, Math.abs(along) - w.size);
+    const pastSides = Math.max(0, Math.abs(across) - 25);
+    return Math.max(0, 1 - Math.hypot(pastEnds, pastSides) / (p.r + 22)) * 6;
+  }
+  // Score the projected position around impact or the next chance to change course.
   const horizon = w.fired ? .21 : Math.min(.75, Math.max(.21, w.life));
   const distance = Math.hypot(p.x + dx * p.stats.speed * horizon - w.x, p.y + dy * p.stats.speed * horizon - w.y);
   return Math.max(0, 1 - distance / (w.size + p.r + 22)) * 6;
@@ -156,7 +174,7 @@ function steer(game, seed) {
   const bullets = game.enemyBullets.items.filter(e => (e.x - p.x) ** 2 + (e.y - p.y) ** 2 < bulletRange ** 2);
   const warnings = game.map?.id === "server" ? game.warnings.items.filter(w => w.owner === game.boss?.id) : [];
   const pressureWarnings = game.warnings.items.filter(w => {
-    if (w.type !== "mortar-zone" && (w.type !== "elite-shock" || w.fired)) return false;
+    if (w.type !== "mortar-zone" && (w.fired || (w.type !== "elite-shock" && w.type !== "scanner-line"))) return false;
     return Math.abs(w.x - game.camera.x) <= game.width / (2 * game.zoom) + w.size &&
       Math.abs(w.y - game.camera.y) <= game.height / (2 * game.zoom) + w.size;
   });
@@ -188,14 +206,16 @@ function steer(game, seed) {
 }
 
 function replay(seed, character, map, mode, dimensions) {
-  const { game, A, clock } = instance(seed, dimensions);
+  const storage = afkSmart ? new Map([[smartSaveKey, JSON.stringify(smartSave)]]) : new Map();
+  const { game, A, clock } = instance(seed, dimensions, storage);
   let ms = 1;
   clock.now = () => ms;
   game.start(character, mode, map);
   if (game.mode && game.mode.id !== mode) throw new Error("Game started in the wrong mode: " + game.mode.id);
   if (game.map && game.map.id !== map) throw new Error("Game started on the wrong map: " + game.map.id);
   const expected = game.map?.bosses ?? ["blue", "zombie", "prod"];
-  let parkedAt = afk ? { x: game.player.x, y: game.player.y, time: game.time } : null;
+  if (afkSmart) assert.deepEqual({ ...game.runPerks }, smartPerks, "Smart replay loaded the shop perks");
+  let parkedAt = standStill ? { x: game.player.x, y: game.player.y, time: game.time } : null;
   const damage = game.damage.bind(game);
   const stages = {};
   const variantCounts = A.EnemyVariantDefs && Object.fromEntries(Object.keys(A.EnemyVariantDefs).map(id => [id, { met: 0, killed: 0 }]));
@@ -234,6 +254,9 @@ function replay(seed, character, map, mode, dimensions) {
       steer(game, seed);
     }
     game.update(tick);
+    if (parkedAt && (game.player.x !== parkedAt.x || game.player.y !== parkedAt.y)) {
+      throw new Error("Stationary replay moved");
+    }
   };
   const chooseReward = () => {
     ms += 1000;
@@ -330,6 +353,7 @@ function replay(seed, character, map, mode, dimensions) {
     seed, character, name: A.Characters[character].name, state: game.state, seconds: game.time,
     kills: game.kills, level: game.player.level, energyPct: hasEnergy ? game.energyPct : null, firstKillEnergy,
     ...(parkAfter !== null && { parkedAtSeconds: parkedAt?.time ?? null }),
+    ...(afkSmart && { evolutions: Object.keys(game.player.weapons).filter(id => game.player.weapons[id].evolved) }),
     pacing, levelsByHalf, midpointSeconds, prompts, promptsAt8, bossFights, bossKills: game.bossKills,
     finalHpPercent: 100 * game.player.hp / game.player.maxHp, minimumAfter8Hp, minimumLateBossHp,
     ...(A.mobTier && { pressureByTier }),
@@ -359,7 +383,6 @@ function replay(seed, character, map, mode, dimensions) {
     };
     assert.ok(["survived", "gameover"].includes(run.endless.state), "Unexpected endless outcome");
   }
-  if (parkedAt) assert.deepEqual([game.player.x, game.player.y], [parkedAt.x, parkedAt.y], "Stationary replay stayed in place");
   return run;
 }
 
@@ -378,6 +401,7 @@ function bossSnapshot(map, mode, dimensions, scripts) {
     // Isolate the boss's behavior while using the real director for its spawn.
     game.director.opening = false;
     game.director.nextElite = game.director.nextSwarm = game.director.nextPressure = Infinity;
+    game.director.nextScanner = Infinity;
     A.Enemies.schedule(game, 0);
     const e = game.boss;
     assert.equal(e?.type, (game.map?.bosses ?? A.BossTypes)[index % 3]);
@@ -464,6 +488,7 @@ function rulesProbe(map, mode, dimensions) {
   const setProgress = value => classic ? game.setTime(value) : game.setEnergy(value);
   const schedule = () => {
     game.director.nextPressure = Infinity;
+    game.director.nextScanner = Infinity;
     A.Enemies.schedule(game, 0);
   };
   const fights = [];
@@ -691,6 +716,13 @@ function scenario(map, mode, name, dimensions, verifyRules) {
       secondsFromParkToDeath: distribution(parkedDeaths.map(run => run.seconds - run.parkedAtSeconds))
     };
   }
+  if (standStill) {
+    summary.standStill = {
+      aliveAt120: runs.filter(run => run.seconds >= 120).length,
+      aliveAt240: runs.filter(run => run.seconds >= 240).length,
+      ...(afkSmart && { evolvedWeapons: distribution(runs.map(run => run.evolutions.length)) })
+    };
+  }
   if (runs[0]?.variants) {
     summary.variants = Object.fromEntries(Object.keys(runs[0].variants).map(id => [id, {
       met: distribution(runs.map(run => run.variants[id].met)),
@@ -719,15 +751,19 @@ function balanceMisses(scenarios) {
   const misses = [];
   for (const { map, mode, viewport, summary, runs } of scenarios) {
     const name = `${map}/${mode}/${viewport}`;
-    if (afk) {
-      if (summary.deaths !== runs.length) misses.push(`${name} AFK deaths ${summary.deaths}/${runs.length}, expected all runs`);
-      if (mode === "classic" && summary.deathSeconds.median > 240) {
-        misses.push(`${name} AFK median death ${summary.deathSeconds.median}s exceeds 240s`);
-      }
-      continue;
-    }
     if (!(summary.firstLevelUpSeconds.median <= 9)) {
       misses.push(`${name} median first level-up ${summary.firstLevelUpSeconds.median ?? "missing"}s exceeds 9s`);
+    }
+    if (standStill) {
+      const label = afkSmart ? "AFK-smart" : "AFK";
+      const { min, median, max } = summary.deathSeconds;
+      if (summary.deaths !== runs.length) misses.push(`${name} ${label} deaths ${summary.deaths}/${runs.length}, expected all runs`);
+      if (min < 60) misses.push(`${name} ${label} earliest death ${min}s is below 60s`);
+      if (afk && (median < 145 || median > 185)) {
+        misses.push(`${name} ${label} median death ${median}s is outside tolerance for 150–180s`);
+      }
+      if (max > 240) misses.push(`${name} ${label} latest death ${max}s exceeds 240s`);
+      continue;
     }
     // A full 15-run sample is quantized in 6.7-point steps.
     const [minimum, maximum] = casual ? [5, 9] : [9, 13];
@@ -739,6 +775,26 @@ function balanceMisses(scenarios) {
 }
 
 const { A, game } = instance(seeds[0], viewports.portrait);
+const smartSaveKey = A.Save?.key;
+let smartSave;
+let smartCost;
+if (afkSmart) {
+  if (!A.Shop || !A.Maps || !smartSaveKey) throw new Error("--afk-smart requires a game with shop perks and map saves");
+  // Fund only regular shop purchases and character unlocks used by this profile.
+  smartCost = Object.entries(smartPerks).reduce((total, [id, level]) => {
+    const perk = A.Shop.find(item => item.id === id);
+    assert.ok(perk && level <= perk.max, `Invalid smart replay shop level for ${id}`);
+    return total + perk.cost * level * (level + 1) / 2;
+  }, A.Characters.reduce((total, character) => total + character.cost, 0));
+  game.grantMeta(smartCost);
+  for (const [id, level] of Object.entries(smartPerks)) {
+    for (let purchase = 0; purchase < level; purchase++) assert.ok(game.purchase(id), `Could not purchase ${id}`);
+  }
+  for (const [index, character] of A.Characters.entries()) if (character.cost) assert.ok(game.unlock(index));
+  game.dismissTutorial();
+  assert.equal(game.save.points, 0);
+  smartSave = game.save;
+}
 const availableModes = A.Modes ? ["classic", "energy"] : [Number.isFinite(game.energyPct) ? "energy" : "classic"];
 const modes = requestedMode === "both" ? ["classic", "energy"] : [requestedMode || game.mode?.id || availableModes[0]];
 for (const mode of modes) if (!availableModes.includes(mode)) throw new Error("Selected revision does not support " + mode);
@@ -772,23 +828,24 @@ const scenarios = maps.flatMap(map => modes.flatMap(mode => names.map(name => sc
 const misses = balanceMisses(scenarios);
 let steering = casual ? "600ms checks, 110-unit bullet scan" : "200ms checks, 160-unit bullet scan";
 if (parkAfter !== null) steering += ` for ${parkAfter}s, then stationary with normal reward selection`;
-if (afk) steering = "stationary with normal reward selection";
+if (standStill) steering = "stationary with the standard bot's reward selection";
 let afkSummary;
-if (afk) {
+if (standStill) {
   const runs = scenarios.flatMap(scenario => scenario.runs);
   const deaths = runs.filter(run => run.state === "gameover");
   afkSummary = { runs: runs.length, deaths: deaths.length, deathSeconds: distribution(deaths.map(run => run.seconds)) };
 }
 const report = {
   steering,
-  initialSave: "empty", damageEnabled: true, maxSeconds: limit, revision: revision || null,
-  tickSeconds: tick, seeds, openingOnly, mainOnly, afk, parkAfter, balanceMisses: misses,
+  initialSave: smartSave ? { version: smartSave.version, perks: smartPerks, unlocked: smartSave.unlocked, spentPoints: smartCost } : "empty",
+  damageEnabled: true, maxSeconds: limit, revision: revision || null,
+  tickSeconds: tick, seeds, openingOnly, mainOnly, afk, afkSmart, parkAfter, balanceMisses: misses,
   ...(afkSummary && { afkSummary }),
   ...(bossRegression && { bossRegression }),
   ...(serverBossRegression && { serverBossRegression }),
   ...(scenarios.length === 1 ? scenarios[0] : { scenarios })
 };
 if (output) fs.writeFileSync(path.join(root, "_codex", "test", path.basename(output)), JSON.stringify(report, null, 2) + "\n");
-if (afkSummary) console.log(`AFK: ${afkSummary.deaths}/${afkSummary.runs} deaths, median ${afkSummary.deathSeconds.median ?? "-"}s`);
+if (afkSummary) console.log(`${afkSmart ? "AFK-smart" : "AFK"}: ${afkSummary.deaths}/${afkSummary.runs} deaths, median ${afkSummary.deathSeconds.median ?? "-"}s`);
 for (const miss of misses) console.error(miss);
 if (misses.length && !reportOnly) process.exitCode = 1;

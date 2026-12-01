@@ -12,7 +12,7 @@
   const BossTypes = Maps.office.bosses;
   const laterWaveRates = [4.75, 5.65, 6.60];
   const classicSwarmStart = 110;
-  const classicSwarmStep = 85;
+  const classicSwarmStep = 60;
   const energySwarmStart = 8;
   const energySwarmStep = 9;
 
@@ -24,7 +24,7 @@
   const Energy = {
     perPercent: 10000,
     full: 1000000,
-    normal: { bug: 140, ghost: 220, syntax: 400, leak: 300, leakling: 140, loop: 280, popup: 340, spam: 400, crash: 520, packet: 140, mortar: 360 },
+    normal: { bug: 140, ghost: 220, syntax: 400, leak: 300, leakling: 140, loop: 280, popup: 340, spam: 400, crash: 520, packet: 140, mortar: 360, scanner: 380 },
     eliteMultiplier: 12,
     finalNormalScale: 0.15,
     milestones: [

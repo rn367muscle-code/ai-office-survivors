@@ -1,0 +1,374 @@
+{
+  "name": "desktop",
+  "map": "office",
+  "mode": "classic",
+  "width": 1280,
+  "height": 800,
+  "checks": [
+    "01-title",
+    "01a-mode-selector",
+    "44px-mode-selector-by-pointer-and-keyboard-persists-after-navigation",
+    "02-character",
+    "03-shop",
+    "collection-explains-both-modes-and-switching",
+    "04-collection",
+    "05-settings",
+    "tutorial-explains-selected-mode",
+    "natural-first-wave-level-up-and-first-minute",
+    "mode-name-and-milestones-fit-hud",
+    "hud-keyboard-and-settings-speed-cycle",
+    "fixed-step-and-single-draw-at-all-speeds",
+    "06-gameplay",
+    "sub-step-cap-drops-backlog-and-reduces-quality",
+    "accelerated-projectile-collision-without-tunneling",
+    "2x-visibility-pause-freezes-logic",
+    "07-pause",
+    "08-levelup",
+    "pause-preserves-level-up",
+    "chained-draft-double-activation",
+    "09a-chest-opening",
+    "09-four-choices",
+    "classic-time-gates-5-minute-boss-and-hud-marker",
+    "synthesized-title-battle-boss-and-audio-settings",
+    "10-boss",
+    "10a-threat",
+    "threat-toast-and-boss-announcement-visible-together",
+    "11-gameover",
+    "12-restart",
+    "10-and-15-minute-bosses-replace-and-clear-hazards",
+    "15-minute-final-boss-gates-classic-victory",
+    "boss-freezes-through-chest-and-pause",
+    "13-victory",
+    "classic-endless-spawns-stronger-bosses-every-five-minutes",
+    "mode-specific-records-and-speed-persist",
+    "autostart-mode-character-debug-and-shop-hooks",
+    "stale-tab-preserves-points-and-settings",
+    "restart-interrupts-chest-animation",
+    "reduced-motion-chest-is-immediate",
+    "every-main-threat-gate-and-spawn-time-tier",
+    "tier-seven-spawn-hp-contact-and-projectile-scaling",
+    "threat-toast-expires-and-hud-keeps-current-tier",
+    "variants-gated-at-tier-four-and-gain-chance-and-cap-in-endless",
+    "variant-fields-reset-on-pool-reuse"
+  ],
+  "console": [],
+  "titleLayout": {
+    "stageHeight": 192,
+    "artHeight": 190,
+    "footerBottom": 789
+  },
+  "gameplay": {
+    "seconds": 60.01666666666454,
+    "enemies": 14,
+    "kills": 145,
+    "spawned": 159,
+    "fps": 60.006658678980976,
+    "firstSpawn": 0.4833333333333333,
+    "firstLevel": 8.149999999999984,
+    "firstChoices": [
+      "weapon",
+      "weapon",
+      "weapon"
+    ]
+  },
+  "hudLayout": {
+    "speedWidth": 52,
+    "speedHeight": 44,
+    "progressWidth": 359.125,
+    "fits": true,
+    "ticks": [
+      300,
+      600,
+      900
+    ],
+    "mode": "經典時間制",
+    "timer": "01:00",
+    "energy": null
+  },
+  "speedSamples": [
+    {
+      "speed": 1,
+      "fps": 60.00480038403083,
+      "updates": 74,
+      "draws": 75,
+      "invalidDt": 0,
+      "largest": 2,
+      "cap": 6,
+      "logicSteps": 74,
+      "capHits": 0,
+      "p95Ms": 16.700000000004366,
+      "maxFrameMs": 16.80000000000291,
+      "states": [
+        "playing"
+      ],
+      "minimumEnemies": 13,
+      "averageEnemies": 14.133333333333333,
+      "peakVariants": 0,
+      "peakFragments": 0,
+      "peakBurstBullets": 0,
+      "peakElites": 0,
+      "peakMortars": 0,
+      "peakScanners": 0,
+      "peakMortarWarnings": 0,
+      "peakScannerWarnings": 0,
+      "frameStepRatio": 0.9867456063151737,
+      "stepsPerFrame": 0.9866666666666667,
+      "simulationRatio": 0.9867456063151737
+    },
+    {
+      "speed": 1.5,
+      "fps": 60,
+      "updates": 113,
+      "draws": 75,
+      "invalidDt": 0,
+      "largest": 2,
+      "cap": 6,
+      "logicSteps": 113,
+      "capHits": 0,
+      "p95Ms": 16.799999999995634,
+      "maxFrameMs": 16.80000000000291,
+      "states": [
+        "playing"
+      ],
+      "minimumEnemies": 14,
+      "averageEnemies": 15.8,
+      "peakVariants": 0,
+      "peakFragments": 0,
+      "peakBurstBullets": 0,
+      "peakElites": 0,
+      "peakMortars": 0,
+      "peakScanners": 0,
+      "peakMortarWarnings": 0,
+      "peakScannerWarnings": 0,
+      "frameStepRatio": 1.5066666666666668,
+      "stepsPerFrame": 1.5066666666666666,
+      "simulationRatio": 1.5066666666666668
+    },
+    {
+      "speed": 2,
+      "fps": 60.004800384031,
+      "updates": 150,
+      "draws": 75,
+      "invalidDt": 0,
+      "largest": 2,
+      "cap": 6,
+      "logicSteps": 150,
+      "capHits": 0,
+      "p95Ms": 16.700000000004366,
+      "maxFrameMs": 16.80000000000291,
+      "states": [
+        "playing"
+      ],
+      "minimumEnemies": 16,
+      "averageEnemies": 16.813333333333333,
+      "peakVariants": 0,
+      "peakFragments": 0,
+      "peakBurstBullets": 0,
+      "peakElites": 0,
+      "peakMortars": 0,
+      "peakScanners": 0,
+      "peakMortarWarnings": 0,
+      "peakScannerWarnings": 0,
+      "frameStepRatio": 2.0001600128010333,
+      "stepsPerFrame": 2,
+      "simulationRatio": 2.0001600128010333
+    }
+  ],
+  "cappedFrames": {
+    "hits": 8,
+    "steps": [
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6
+    ],
+    "after": 2,
+    "cap": 6,
+    "initialQuality": 1,
+    "finalQuality": 0.8779992251075492
+  },
+  "firstBoss": {
+    "before": null,
+    "type": "blue",
+    "birth": 300,
+    "state": "playing",
+    "maxHp": 5200
+  },
+  "classicMilestones": [
+    {
+      "before": "blue",
+      "type": "zombie",
+      "birth": 600,
+      "state": "playing",
+      "maxHp": 12500
+    },
+    {
+      "before": "zombie",
+      "type": "prod",
+      "birth": 900,
+      "state": "playing",
+      "maxHp": 24500
+    }
+  ],
+  "victory": {
+    "time": 909.7333333333245,
+    "energy": 0,
+    "stats": [
+      "通關時間",
+      "等級",
+      "擊倒數",
+      "獲得算力點數"
+    ]
+  },
+  "endless": [
+    {
+      "before": null,
+      "type": "blue",
+      "birth": 1200,
+      "state": "playing",
+      "maxHp": 33075
+    },
+    {
+      "before": "blue",
+      "type": "zombie",
+      "birth": 1500,
+      "state": "playing",
+      "maxHp": 43610
+    }
+  ],
+  "threat": {
+    "initial": 1,
+    "initialDamage": 1,
+    "hits": [
+      {
+        "before": 1,
+        "at": 2
+      },
+      {
+        "before": 2,
+        "at": 3
+      },
+      {
+        "before": 3,
+        "at": 4
+      },
+      {
+        "before": 4,
+        "at": 5
+      },
+      {
+        "before": 5,
+        "at": 6
+      },
+      {
+        "before": 6,
+        "at": 7
+      }
+    ],
+    "retainedTier": 1,
+    "rate": 12.3525,
+    "normal": {
+      "type": "popup",
+      "elite": false,
+      "hp": 1225.8135,
+      "maxHp": 1225.8135,
+      "projectile": 30.3,
+      "contact": 30.299999999999997
+    },
+    "elite": {
+      "type": "popup",
+      "elite": true,
+      "hp": 1681.5,
+      "maxHp": 1681.5,
+      "projectile": 30.3,
+      "contact": 40.905
+    }
+  },
+  "variants": {
+    "early": [
+      [
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null
+      ]
+    ],
+    "samples": [
+      {
+        "id": "armor",
+        "tier": 4,
+        "hp": 155.67552000000003,
+        "baseHp": 144.144,
+        "xp": 0.5625,
+        "energy": 0
+      },
+      {
+        "id": "dash",
+        "tier": 4,
+        "hp": 152.79264,
+        "baseHp": 144.144,
+        "xp": 0.5399999999999999,
+        "energy": 0
+      },
+      {
+        "id": "split",
+        "tier": 4,
+        "hp": 152.79264,
+        "baseHp": 144.144,
+        "xp": 0.5399999999999999,
+        "energy": 0
+      },
+      {
+        "id": "burst",
+        "tier": 4,
+        "hp": 155.67552000000003,
+        "baseHp": 144.144,
+        "xp": 0.5625,
+        "energy": 0
+      }
+    ],
+    "resetFields": true,
+    "tierFourCap": 8,
+    "chanceFour": false,
+    "chanceSix": true,
+    "tier": 11,
+    "chanceEndless": true,
+    "endlessCap": 18,
+    "boss": {
+      "type": "prod",
+      "hp": 24500,
+      "variant": false,
+      "fragment": false
+    },
+    "finalEnergy": 0
+  },
+  "failure": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n0.5625 !== 1.25\n\n    at check (D:\\GAME\\survivors-web-work\\tools\\headless-check.cjs:1971:14)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async main (D:\\GAME\\survivors-web-work\\tools\\headless-check.cjs:2490:46)",
+  "lastState": {
+    "state": "playing",
+    "time": 900,
+    "reward": "",
+    "level": 1,
+    "energy": 0,
+    "speed": 2,
+    "boss": "prod"
+  },
+  "browserDiagnostics": [
+    "[3464:20988:1201/221253.915:ERROR:chrome\\installer\\util\\google_update_settings_win.cc:272] Failed opening key Software\\Google\\Update\\ClientStateMedium\\{8A69D345-D564-463c-AFF1-A69D9E530F96} to set usagestats; result: 5"
+  ]
+}

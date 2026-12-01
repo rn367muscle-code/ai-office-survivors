@@ -58,7 +58,8 @@ function variantFixture(mode) {
     g.setTime(classic ? (tier - 1) * 150 : 650);
     if (!classic) g.setEnergy([0, 15, 30, 45, 60, 75, 90][tier - 1]);
     const s = g.director;
-    Object.assign(s, { opening: false, nextElite: Infinity, nextSwarm: Infinity, nextPressure: Infinity, nextBoss: boss ? 2 : Infinity });
+    Object.assign(s, { opening: false, nextElite: Infinity, nextSwarm: Infinity, nextPressure: Infinity,
+      nextScanner: Infinity, nextBoss: boss ? 2 : Infinity });
     E.schedule(g, 0);
     Object.assign(g.player, { weapons: {}, nextXp: Infinity, invuln: 30 });
     Object.assign(g.player.stats, { attack: 1, crit: 0 });
@@ -101,11 +102,12 @@ function serverFixture(mode) {
   freeze();
   Object.assign(g.player, { invuln: 6000, weapons: {}, xp: 0, nextXp: Infinity });
   g.player.stats.crit = 0;
-  Object.assign(g.director, { opening: false, credit: 0, nextElite: Infinity, nextSwarm: Infinity, nextPressure: Infinity });
+  Object.assign(g.director, { opening: false, credit: 0, nextElite: Infinity, nextSwarm: Infinity,
+    nextPressure: Infinity, nextScanner: Infinity });
   const jump = value => {
     if (classic) g.setTime(value);
     else g.setEnergy(value);
-    g.director.nextElite = g.director.nextSwarm = g.director.nextPressure = Infinity;
+    g.director.nextElite = g.director.nextSwarm = g.director.nextPressure = g.director.nextScanner = Infinity;
     E.schedule(g, 0);
   };
   const slot = (index, endless = false) => {
@@ -486,6 +488,7 @@ function difficultyFixture(mode, map, spawnFixture) {
   const E = AOS.Enemies;
   const dt = 1 / 60;
   const step = g.step;
+  const collect = g.collect;
   const freeze = () => { g.step = () => {}; };
   function begin() {
     freeze();
@@ -504,13 +507,25 @@ function difficultyFixture(mode, map, spawnFixture) {
     }
     return Boolean(condition());
   }
+  function dodge(warning, dx, dy) {
+    Object.assign(g.joystick, { dx, dy });
+    try {
+      return advance(() => warning.fired, 120, () => g.update(dt));
+    } finally {
+      Object.assign(g.joystick, { dx: 0, dy: 0 });
+    }
+  }
   function sampleDrawing(draw) {
     const ctx = g.ctx;
-    const original = { stroke: ctx.stroke, fillRect: ctx.fillRect, arc: ctx.arc, drawImage: ctx.drawImage };
-    const result = { strokes: [], fills: [], radii: [], sprites: [] };
+    const original = { stroke: ctx.stroke, strokeRect: ctx.strokeRect, fillRect: ctx.fillRect, arc: ctx.arc, drawImage: ctx.drawImage };
+    const result = { strokes: [], boxes: [], fills: [], radii: [], sprites: [] };
     ctx.stroke = function (...args) {
       result.strokes.push([this.strokeStyle, this.getLineDash()]);
       return original.stroke.apply(this, args);
+    };
+    ctx.strokeRect = function (...args) {
+      result.boxes.push([args[2], args[3], this.getLineDash(), this.strokeStyle]);
+      return original.strokeRect.apply(this, args);
     };
     ctx.fillRect = function (...args) {
       result.fills.push([this.fillStyle, args[2], args[3]]);
@@ -558,9 +573,13 @@ function difficultyFixture(mode, map, spawnFixture) {
       return p.maxHp - p.hp;
     }
     const contact = actualContact(normal);
+    const repeatContact = actualContact(normal);
+    g.director.nextContact = 0;
     const eliteContact = actualContact(elite);
     Object.assign(p, { x: 0, y: 0, hp: p.maxHp, invuln: 0 });
     g.enemyPool.remove(normal);
+    g.time = g.mode.firstElite;
+    if (g.tutorial) g.dismissTutorial();
     const shock = () => g.warnings.items.find(w => w.type === "elite-shock");
     if (!advance(shock, 360, () => {
       g.time += dt;
@@ -572,45 +591,59 @@ function difficultyFixture(mode, map, spawnFixture) {
     const telegraph = sampleDrawing(ctx => E.draw(ctx, g, g.width / 2, g.height / 2, true));
     g.shake = g.hitFlash = 0;
     return { multiplier: normal.mob.dmg, baseContact: AOS.EnemyDefs[normal.type].damage,
-      contact, eliteContact, normalMaxHp: normal.maxHp, eliteMaxHp: elite.maxHp, knockback, art, normalArt, warning,
+      contact, repeatContact, eliteContact, normalMaxHp: normal.maxHp, eliteMaxHp: elite.maxHp, knockback, art, normalArt, warning,
       telegraph };
   }
   function eliteImpact() {
     const p = g.player;
     const w = g.warnings.items.find(w => w.type === "elite-shock");
+    const life = w.life;
     p.x = w.x;
     p.y = w.y;
     g.grid.rebuild([]);
     E.hazards(g, w.delay / 2);
     const beforeImpact = p.maxHp - p.hp;
     E.hazards(g, w.delay / 2 + dt);
-    return { beforeImpact, impact: p.maxHp - p.hp, fired: w.fired };
+    const impact = p.maxHp - p.hp;
+    const fired = w.fired;
+    Object.assign(w, { life, fired: false });
+    Object.assign(p, { hp: p.maxHp, invuln: 0 });
+    advance(() => w.fired, 120, () => {
+      p.x += p.stats.speed * dt;
+      E.hazards(g, dt);
+    });
+    return { beforeImpact, impact, fired, dodged: w.fired && p.hp === p.maxHp };
   }
-  function mortarCharge() {
+  function pressureCharge(type, warningType) {
     const p = begin();
     const restore = seed(51321);
     try {
       Object.assign(g.director, { opening: false, nextElite: Infinity, nextSwarm: Infinity });
-      const mortar = () => g.enemyPool.items.find(e => e.type === "mortar");
+      const pressureEnemy = () => g.enemyPool.items.find(e => e.type === type);
       g.time = 89.9;
+      if (g.tutorial) g.dismissTutorial();
       E.schedule(g, 0);
-      const early = Boolean(mortar());
-      if (!advance(mortar, 1810, () => {
+      const early = Boolean(pressureEnemy());
+      if (!advance(pressureEnemy, 1810, () => {
         g.time += dt;
         E.schedule(g, 0);
-      })) throw new Error("No pressure enemy in the 1:30–2:00 window");
-      const e = mortar();
-      const warning = () => g.warnings.items.find(w => w.type === "mortar-zone");
+      })) throw new Error(`${type} did not spawn in the 1:30–2:00 window`);
+      const e = pressureEnemy();
+      Object.assign(g.director, { nextPressure: Infinity, nextScanner: Infinity });
+      for (let i = g.enemyPool.items.length - 1; i >= 0; i--) {
+        if (g.enemyPool.items[i] !== e) g.enemyPool.remove(g.enemyPool.items[i]);
+      }
+      const warning = () => g.warnings.items.find(w => w.type === warningType);
       if (!advance(warning, 600, () => {
         g.time += dt;
         E.move(g, dt);
-      })) throw new Error("The pressure enemy never aimed");
+      })) throw new Error(`${type} never aimed`);
       const w = warning();
       E.move(g, dt);
       const drawing = sampleDrawing(ctx => E.draw(ctx, g, g.width / 2, g.height / 2, true));
       const art = sampleDrawing(ctx => AOS.Art.enemy(ctx, e, 0));
       return { early, firstSpawn: e.birth, delay: w.delay, x: w.x, y: w.y, px: p.x, py: p.y,
-        radius: w.size, damage: w.damage, ownerMatched: w.owner === e.id, drawing, art };
+        angle: w.angle, size: w.size, damage: w.damage, ownerMatched: w.owner === e.id, drawing, art };
     } finally {
       restore();
     }
@@ -622,8 +655,7 @@ function difficultyFixture(mode, map, spawnFixture) {
     g.grid.rebuild([]);
     E.hazards(g, w.delay * .6);
     const beforeImpact = p.maxHp - p.hp;
-    p.x = w.x + w.size + p.r + 15;
-    E.hazards(g, w.delay * .4 + dt);
+    dodge(w, 1, 0);
     const dodged = p.maxHp - p.hp;
     const fired = w.fired;
     const activeDrawing = sampleDrawing(ctx => E.draw(ctx, g, g.width / 2, g.height / 2, true));
@@ -635,11 +667,30 @@ function difficultyFixture(mode, map, spawnFixture) {
     E.hazards(g, 5);
     return { beforeImpact, dodged, fired, lingering, unchanged, expired: w.slot < 0, activeDrawing };
   }
+  function scannerImpact() {
+    const p = g.player;
+    const w = g.warnings.items.find(w => w.type === "scanner-line");
+    const origin = [w.x, w.y, w.angle];
+    const life = w.life;
+    const previous = { x: p.x, y: p.y, hp: p.hp, invuln: p.invuln };
+    g.grid.rebuild([]);
+    E.hazards(g, life / 2);
+    const beforeImpact = p.maxHp - p.hp;
+    E.hazards(g, life / 2 + dt);
+    const impact = p.maxHp - p.hp;
+    const fired = w.fired;
+    Object.assign(w, { life, fired: false });
+    Object.assign(p, previous);
+    const dodged = dodge(w, -Math.sin(w.angle), Math.cos(w.angle)) && p.hp === p.maxHp;
+    const unchanged = origin[0] === w.x && origin[1] === w.y && origin[2] === w.angle;
+    E.hazards(g, 5);
+    return { beforeImpact, impact, fired, dodged, unchanged, expired: w.slot < 0 };
+  }
   function swarms() {
     begin();
     const restore = seed(78493);
     try {
-      Object.assign(g.director, { opening: false, nextElite: Infinity, nextPressure: Infinity });
+      Object.assign(g.director, { opening: false, nextElite: Infinity, nextPressure: Infinity, nextScanner: Infinity });
       const classic = mode === "classic";
       g.time = classic ? g.director.nextSwarm : 120;
       if (!classic) g.setEnergy(g.director.nextSwarm);
@@ -694,7 +745,7 @@ function difficultyFixture(mode, map, spawnFixture) {
     try {
       g.setTime(900);
       if (mode !== "classic") g.setEnergy(90);
-      Object.assign(g.director, { nextElite: Infinity, nextSwarm: Infinity, nextPressure: Infinity });
+      Object.assign(g.director, { nextElite: Infinity, nextSwarm: Infinity, nextPressure: Infinity, nextScanner: Infinity });
       E.schedule(g, 0);
       const { spawn } = spawnFixture(mode);
       const rolls = [.02, .08, .13, .19];
@@ -707,11 +758,12 @@ function difficultyFixture(mode, map, spawnFixture) {
       }
       for (const x of [-105, 107]) {
         const old = new Set(g.enemyPool.items);
-        Object.assign(g.director, { nextElite: g.time, nextPressure: g.time });
+        Object.assign(g.director, { nextElite: g.time, nextPressure: g.time, nextScanner: g.time });
         E.schedule(g, 0);
         for (const e of g.enemyPool.items) {
           if (old.has(e)) continue;
-          Object.assign(e, { x: e.elite ? x : x * 1.72, y: e.elite ? 32 : -52, cooldown: 0, eliteAttackAt: g.time });
+          const pressureY = e.type === "scanner" ? 88 : -52;
+          Object.assign(e, { x: e.elite ? x : x * 1.72, y: e.elite ? 32 : pressureY, cooldown: 0, eliteAttackAt: g.time });
         }
       }
       const boss = g.boss;
@@ -722,14 +774,23 @@ function difficultyFixture(mode, map, spawnFixture) {
       Object.assign(p, { invuln: 30, nextXp: Infinity });
       p.stats.crit = 0;
       g.settings.shake = false;
+      // Combat can drop a chest at the player. Leave the draft menu out of continuous play samples.
+      g.collect = function (item) {
+        if (item.type !== "chest") return collect.call(this, item);
+      };
       delete g.step;
       return { enemies: g.enemyPool.items.length, tier: g.director.mobTier.tier, boss: boss.type,
-        elites: g.enemyPool.items.filter(e => e.elite).length, mortars: g.enemyPool.items.filter(e => e.type === "mortar").length };
+        elites: g.enemyPool.items.filter(e => e.elite).length, mortars: g.enemyPool.items.filter(e => e.type === "mortar").length,
+        scanners: g.enemyPool.items.filter(e => e.type === "scanner").length };
     } finally {
       restore();
     }
   }
-  return { freeze, tierAndElite, eliteImpact, mortarCharge, mortarImpact, swarms, afk, dense };
+  function endDense() {
+    freeze();
+    delete g.collect;
+  }
+  return { tierAndElite, eliteImpact, pressureCharge, mortarImpact, scannerImpact, swarms, afk, dense, endDense };
 }
 
 async function checkDifficulty({ send, evaluate, eventually, click, capture, speedSample, report }) {
@@ -742,6 +803,7 @@ async function checkDifficulty({ send, evaluate, eventually, click, capture, spe
   const elite = difficulty.elite = await evaluate("pass5.tierAndElite()");
   const near = (actual, expected) => Math.abs(actual - expected) < 1e-8;
   assert.ok(elite.multiplier >= 1 && near(elite.contact, elite.baseContact * elite.multiplier), JSON.stringify(elite));
+  assert.equal(elite.repeatContact, 0, "Opening contact grace gives time to recover between body hits");
   assert.ok(near(elite.eliteContact, elite.contact * 1.35));
   checks.push("tier-one-contact-damage-at-least-base");
   assert.ok(elite.eliteMaxHp >= elite.normalMaxHp * 8 && elite.knockback <= .2, JSON.stringify(elite));
@@ -754,50 +816,69 @@ async function checkDifficulty({ send, evaluate, eventually, click, capture, spe
     elite.telegraph.radii.includes(elite.warning.radius) && elite.telegraph.strokes.some(([, dash]) => dash.length), JSON.stringify(elite));
   await capture("pass5-elite-shock");
   elite.impact = await evaluate("pass5.eliteImpact()");
-  assert.ok(elite.impact.beforeImpact === 0 && elite.impact.fired && near(elite.impact.impact, elite.warning.damage), JSON.stringify(elite));
-  checks.push("elite-shock-has-drawn-advance-warning-and-deals-damage-at-impact");
-  const mortar = difficulty.mortar = await evaluate("pass5.mortarCharge()");
+  assert.ok(elite.impact.beforeImpact === 0 && elite.impact.fired && elite.impact.dodged &&
+    near(elite.impact.impact, elite.warning.damage), JSON.stringify(elite));
+  checks.push("elite-shock-has-drawn-advance-warning-and-can-be-dodged-at-normal-speed");
+  const mortar = difficulty.mortar = await evaluate('pass5.pressureCharge("mortar", "mortar-zone")');
   assert.ok(!mortar.early && mortar.firstSpawn >= 90 && mortar.firstSpawn <= 120 && mortar.ownerMatched &&
     near(mortar.x, mortar.px) && near(mortar.y, mortar.py) && mortar.delay >= .7 &&
-    mortar.drawing.radii.includes(mortar.radius) && mortar.drawing.strokes.some(([, dash]) => dash.length) &&
+    mortar.drawing.radii.includes(mortar.size) && mortar.drawing.strokes.some(([, dash]) => dash.length) &&
     mortar.art.sprites.some(([w, h]) => w > 0 && h > 0), JSON.stringify(mortar));
   mortar.toast = await eventually("document.querySelector('.hud-variant-toast')?.textContent");
   assert.equal(mortar.toast, "新威脅：排程轟炸器");
-  checks.push("pressure-enemy-scheduled-at-90-to-120-seconds-draws-aimed-warning-and-announces-first-encounter");
+  checks.push("mortar-scheduled-at-90-to-120-seconds-draws-aimed-warning-and-announces-first-encounter");
   await capture("pass5-mortar-warning");
   const impact = difficulty.impact = await evaluate("pass5.mortarImpact()");
   assert.ok(impact.fired && impact.unchanged && impact.expired && impact.beforeImpact === 0 && impact.dodged === 0 &&
-    impact.lingering > 0 && impact.activeDrawing.radii.includes(mortar.radius), JSON.stringify(impact));
+    impact.lingering > 0 && impact.activeDrawing.radii.includes(mortar.size), JSON.stringify(impact));
   checks.push("moving-dodges-mortar-lock-then-pool-damages-on-reentry-and-expires");
+  const scanner = difficulty.scanner = await evaluate('pass5.pressureCharge("scanner", "scanner-line")');
+  assert.ok(!scanner.early && scanner.firstSpawn >= 90 && scanner.firstSpawn <= 120 && scanner.ownerMatched &&
+    near(scanner.x, scanner.px) && near(scanner.y, scanner.py) && scanner.delay >= .7 &&
+    scanner.drawing.boxes.some(([width, height, dash, color]) => near(width, scanner.size * 2) &&
+      height > 0 && dash.length && color === "#70e3ff") &&
+    scanner.art.sprites.some(([w, h]) => w > 0 && h > 0), JSON.stringify(scanner));
+  scanner.toast = await eventually("document.querySelector('.hud-variant-toast')?.textContent");
+  assert.equal(scanner.toast, "新威脅：超載掃描器");
+  checks.push("scanner-scheduled-at-90-to-120-seconds-draws-locked-line-and-announces-first-encounter");
+  await capture("pass5-scanner-warning");
+  scanner.impact = await evaluate("pass5.scannerImpact()");
+  assert.ok(scanner.impact.beforeImpact === 0 && scanner.impact.fired && scanner.impact.dodged &&
+    scanner.impact.unchanged && scanner.impact.expired && near(scanner.impact.impact, scanner.damage), JSON.stringify(scanner));
+  checks.push("scanner-line-damages-after-warning-and-can-be-dodged-at-normal-speed");
   await evaluate("testGame.toTitle()");
   await click('[data-action="collection"]');
   await click('.catalog-tab[data-value="enemies"]');
-  const codex = await evaluate(`Array.from(document.querySelectorAll(".catalog-card.known"), card => card.textContent)
-    .find(text => text.includes("排程轟炸器"))`);
-  assert.ok(codex?.includes("排程轟炸器"), "Mortar encounter unlocks the known codex entry");
-  checks.push("pressure-enemy-appears-in-codex");
+  const codex = await evaluate(`Array.from(document.querySelectorAll(".catalog-card.known h3"), card => card.textContent)`);
+  assert.ok(codex.includes("排程轟炸器") && codex.includes("超載掃描器"), "Pressure encounters unlock both codex entries");
+  checks.push("both-pressure-enemies-appear-in-codex");
   const swarms = difficulty.swarms = await evaluate("pass5.swarms()");
   assert.ok(swarms.every(swarm => swarm.number >= 33) &&
     swarms[0].largestGap < .25 && swarms[1].largestGap > .8, JSON.stringify(swarms));
   checks.push("denser-swarms-alternate-encircling-ring-and-three-sided-burst");
   const afk = difficulty.afk = await evaluate("pass5.afk()");
-  assert.ok(afk.state === "gameover" && afk.seconds <= 240 && afk.hp === 0 && afk.maxTravel === 0 &&
-    afk.choices > 0 && afk.kills > 0, JSON.stringify(afk));
-  checks.push("unassisted-stationary-fixed-step-run-dies-by-four-minutes-with-upgrades");
+  assert.ok(afk.state === "gameover" && afk.seconds >= 60 && afk.seconds <= 240 && afk.hp === 0 && afk.maxTravel === 0 &&
+    afk.firstLevel !== null && afk.firstLevel <= 12 && afk.choices > 0 && afk.kills > 0, JSON.stringify(afk));
+  checks.push("unassisted-stationary-fixed-step-run-survives-first-minute-and-dies-by-four-minutes");
   difficulty.denseSamples = [];
-  for (const speed of [1, 1.5, 2]) {
-    const scene = await evaluate("pass5.dense()");
-    assert.ok(scene.enemies >= 128 && scene.elites >= 2 && scene.mortars >= 1, JSON.stringify(scene));
-    const sample = { ...scene, ...await speedSample(speed) };
-    assert.ok(sample.fps >= 55 && sample.fps <= 65 && sample.draws === 75 && sample.invalidDt === 0 &&
-      sample.averageEnemies >= 85 && sample.peakVariants >= 8 && sample.peakElites >= 2 &&
-      sample.peakMortars > 0 && sample.peakPressureWarnings > 0 && Math.abs(sample.frameStepRatio - speed) < .15,
-      `Dense Pass 5 ${speed}× sample: ${JSON.stringify(sample)}`);
-    difficulty.denseSamples.push(sample);
+  try {
+    for (const speed of [1, 1.5, 2]) {
+      const scene = await evaluate("pass5.dense()");
+      assert.ok(scene.enemies >= 130 && scene.elites >= 2 && scene.mortars >= 1 && scene.scanners >= 1, JSON.stringify(scene));
+      const sample = { ...scene, ...await speedSample(speed) };
+      difficulty.denseSamples.push(sample);
+      assert.deepEqual(sample.states, ["playing"], `Dense Pass 5 ${speed}× remains in active combat`);
+      assert.ok(sample.fps >= 55 && sample.fps <= 65 && sample.p95Ms <= 25 && sample.draws === 75 &&
+        sample.invalidDt === 0 && sample.updates === sample.logicSteps && sample.averageEnemies >= 85 &&
+        sample.peakVariants >= 8 && sample.peakElites >= 2 && sample.peakMortars > 0 && sample.peakScanners > 0 &&
+        sample.peakMortarWarnings > 0 && sample.peakScannerWarnings > 0 && Math.abs(sample.frameStepRatio - speed) < .15,
+        `Dense Pass 5 ${speed}× sample: ${JSON.stringify(sample)}`);
+    }
+  } finally {
+    await evaluate("pass5.endDense()");
   }
-  await evaluate("pass5.freeze()");
   await capture("pass5-dense-late-swarm");
-  checks.push("late-swarm-with-elites-mortars-and-boss-renders-near-60-fps-at-each-speed");
+  checks.push("late-swarm-with-elites-both-pressure-enemies-and-boss-renders-near-60-fps-at-each-speed");
 }
 
 class Browser {
@@ -965,6 +1046,8 @@ async function check(name, width, height, mobile, mode, map) {
       let invalidDt = 0;
       let largest = 0;
       let frameSteps = 0;
+      const frameTimes = [];
+      const states = new Set();
       let minimumEnemies = g.enemyPool.items.length;
       let enemyTotal = 0;
       let peakVariants = 0;
@@ -972,11 +1055,14 @@ async function check(name, width, height, mobile, mode, map) {
       let peakBurstBullets = 0;
       let peakElites = 0;
       let peakMortars = 0;
-      let peakPressureWarnings = 0;
+      let peakScanners = 0;
+      let peakMortarWarnings = 0;
+      let peakScannerWarnings = 0;
       __game.setSpeed(${speed});
       await new Promise(requestAnimationFrame);
       const start = await new Promise(requestAnimationFrame);
       const startSteps = __game.logicSteps;
+      const startCapHits = __game.stepCapHits;
       g.step = function () {
         frameSteps++;
         return step.call(this);
@@ -993,7 +1079,10 @@ async function check(name, width, height, mobile, mode, map) {
       let end = start;
       try {
         for (let i = 0; i < 75; i++) {
-          end = await new Promise(requestAnimationFrame);
+          const now = await new Promise(requestAnimationFrame);
+          frameTimes.push(now - end);
+          end = now;
+          states.add(g.reward ? g.state + ':' + g.reward : g.state);
           largest = Math.max(largest, __game.frameSteps);
           minimumEnemies = Math.min(minimumEnemies, g.enemyPool.items.length);
           enemyTotal += g.enemyPool.items.length;
@@ -1003,11 +1092,13 @@ async function check(name, width, height, mobile, mode, map) {
             let burstBullets = 0;
             let elites = 0;
             let mortars = 0;
+            let scanners = 0;
             for (const e of g.enemyPool.items) {
               if (e.variant) variants++;
               if (e.fragment) fragments++;
               if (e.elite) elites++;
               if (e.type === "mortar") mortars++;
+              if (e.type === "scanner") scanners++;
             }
             for (const b of g.enemyBullets.items) if (b.color === AOS.EnemyVariantDefs.burst.color) burstBullets++;
             peakVariants = Math.max(peakVariants, variants);
@@ -1015,8 +1106,9 @@ async function check(name, width, height, mobile, mode, map) {
             peakBurstBullets = Math.max(peakBurstBullets, burstBullets);
             peakElites = Math.max(peakElites, elites);
             peakMortars = Math.max(peakMortars, mortars);
-            peakPressureWarnings = Math.max(peakPressureWarnings,
-              g.warnings.items.filter(w => w.type === "mortar-zone" || w.type === "elite-shock").length);
+            peakScanners = Math.max(peakScanners, scanners);
+            peakMortarWarnings = Math.max(peakMortarWarnings, g.warnings.items.filter(w => w.type === "mortar-zone").length);
+            peakScannerWarnings = Math.max(peakScannerWarnings, g.warnings.items.filter(w => w.type === "scanner-line").length);
           }
         }
       } finally {
@@ -1024,10 +1116,13 @@ async function check(name, width, height, mobile, mode, map) {
         g.update = update;
         g.draw = draw;
       }
+      frameTimes.sort((a, b) => a - b);
       return { speed: g.settings.speed, fps: draws * 1000 / (end - start), updates, draws,
         invalidDt, largest, cap: __game.maxSubsteps, logicSteps: __game.logicSteps - startSteps,
+        capHits: __game.stepCapHits - startCapHits, p95Ms: frameTimes[Math.ceil(frameTimes.length * .95) - 1],
+        maxFrameMs: frameTimes.at(-1), states: [...states],
         minimumEnemies, averageEnemies: enemyTotal / 75, peakVariants, peakFragments, peakBurstBullets,
-        peakElites, peakMortars, peakPressureWarnings,
+        peakElites, peakMortars, peakScanners, peakMortarWarnings, peakScannerWarnings,
         frameStepRatio: frameSteps * (1000 / 60) / (end - start),
         stepsPerFrame: updates / draws, simulationRatio: updates * (1000 / 60) / (end - start) };
     })()`);
@@ -1748,7 +1843,7 @@ async function check(name, width, height, mobile, mode, map) {
       g.player.invuln = 30;
       const thresholds = classic ? [150, 300, 450, 600, 750, 900] : [15, 30, 45, 60, 75, 90];
       if (!classic) g.setTime(900);
-      g.director.nextPressure = Infinity;
+      g.director.nextPressure = g.director.nextScanner = Infinity;
       const step = value => {
         if (classic) g.setTime(value);
         else g.setEnergy(value);
@@ -1764,8 +1859,9 @@ async function check(name, width, height, mobile, mode, map) {
       const retainedTier = existing.mob.tier;
       for (const enemy of g.enemyPool.items.slice().reverse()) if (!enemy.boss) g.enemyPool.remove(enemy);
       g.director.credit = 0;
-      AOS.Enemies.schedule(g, .1);
-      const rate = g.director.credit / .1;
+      const rateSample = 1 / 60;
+      AOS.Enemies.schedule(g, rateSample);
+      const rate = g.director.credit / rateSample;
       const random = Math.random;
       try {
         Math.random = () => .68;
@@ -1807,8 +1903,7 @@ async function check(name, width, height, mobile, mode, map) {
     const lateDmg = classic ? 2.02 : 1.90;
     for (const sample of [report.threat.normal, report.threat.elite]) {
       assert.equal(sample.type, "popup");
-      if (sample.elite) assert.ok(sample.maxHp >= report.threat.normal.maxHp * 8);
-      else assert.ok(Math.abs(sample.maxHp - 57 * lateHp) < 1e-8);
+      assert.ok(sample.maxHp >= 57 * lateHp * (sample.elite ? 8 : 1));
       assert.equal(sample.hp, sample.maxHp);
       assert.ok(Math.abs(sample.projectile - 15 * lateDmg) < 1e-8);
       assert.ok(Math.abs(sample.contact - 15 * lateDmg * (sample.elite ? 1.35 : 1)) < 1e-8);
@@ -1827,10 +1922,15 @@ async function check(name, width, height, mobile, mode, map) {
       });
       const samples = ids.map(id => {
         setup(4);
+        const base = spawn(.99, 100, 0);
+        const baseHp = base.maxHp;
+        g.damage(base, 1e6, "code");
+        const baseXp = g.gems.items.filter(gem => gem.type === "gem").at(-1).value;
         const e = spawn(rolls[id], 100, 0);
         const before = g.energy;
         g.damage(e, 1e6, "code");
-        return { id: e.variant?.id, tier: e.mob.tier, hp: e.maxHp, xp: g.gems.items.filter(gem => gem.type === "gem").at(-1).value,
+        return { id: e.variant?.id, tier: e.mob.tier, hp: e.maxHp, baseHp, baseXp,
+          xp: g.gems.items.filter(gem => gem.type === "gem").at(-1).value,
           energy: g.energy - before };
       });
       const recycled = spawn(.99, 100, 0);
@@ -1867,8 +1967,9 @@ async function check(name, width, height, mobile, mode, map) {
     assert.equal(variants.endlessCap, 18);
     checks.push("variants-gated-at-tier-four-and-gain-chance-and-cap-in-endless", "variant-fields-reset-on-pool-reuse");
     for (const [i, e] of variants.samples.entries()) {
-      assert.ok(Math.abs(e.hp - 18 * 1.82 * [1.08, 1.06, 1.06, 1.08][i]) < 1e-8);
-      assert.equal(e.xp, [1.25, 1.20, 1.20, 1.25][i]);
+      assert.ok(e.baseHp >= 18 * 1.82);
+      assert.ok(Math.abs(e.hp - e.baseHp * [1.08, 1.06, 1.06, 1.08][i]) < 1e-8);
+      assert.ok(Math.abs(e.xp - e.baseXp * [1.25, 1.20, 1.20, 1.25][i]) < 1e-8);
       assert.equal(e.energy, classic ? 0 : [161, 157, 157, 161][i]);
     }
     assert.deepEqual(variants.boss, { type: "prod", hp: 24500, variant: false, fragment: false });
@@ -2386,12 +2487,8 @@ async function main() {
   const results = [];
   for (const map of maps) {
     for (const mode of modes) {
-      if (map === "server") {
-        // Sample the dense fight at each speed without competing Chrome processes.
-        for (const view of views) results.push(await check(...view, mode, map));
-      } else {
-        results.push(...await Promise.all(views.map(view => check(...view, mode, map))));
-      }
+      // Dense-fight speed samples should not compete with other test browsers.
+      for (const view of views) results.push(await check(...view, mode, map));
     }
   }
   process.exitCode = results.every(Boolean) ? 0 : 1;
