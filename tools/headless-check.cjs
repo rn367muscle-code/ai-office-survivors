@@ -40,6 +40,47 @@ async function writeArtifact(filename, data) {
   }
 }
 
+// Runs inside the browser. Only the wave's RNG is seeded when choosing a test spawn.
+function variantFixture(mode) {
+  const g = window.testGame;
+  const E = AOS.Enemies;
+  const classic = mode === "classic";
+  const dt = 1 / 60;
+  const rolls = { armor: .02, dash: .045, split: .07, burst: .092 };
+  function setup(tier, boss = false) {
+    g.start(0, mode);
+    g.setTime(classic ? (tier - 1) * 150 : 650);
+    if (!classic) g.setEnergy([0, 15, 30, 45, 60, 75, 90][tier - 1]);
+    const s = g.director;
+    Object.assign(s, { opening: false, nextElite: Infinity, nextSwarm: Infinity, nextBoss: boss ? 2 : Infinity });
+    E.schedule(g, 0);
+    Object.assign(g.player, { weapons: {}, nextXp: Infinity, invuln: 30 });
+    Object.assign(g.player.stats, { attack: 1, crit: 0 });
+    return s.mobTier.tier;
+  }
+  function spawn(roll, x, y, typeRoll = .01) {
+    const random = Math.random;
+    let index = 0;
+    Math.random = () => [typeRoll, roll][index++] ?? .5;
+    try {
+      g.director.credit = 1;
+      E.schedule(g, 0);
+    } finally {
+      Math.random = random;
+    }
+    const e = g.enemyPool.items.at(-1);
+    return Object.assign(e, { x, y });
+  }
+  function move(steps) {
+    for (let i = 0; i < steps; i++) {
+      g.time += dt;
+      g.grid.rebuild(g.enemyPool.items);
+      E.move(g, dt);
+    }
+  }
+  return { g, E, classic, setup, spawn, move, rolls };
+}
+
 class Browser {
   constructor(profile) {
     this.id = 0;
@@ -182,9 +223,10 @@ async function check(name, width, height, mobile, mode) {
       assert.equal(layout.height, report.height);
       assert.deepEqual(layout.overflow, [], "Text overflow in " + step);
       assert.deepEqual(layout.narrowButtons, [], "Touch target size in " + step);
-      if (!classic || classicCaptures.has(step)) {
+      const variantCapture = step.startsWith("variants-");
+      if (!classic || classicCaptures.has(step) || variantCapture) {
         const { data } = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
-        await writeArtifact(prefix + "-" + step + ".png", Buffer.from(data, "base64"));
+        await writeArtifact((variantCapture ? "item2-" : "") + prefix + "-" + step + ".png", Buffer.from(data, "base64"));
       }
       checks.push(step);
     };
@@ -207,6 +249,9 @@ async function check(name, width, height, mobile, mode) {
       let frameSteps = 0;
       let minimumEnemies = g.enemyPool.items.length;
       let enemyTotal = 0;
+      let peakVariants = 0;
+      let peakFragments = 0;
+      let peakBurstBullets = 0;
       __game.setSpeed(${speed});
       await new Promise(requestAnimationFrame);
       const start = await new Promise(requestAnimationFrame);
@@ -231,6 +276,19 @@ async function check(name, width, height, mobile, mode) {
           largest = Math.max(largest, __game.frameSteps);
           minimumEnemies = Math.min(minimumEnemies, g.enemyPool.items.length);
           enemyTotal += g.enemyPool.items.length;
+          if (g.director.mobTier.tier >= 4) {
+            let variants = 0;
+            let fragments = 0;
+            let burstBullets = 0;
+            for (const e of g.enemyPool.items) {
+              if (e.variant) variants++;
+              if (e.fragment) fragments++;
+            }
+            for (const b of g.enemyBullets.items) if (b.color === AOS.EnemyVariantDefs.burst.color) burstBullets++;
+            peakVariants = Math.max(peakVariants, variants);
+            peakFragments = Math.max(peakFragments, fragments);
+            peakBurstBullets = Math.max(peakBurstBullets, burstBullets);
+          }
         }
       } finally {
         g.step = step;
@@ -239,7 +297,8 @@ async function check(name, width, height, mobile, mode) {
       }
       return { speed: g.settings.speed, fps: draws * 1000 / (end - start), updates, draws,
         invalidDt, largest, cap: __game.maxSubsteps, logicSteps: __game.logicSteps - startSteps,
-        minimumEnemies, averageEnemies: enemyTotal / 75, frameStepRatio: frameSteps * (1000 / 60) / (end - start),
+        minimumEnemies, averageEnemies: enemyTotal / 75, peakVariants, peakFragments, peakBurstBullets,
+        frameStepRatio: frameSteps * (1000 / 60) / (end - start),
         stepsPerFrame: updates / draws, simulationRatio: updates * (1000 / 60) / (end - start) };
     })()`);
 
@@ -689,9 +748,16 @@ async function check(name, width, height, mobile, mode) {
       const g = testGame;
       window.testKill = (type, elite = false) => {
         const current = new Set(g.enemyPool.items);
+        const random = Math.random;
         g.director.credit = 1;
-        AOS.Enemies.schedule(g, 0);
-        const target = g.enemyPool.items.find(enemy => !enemy.boss && !current.has(enemy));
+        try {
+          // Sample the original enemy value even after variants unlock.
+          Math.random = () => .55;
+          AOS.Enemies.schedule(g, 0);
+        } finally {
+          Math.random = random;
+        }
+        const target = g.enemyPool.items.find(enemy => !enemy.boss && !enemy.variant && !enemy.fragment && !current.has(enemy));
         target.type = type;
         target.elite = elite;
         const before = g.energyPct;
@@ -1004,45 +1070,239 @@ async function check(name, width, height, mobile, mode) {
     await evaluate("testGame.setTime(testGame.director.tierNoticeUntil + .01)");
     await eventually("document.querySelector('.hud-threat-toast').textContent === '' && document.querySelector('.hud-threat').textContent === '威脅等級 7'");
     checks.push("threat-toast-expires-and-hud-keeps-current-tier");
-    const initialEnemies = await evaluate(`(() => {
-      const game = testGame;
-      game.start(0, ${JSON.stringify(mode)});
-      const p = game.player;
-      p.invuln = 10;
-      p.nextXp = Infinity;
-      __game.setTime(${classic ? 900 : 650});
-      __game.setEnergy(90);
-      game.director.nextSwarm = Infinity;
-      __game.setSpeed(2);
-      for (const id of ["pulse", "laser", "cloud", "coffee"]) {
-        for (let lv = 0; lv < 5; lv++) AOS.Upgrades.apply(game, { kind: "weapon", id });
-      }
-      for (let i = 0; i < 38; i++) {
-        game.director.credit = 2;
-        AOS.Enemies.schedule(game, 0);
-      }
-      game.enemyPool.items.forEach((enemy, i) => {
-        const angle = i * 2.39996;
-        const distance = 68 + i * 3.5;
-        enemy.x = p.x + Math.cos(angle) * distance;
-        enemy.y = p.y + Math.sin(angle) * distance;
+    await evaluate(`window.item2 = (${variantFixture.toString()})(${JSON.stringify(mode)}); true`);
+    report.variants = await evaluate(`(() => {
+      const { g, E, setup, spawn, move, rolls } = item2;
+      const ids = Object.keys(rolls);
+      const early = [1, 2, 3].map(tier => {
+        setup(tier);
+        return ids.map(id => spawn(rolls[id], 100, 0).variant?.id ?? null);
       });
-      return game.enemyPool.items.length;
+      const samples = ids.map(id => {
+        setup(4);
+        const e = spawn(rolls[id], 100, 0);
+        const before = g.energy;
+        g.damage(e, 1e6, "code");
+        return { id: e.variant?.id, tier: e.mob.tier, hp: e.maxHp, xp: g.gems.items.filter(gem => gem.type === "gem").at(-1).value,
+          energy: g.energy - before };
+      });
+      const recycled = spawn(.99, 100, 0);
+      const resetFields = !recycled.variant && !recycled.fragment && !recycled.armorHits && !recycled.burstLeft && !recycled.variantMet;
+      setup(4);
+      const tierFourCap = Array.from({ length: 24 }, () => spawn(0, 200, 0)).filter(e => e.variant).length;
+      setup(4);
+      const chanceFour = !!spawn(.16, 200, 0).variant;
+      setup(6);
+      const chanceSix = !!spawn(.16, 200, 0).variant;
+      setup(7);
+      g.endless = true;
+      if (${classic}) g.setTime(1500);
+      else g.energy = 2 * AOS.Energy.full + 90 * AOS.Energy.perPercent;
+      g.director.nextBoss = ${classic ? 5 : 9};
+      E.schedule(g, 0);
+      const tier = g.director.mobTier.tier;
+      const chanceEndless = !!spawn(.27, 200, 0).variant;
+      const endlessCap = Number(chanceEndless) + Array.from({ length: 25 }, () => spawn(0, 200, 0)).filter(e => e.variant).length;
+      setup(7, true);
+      const boss = { type: g.boss.type, hp: g.boss.maxHp, variant: Boolean(g.boss.variant), fragment: g.boss.fragment };
+      const e = spawn(0, 200, 0);
+      const before = g.energy;
+      g.damage(e, 1e6, "code");
+      return { early, samples, resetFields, tierFourCap, chanceFour, chanceSix, tier, chanceEndless, endlessCap, boss, finalEnergy: g.energy - before };
     })()`);
-    assert.ok(initialEnemies >= 76);
-    const mobTier = await evaluate("testGame.director.mobTier.tier");
-    assert.equal(mobTier, 7);
-    report.crowd = { initialEnemies, mobTier, ...await speedSample(2) };
+    const variants = report.variants;
+    assert.deepEqual(variants.early, Array.from({ length: 3 }, () => Array(4).fill(null)));
+    assert.deepEqual(variants.samples.map(e => [e.id, e.tier]), ["armor", "dash", "split", "burst"].map(id => [id, 4]));
+    assert.ok(variants.resetFields);
+    assert.equal(variants.tierFourCap, 8);
+    assert.deepEqual([variants.chanceFour, variants.chanceSix, variants.chanceEndless], [false, true, true]);
+    assert.equal(variants.tier, classic ? 11 : 21);
+    assert.equal(variants.endlessCap, 18);
+    checks.push("variants-gated-at-tier-four-and-gain-chance-and-cap-in-endless", "variant-fields-reset-on-pool-reuse");
+    for (const [i, e] of variants.samples.entries()) {
+      assert.ok(Math.abs(e.hp - 18 * 1.82 * [1.08, 1.06, 1.06, 1.08][i]) < 1e-8);
+      assert.equal(e.xp, [1.25, 1.20, 1.20, 1.25][i]);
+      assert.equal(e.energy, classic ? 0 : [161, 157, 157, 161][i]);
+    }
+    assert.deepEqual(variants.boss, { type: "prod", hp: 24500, variant: false, fragment: false });
+    assert.equal(variants.finalEnergy, classic ? 0 : 24);
+    checks.push("variant-hp-xp-and-energy-stack-with-tier-and-final-boss-reduction", "tier-seven-final-boss-retains-base-hp-and-has-no-variant");
+
+    report.variantBehavior = await evaluate(`(() => {
+      const { g, E, setup, spawn, move, rolls } = item2;
+      setup(4);
+      let e = spawn(rolls.armor, 100, 0);
+      const armor = Array.from({ length: 5 }, () => {
+        e.pushX = 0;
+        return { damage: g.damage(e, 4, "code", 10), armorHits: e.armorHits, push: e.pushX };
+      });
+      setup(4);
+      e = spawn(rolls.dash, 110, 0);
+      e.cooldown = 0;
+      move(1);
+      const dash = { warning: e.windup, reach: E.attackReach(e), aim: e.aim };
+      g.player.y = 110;
+      move(39);
+      dash.before = e.rush;
+      move(12);
+      Object.assign(dash, { rush: e.rush, lockedAim: e.aim, vx: e.vx, vy: e.vy });
+      g.player.x = e.x;
+      g.player.y = e.y;
+      g.player.invuln = 0;
+      g.grid.rebuild([e]);
+      E.hazards(g, 1 / 60);
+      dash.contact = g.player.maxHp - g.player.hp;
+      setup(4);
+      e = spawn(rolls.burst, 120, 0);
+      e.cooldown = 0;
+      move(1);
+      const burst = { warning: e.windup, before: 0, shotFrames: [] };
+      g.player.y = 110;
+      move(41);
+      burst.before = g.enemyBullets.items.length;
+      for (let i = 0; i < 35; i++) {
+        const n = g.enemyBullets.items.length;
+        move(1);
+        if (g.enemyBullets.items.length > n) burst.shotFrames.push(i);
+      }
+      burst.shots = g.enemyBullets.items.map(b => ({ angle: Math.atan2(b.vy, b.vx), damage: b.damage, owner: b.owner }));
+      burst.owner = e.id;
+      setup(4);
+      e = spawn(rolls.split, 100, 0, .52);
+      const parentType = e.type;
+      g.damage(e, 1e6, "code");
+      const deferred = g.enemyPool.items.length === 0;
+      E.schedule(g, 0);
+      const firstPair = g.enemyPool.items.filter(enemy => enemy.fragment);
+      const fragmentStats = firstPair.map(f => ({ type: f.type, hp: f.maxHp, variant: Boolean(f.variant) }));
+      firstPair[0].x = firstPair[0].y = 0;
+      g.grid.rebuild(firstPair);
+      g.player.invuln = 0;
+      E.hazards(g, 1 / 60);
+      const birthSafe = g.player.hp === g.player.maxHp;
+      g.time += .34;
+      E.hazards(g, 1 / 60);
+      const fragmentContact = g.player.maxHp - g.player.hp;
+      const parents = Array.from({ length: 7 }, () => spawn(rolls.split, 100, 0));
+      for (const parent of parents) g.damage(parent, 1e6, "code");
+      E.schedule(g, 0);
+      const fragments = g.enemyPool.items.filter(enemy => enemy.fragment);
+      const before = [g.energy, g.gems.items.length, g.kills];
+      for (const f of fragments) g.damage(f, 1e6, "code");
+      const after = [g.energy, g.gems.items.length, g.kills];
+      return { armor, dash, burst, split: { parentType, deferred, fragmentStats, birthSafe, fragmentContact, count: fragments.length, before, after } };
+    })()`);
+    const { armor, dash, burst, split } = report.variantBehavior;
+    const tierDamage = classic ? 1.35 : 1.32;
+    assert.deepEqual(armor.map(e => e.damage), [2, 2, 2, 2, 4]);
+    assert.deepEqual(armor.map(e => e.armorHits), [3, 2, 1, 0, 0]);
+    assert.deepEqual(armor.map(e => e.push), [2, 2, 2, 2, 10]);
+    checks.push("armor-halves-four-hits-and-resists-knockback-until-shell-breaks");
+    assert.equal(dash.warning, .68);
+    assert.equal(dash.before, 0);
+    assert.ok(dash.reach > 140 && dash.rush > 0 && dash.vx < -300 && Math.abs(dash.vy) < 25);
+    assert.equal(dash.aim, dash.lockedAim);
+    assert.ok(Math.abs(dash.contact - 10 * tierDamage * 1.06) < 1e-8);
+    checks.push("dash-locks-aim-telegraphs-and-bursts-with-tiered-contact");
+    assert.equal(burst.warning, .72);
+    assert.equal(burst.before, 0);
+    assert.equal(burst.shotFrames.length, 3);
+    assert.ok(burst.shotFrames.slice(1).every((frame, i) => frame - burst.shotFrames[i] === 9));
+    for (const [i, shot] of burst.shots.entries()) {
+      assert.ok(Math.abs(shot.angle - Math.PI - [-.1, 0, .1][i]) < 1e-8 || Math.abs(shot.angle + Math.PI - [-.1, 0, .1][i]) < 1e-8);
+      assert.ok(Math.abs(shot.damage - 10 * tierDamage * .68) < 1e-8);
+      assert.equal(shot.owner, burst.owner);
+    }
+    checks.push("burst-telegraphs-three-locked-shots-with-tiered-damage");
+    assert.equal(split.parentType, "leak");
+    assert.equal(split.deferred, true);
+    assert.equal(split.birthSafe, true);
+    assert.ok(Math.abs(split.fragmentContact - 9 * tierDamage * .55) < 1e-8);
+    assert.equal(split.count, 12);
+    assert.equal(split.fragmentStats.length, 2);
+    for (const f of split.fragmentStats) assert.ok(f.type === "leakling" && !f.variant && Math.abs(f.hp - 16 * 1.82 * .75) < 1e-8);
+    assert.deepEqual(split.before, split.after);
+    checks.push("split-replaces-natural-split-and-caps-deferred-reward-free-fragments");
+
+    const notices = await evaluate(`(() => {
+      const { g, setup, spawn, move, rolls } = item2;
+      setup(4);
+      const e = spawn(rolls.armor, -2000, 0);
+      move(2);
+      const offscreen = g.director.variantSeen.size;
+      const edge = g.height < 480 && g.width > g.height ? 184 : 92;
+      e.x = -edge;
+      e.y = -105;
+      spawn(rolls.dash, edge, -97).cooldown = 0;
+      spawn(rolls.split, -81, 66);
+      spawn(rolls.burst, 89, 82).cooldown = 0;
+      move(2);
+      g.hitStop = 3;
+      g.ui.render();
+      return { offscreen, first: document.querySelector('.hud-variant-toast').textContent, queue: g.director.variantQueue.map(v => v.id) };
+    })()`);
+    assert.deepEqual(notices, { offscreen: 0, first: "新威脅：裝甲 Bug", queue: ["dash", "split", "burst"] });
+    await capture("variants-lineup");
+    assert.deepEqual(await evaluate(`(() => {
+      const { g, spawn, move, rolls } = item2;
+      spawn(rolls.armor, 92, 32);
+      const notices = [];
+      for (let i = 0; i < 4; i++) {
+        g.time = g.director.variantNoticeUntil;
+        move(1);
+        g.ui.render();
+        notices.push(document.querySelector('.hud-variant-toast').textContent);
+      }
+      return notices;
+    })()`), ["新威脅：超頻 Bug", "新威脅：分裂 Bug", "新威脅：連射 Bug", ""]);
+    checks.push("each-first-visible-variant-queues-one-toast-per-run");
+    await evaluate("testGame.toTitle()");
+    await click('.desk-nav [data-action="collection"]');
+    await click('.catalog-tab[data-value="enemies"]');
+    assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('.catalog-card.known h3'), e => e.textContent).filter(title => title.endsWith(' Bug'))`),
+      ["裝甲 Bug", "超頻 Bug", "分裂 Bug", "連射 Bug"]);
+    checks.push("first-encounters-unlock-four-enemy-codex-entries");
+    const initial = await evaluate(`(() => {
+      const { g, setup, spawn } = item2;
+      setup(7, true);
+      const p = g.player;
+      g.setSpeed(2);
+      const special = [.02, .08, .13, .19];
+      for (let i = 0; i < 12; i++) {
+        const angle = i * Math.PI / 6 + .32;
+        const dist = 146 + (i % 4) * 18;
+        const e = spawn(special[i % 4], Math.cos(angle) * dist, Math.sin(angle) * dist);
+        e.cooldown = .04 + (i % 3) * .21;
+      }
+      for (let i = 0; i < 64; i++) {
+        const angle = i * 2.39996;
+        const distance = 90 + i * 2.9;
+        spawn(.99, p.x + Math.cos(angle) * distance, p.y + Math.sin(angle) * distance, (i * .19) % 1);
+      }
+      const variants = g.enemyPool.items.filter(e => e.variant);
+      const firstSplit = variants.find(e => e.variant.id === "split");
+      g.damage(firstSplit, 1e6, "code");
+      for (const id of ["pulse", "laser", "cloud", "coffee"]) {
+        for (let lv = 0; lv < 5; lv++) AOS.Upgrades.apply(g, { kind: "weapon", id });
+      }
+      return { initialEnemies: g.enemyPool.items.length, initialVariants: variants.length - 1, mobTier: g.director.mobTier.tier };
+    })()`);
+    assert.ok(initial.initialEnemies >= 76);
+    assert.equal(initial.initialVariants, 11);
+    assert.equal(initial.mobTier, 7);
+    report.crowd = { ...initial, ...await speedSample(2) };
     assert.ok(report.crowd.fps >= 50 && report.crowd.fps <= 70 && report.crowd.speed === 2);
     assert.ok(report.crowd.averageEnemies >= 40, "The FPS sample contains a sustained crowd");
+    assert.ok(report.crowd.peakVariants >= 8 && report.crowd.peakFragments >= 2 && report.crowd.peakBurstBullets >= 3,
+      "The FPS sample includes active variants, split fragments, and burst fire: " + JSON.stringify(report.crowd));
     if (mobile && width > height) {
       assert.ok(await evaluate("document.querySelector('.boss-health').getBoundingClientRect().bottom < innerHeight / 2"),
         "The boss health bar leaves the player visible during the tier toast in landscape");
     }
     // A critical hit intentionally consumes fixed steps for hit-stop without calling update.
     assert.ok(Math.abs(report.crowd.frameStepRatio - 2) < .15, "Dense combat still receives fixed steps at 2x");
-    await capture("14-crowd");
-    checks.push("2x-crowd-renders-near-60-fps");
+    await capture("variants-crowd");
+    checks.push("2x-crowd-with-variants-fragments-and-bursts-renders-near-60-fps");
     const legacyData = {
       perks: { pickup: 2, reroll: 1 }, unlocked: [0, 1, 2, 3],
       seen: { weapons: ["code"], enemies: ["bug"], passives: ["network"], evolutions: ["pulse"] },

@@ -18,6 +18,15 @@
 - **經典時間制**每 2 分 30 秒升一階，15:00 到達第 7 階，無盡模式於 25:00 到達第 11 階上限。
 - **除錯能量制**依本輪實際能量升階，15%、30%、45%、60%、75%、90% 各升一階。無盡模式開啟新一輪時再升一階，於第 2 輪超頻的 90% 到達第 21 階上限。
 
+威脅等級 4 起（經典 7:30／能量 45%），普通波次可能出現四種強化變種，無盡模式的出現機率會繼續提高。每局首次看到各變種時會收到短提示，圖鑑也會記錄牠的招式。
+
+| 變種 | 辨識與應對 |
+| --- | --- |
+| 裝甲 Bug | 銀藍護板會擋下前四次命中的部分傷害。看到護板碎裂後再集中火力。 |
+| 超頻 Bug | 橘紅拖尾，出現箭頭虛線後沿線衝刺。往側邊閃。 |
+| 分裂 Bug | 紫紅裂紋，擊倒後冒出兩個快速碎片。碎片無晶片和除錯能量。 |
+| 連射 Bug | 亮黃雙天線，亮出扇形虛線後連發三顆光彈。先移出扇形範圍。 |
+
 ## 在電腦玩
 
 直接雙擊 `index.html`，用瀏覽器開啟即可離線遊玩。如果電腦已有 Python，也能在這個資料夾執行以下指令，再開啟 [http://127.0.0.1:8000](http://127.0.0.1:8000)。
@@ -76,8 +85,8 @@ Windows 可用電腦既有的 Node.js 和 Chrome 重跑驗收。在專案根目�
 下列指令用五個角色、三個種子重跑雙模式的標準與慢反應平衡測試，預設尺寸為 390 × 844。重播也會從 Git 讀取 `92e73d5`，比對主線與無盡頭目的數值及招式。
 
 ```powershell
-node tools/replay-check.cjs replay-item1-standard.json --mode=both
-node tools/replay-check.cjs replay-item1-casual.json --mode=both --casual
+node tools/replay-check.cjs replay-item2-standard.json --mode=both
+node tools/replay-check.cjs replay-item2-casual.json --mode=both --casual
 ```
 
-報告會寫入 `_codex/test/`，包含首升、通關時間，以及各威脅等級的死亡與累計損血。歷次驗收與測試條件見 [架構文件](docs/ARCHITECTURE.md)。
+報告會寫入 `_codex/test/`，包含首升、通關時間、各威脅等級的死亡與累計損血，以及每局遇到和擊倒的變種數。歷次驗收與測試條件見 [架構文件](docs/ARCHITECTURE.md)。

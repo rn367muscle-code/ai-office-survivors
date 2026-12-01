@@ -453,7 +453,8 @@
       if (this.state !== "playing" || enemy.slot < 0 || enemy.hp <= 0 || !Number.isFinite(amount) || amount <= 0) return 0;
       const p = this.player;
       const critical = Math.random() < p.stats.crit;
-      const power = amount * p.stats.attack * (critical ? 1.75 : 1);
+      const armor = enemy.armorHits > 0 ? enemy.variant : null;
+      const power = amount * p.stats.attack * (critical ? 1.75 : 1) * (armor?.damageTaken ?? 1);
       const floor = enemy.boss ? A.Enemies.healthFloor(this, enemy) : 0;
       const nextHp = Math.max(floor, enemy.hp - power);
       const dealt = enemy.hp - nextHp;
@@ -464,10 +465,12 @@
       if (knockback > 0) {
         const dx = enemy.x - p.x;
         const dy = enemy.y - p.y;
-        const scale = knockback * (enemy.boss ? 0.22 : enemy.type === "crash" ? 0.45 : 1) / Math.max(1, Math.hypot(dx, dy));
+        const scale = knockback * (enemy.boss ? 0.22 : enemy.type === "crash" ? 0.45 : 1) *
+          (armor?.knockback ?? 1) / Math.max(1, Math.hypot(dx, dy));
         enemy.pushX += dx * scale;
         enemy.pushY += dy * scale;
       }
+      if (armor && --enemy.armorHits === 0) this.effect("death", enemy.x, enemy.y, armor.color, 10);
       if (this.settings.numbers && this.numbers.free.length && (this.qualityScale > 0.5 || critical || this.numbers.items.length < 28)) {
         this.numbers.use({
           x: enemy.x + (Math.random() - 0.5) * 12, y: enemy.y - enemy.r * 0.6, life: 0.52, maxLife: 0.52,
@@ -487,10 +490,13 @@
       const type = enemy.type;
       const x = enemy.x;
       const y = enemy.y;
-      this.kills++;
       const mode = this.mode;
-      mode.onKill?.(this, type, boss, enemy.elite);
-      this.effect(boss ? "boss" : "death", x, y, A.EnemyDefs[type].color, boss ? 65 : enemy.elite ? 21 : 8);
+      if (!enemy.fragment) {
+        this.kills++;
+        mode.onKill?.(this, type, boss, enemy.elite, enemy.variant?.energy);
+      }
+      const color = enemy.variant?.color ?? (enemy.fragment ? A.EnemyVariantDefs.split.color : A.EnemyDefs[type].color);
+      this.effect(boss ? "boss" : "death", x, y, color, boss ? 65 : enemy.elite ? 21 : enemy.fragment ? 4 : 8);
       this.sound(boss ? "win" : "die");
       this.enemyPool.remove(enemy);
       A.Enemies.onDeath(this, enemy);

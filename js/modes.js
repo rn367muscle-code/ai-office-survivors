@@ -154,11 +154,11 @@
       }
       g.ui.update();
     },
-    onKill(g, type, boss, elite) {
+    onKill(g, type, boss, elite, variantScale = 1) {
       const { full, perPercent, milestones, normal, eliteMultiplier, finalNormalScale } = Energy;
       const loopEnd = (g.energyLoop + 1) * full;
       const award = boss ? milestones.find(entry => entry.type === type).gain
-        : normal[type] * (elite ? eliteMultiplier : g.boss?.type === "prod" ? finalNormalScale : 1);
+        : normal[type] * (elite ? eliteMultiplier : g.boss?.type === "prod" ? finalNormalScale : 1) * variantScale;
       g.energy = award === "fill" ? loopEnd : Math.min(loopEnd - perPercent / 100, g.energy + Math.round(award));
     },
     xpRamp: g => Math.max(classic.xpRamp(g), (g.energy / Energy.perPercent - 42) / 22),

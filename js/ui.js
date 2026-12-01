@@ -217,7 +217,7 @@
 
       function catalog() {
         const registry = {
-          weapons: AOS.WeaponDefs, passives: AOS.Passives, enemies: AOS.EnemyDefs, evolutions: AOS.WeaponDefs
+          weapons: AOS.WeaponDefs, passives: AOS.Passives, enemies: { ...AOS.EnemyDefs, ...AOS.EnemyVariantDefs }, evolutions: AOS.WeaponDefs
         };
         const discovered = g.save.seen[collection] || [];
         const entries = Object.entries(registry[collection]);
@@ -238,7 +238,7 @@
         }).join("");
         const intro = collection === "enemies"
           ? AOS.Modes.classic.name + '的' + modeCopy.classic.tutorial +
-            '在' + AOS.Modes.energy.name + '中，' + modeCopy.energy.tutorial + modeSwitchHint
+            '在' + AOS.Modes.energy.name + '中，' + modeCopy.energy.tutorial + '威脅等級 4 起，波次會出現強化變種。' + modeSwitchHint
           : "";
         return pane("圖鑑", intro, '<nav class="catalog-tabs" aria-label="圖鑑分類">' + tabs + '</nav>' +
           '<div class="pane-scroll"><p class="discovery-count">已發現 ' + count + ' / ' + entries.length + '</p>' +
@@ -364,7 +364,8 @@
           '<span class="hud-mode">' + g.mode.name + '</span><span class="hud-endless" hidden></span>' +
           (energy ? '<span class="hud-time" aria-label="存活時間"></span>' : '') +
           '<span class="hud-kills"></span><span class="hud-threat"></span></div>' +
-          '<div class="hud-threat-toast" role="status" aria-atomic="true"></div></div><div class="hud-actions">' + muteButton() +
+          '<div class="hud-threat-notices"><div class="hud-threat-toast" role="status" aria-atomic="true"></div>' +
+          '<div class="hud-variant-toast" role="status" aria-atomic="true"></div></div></div><div class="hud-actions">' + muteButton() +
           button("pause", '<span aria-hidden="true">Ⅱ</span>', 'icon-button', 'title="暫停（Esc／P）" aria-label="暫停"') +
           button("speed", speedLabel(g.settings.speed), "speed-button") +
           '<span class="fps-meter" hidden></span></div><div class="boss-health" hidden><div><strong></strong><span></span></div>' +
@@ -413,10 +414,11 @@
         refreshModeHud(parts);
         setText(parts["hud-time"], formatTime(g.time));
         setText(parts["hud-kills"], "擊倒 " + number(g.kills));
-        const { mobTier, tierNoticeUntil } = g.director;
+        const { mobTier, tierNoticeUntil, variantNotice, variantNoticeUntil } = g.director;
         const threat = "威脅等級 " + mobTier.tier;
         setText(parts["hud-threat"], threat);
         setText(parts["hud-threat-toast"], g.state === "playing" && g.time < tierNoticeUntil ? threat : "");
+        setText(parts["hud-variant-toast"], g.state === "playing" && variantNotice && g.time < variantNoticeUntil ? "新威脅：" + variantNotice.name : "");
         const speed = parts["speed-button"];
         const speedText = speedLabel(g.settings.speed);
         if (speed.textContent !== speedText || !speed.hasAttribute("aria-label")) {
@@ -551,7 +553,7 @@
         if (showHud && (hud.hidden || hud.dataset.mode !== g.mode.id)) {
           hud.innerHTML = hudLayout();
           hud.dataset.mode = g.mode.id;
-          const names = ["hud-level", "hud-hp-number", "hud-endless", "hud-time", "hud-kills", "hud-energy-value", "hud-threat", "hud-threat-toast",
+          const names = ["hud-level", "hud-hp-number", "hud-endless", "hud-time", "hud-kills", "hud-energy-value", "hud-threat", "hud-threat-toast", "hud-variant-toast",
             "xp-track", "hp-track", "hud-track", "speed-button", "hud-gear", "tutorial-panel", "fps-meter", "boss-health", "boss-track"];
           hudParts = Object.fromEntries(names.map(name => [name, hud.querySelector("." + name)]));
           hudParts.ticks = hud.querySelectorAll(".hud-milestone");

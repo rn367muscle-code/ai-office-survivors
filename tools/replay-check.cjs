@@ -80,6 +80,19 @@ function select(game, A) {
   return best;
 }
 
+function telegraphPenalty(e, x, y, playerRadius) {
+  const { variant, aim } = e;
+  const dx = x - e.x;
+  const dy = y - e.y;
+  const along = dx * Math.cos(aim) + dy * Math.sin(aim);
+  const side = Math.abs(dy * Math.cos(aim) - dx * Math.sin(aim));
+  const dash = variant.id === "dash";
+  const reach = dash ? variant.speed * e.mob.speed * (e.rush || variant.duration) : variant.range;
+  if (along < 0 || along > reach + playerRadius) return 0;
+  const margin = playerRadius + (dash ? e.r : 6 + along * Math.sin(variant.shotAngles.at(-1)));
+  return Math.max(0, 1 - side / (margin + 12)) * (dash ? 2.2 : 1.5);
+}
+
 function steer(game, seed) {
   const p = game.player;
   let goal = null;
@@ -95,6 +108,7 @@ function steer(game, seed) {
   if (!goal && game.boss && Math.hypot(game.boss.x - p.x, game.boss.y - p.y) > 235) goal = game.boss;
   const heading = goal ? Math.atan2(goal.y - p.y, goal.x - p.x) : game.time * .88 + seed;
   const nearby = game.enemyPool.items.filter(e => (e.x - p.x) ** 2 + (e.y - p.y) ** 2 < 240 ** 2);
+  const signals = nearby.filter(e => e.variant?.windup && e.variantMet && (e.windup > 0 || e.rush > 0 || e.burstLeft));
   const bullets = game.enemyBullets.items.filter(e => (e.x - p.x) ** 2 + (e.y - p.y) ** 2 < bulletRange ** 2);
   let direction = { dx: 0, dy: 0 };
   let value = -Infinity;
@@ -113,6 +127,7 @@ function steer(game, seed) {
       const distance = Math.hypot(e.x + e.vx * .16 - x, e.y + e.vy * .16 - y);
       score -= Math.max(0, (55 - distance) / 55) ** 2 * 2.8;
     }
+    for (const e of signals) score -= telegraphPenalty(e, x, y, p.r);
     if (score <= value) continue;
     value = score;
     direction = { dx, dy };
@@ -128,9 +143,28 @@ function replay(seed, character, mode, dimensions) {
   if (game.mode && game.mode.id !== mode) throw new Error("Game started in the wrong mode: " + game.mode.id);
   const damage = game.damage.bind(game);
   const stages = {};
+  const variantCounts = A.EnemyVariantDefs && Object.fromEntries(Object.keys(A.EnemyVariantDefs).map(id => [id, { met: 0, killed: 0 }]));
+  const met = new Set();
+  const registerEncounter = enemy => {
+    if (!met.has(enemy.id)) {
+      met.add(enemy.id);
+      variantCounts[enemy.variant.id].met++;
+    }
+  };
+  if (variantCounts) {
+    const onDeath = A.Enemies.onDeath;
+    A.Enemies.onDeath = (g, enemy) => {
+      if (enemy.variant) {
+        registerEncounter(enemy);
+        variantCounts[enemy.variant.id].killed++;
+      }
+      onDeath(g, enemy);
+    };
+  }
   game.damage = (enemy, power, id, knockback) => {
     const amount = damage(enemy, power, id, knockback);
     if (amount) {
+      if (enemy.variant) registerEncounter(enemy);
       const stage = game.player.weapons[id]?.evolved ? id + "+" : id;
       stages[stage] = (stages[stage] || 0) + amount;
     }
@@ -167,6 +201,9 @@ function replay(seed, character, mode, dimensions) {
     game.update(tick);
     const tier = game.director?.mobTier?.tier;
     if (tier) pressureByTier[tier] ??= { hpLost: 0, deaths: 0 };
+    if (variantCounts && tier >= 4) {
+      for (const enemy of game.enemyPool.items) if (enemy.variantMet) registerEncounter(enemy);
+    }
     game.animate(tick);
     ms += tick * 1000;
     if (pacing.firstWaveSeconds === null && game.enemyPool.items.length) pacing.firstWaveSeconds = game.time;
@@ -230,6 +267,7 @@ function replay(seed, character, mode, dimensions) {
     pacing, levelsByHalf, midpointSeconds, prompts, promptsAt8, bossFights, bossKills: game.bossKills,
     finalHpPercent: 100 * game.player.hp / game.player.maxHp, minimumAfter8Hp, minimumLateBossHp,
     ...(A.mobTier && { pressureByTier }),
+    ...(variantCounts && { variants: variantCounts }),
     topDps: topWeapon ? { weapon: topWeapon[0], percent: 100 * topWeapon[1] } : null,
     damage: damageShares, stages: shares(stages)
   };
@@ -254,6 +292,7 @@ function bossSnapshot(mode, dimensions, scripts) {
     assert.equal(e?.type, A.BossTypes[index % 3]);
     assert.equal(e.milestone, index);
     assert.ok(!e.mob, "Bosses must not carry a mob tier");
+    assert.ok(!e.variant && !e.fragment, "Bosses must never become variants or fragments");
     const { hp, maxHp, r, x, y, elite, cooldown, phase, attack, phaseAttack, windup, rush } = e;
     const spawn = { hp, maxHp, r, x, y, elite, cooldown, phase, attack, phaseAttack, windup, rush };
     game.grid.rebuild([e]);
@@ -279,7 +318,10 @@ function bossSnapshot(mode, dimensions, scripts) {
       if (e.attack !== previousAttack) {
         const bullets = Array.from(game.enemyBullets.items, ({ vx, vy, r, damage, life }) => ({ vx, vy, r, damage, life }));
         const warnings = Array.from(game.warnings.items, ({ type, angle, size, delay, damage }) => ({ type, angle, size, delay, damage }));
-        const summons = Array.from(game.enemyPool.items.filter(enemy => enemy !== e), enemy => enemy.type);
+        const summons = Array.from(game.enemyPool.items.filter(enemy => enemy !== e), enemy => {
+          assert.ok(!enemy.variant && !enemy.fragment, "Boss summons keep their base behavior");
+          return enemy.type;
+        });
         entry.attacks.push({ cooldown: e.cooldown, rush: e.rush, bullets, warnings, summons });
         game.enemyBullets.clear();
         game.warnings.clear();
@@ -489,6 +531,12 @@ function scenario(mode, name, dimensions, verifyRules) {
     return { tier, runs: samples.length, deaths: deathCounts.reduce((sum, count) => sum + count, 0),
       medianDeaths: distribution(deathCounts).median, hpLost: distribution(samples.map(sample => sample.hpLost)) };
   });
+  if (runs[0]?.variants) {
+    summary.variants = Object.fromEntries(Object.keys(runs[0].variants).map(id => [id, {
+      met: distribution(runs.map(run => run.variants[id].met)),
+      killed: distribution(runs.map(run => run.variants[id].killed))
+    }]));
+  }
   if (verifyRules && !only.length && !casual) {
     assert.equal(summary.firstLevelUpSeconds.n, runs.length, `${mode}/${name} reaches level 2 in every replay`);
     assert.ok(summary.firstLevelUpSeconds.median <= 9,

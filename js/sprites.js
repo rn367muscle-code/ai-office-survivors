@@ -427,6 +427,52 @@
   }
 
   const enemyCache = new Map();
+  const variantCache = new Map();
+
+  function variantSprite(id) {
+    let sprite = variantCache.get(id);
+    if (sprite) return sprite;
+    sprite = buildCache(ctx => {
+      switch (id) {
+        case 'armor':
+          path(ctx, [-11,-16,11,-16,16,-8,14,-3,9,-8,-9,-8,-14,-3,-16,-8], '#bceaff', INK, 1.65);
+          path(ctx, [-16,-6,-10,-4,-9,8,-12,13,-17,8], '#7aaed5', '#dff7ff', 1.6);
+          path(ctx, [16,-6,10,-4,9,8,12,13,17,8], '#7aaed5', '#dff7ff', 1.6);
+          trace(ctx, [-8,-12,8,-12], '#f4fdff', 2);
+          break;
+        case 'armor-broken':
+          path(ctx, [-16,2,-12,4,-10,11,-14,11,-17,7], '#7aaed5', INK, 1.4);
+          path(ctx, [16,2,12,4,10,11,14,11,17,7], '#7aaed5', INK, 1.4);
+          break;
+        case 'dash':
+          path(ctx, [-22,-10,-8,-16,8,-14,2,-9,-8,-9,-22,-6], '#ff805a', INK, 1.3);
+          path(ctx, [-23,8,-9,3,-5,5,-10,10,-23,12], '#ff8155', INK, 1.3);
+          trace(ctx, [-16,-8,-7,-12,3,-12], '#ffe298', 1.9);
+          trace(ctx, [-17,8,-10,6], '#ffe298', 1.65);
+          break;
+        case 'split':
+          path(ctx, [-16,-12,-10,-14,-12,-7,-16,-4,-20,-6], '#f3a7ff', INK, 1.4);
+          path(ctx, [14,3,20,5,17,11,10,14,11,8], '#ed8ae9', INK, 1.4);
+          trace(ctx, [2,-15,-5,-5,4,-2,-4,6,0,14], '#351a4b', 5.2);
+          trace(ctx, [2,-15,-5,-5,4,-2,-4,6,0,14], '#fac1ff', 2.5);
+          break;
+        case 'fragment':
+          path(ctx, [-9,-7,-2,-11,9,-6,11,2,3,11,-8,7,-12,0], '#b95be2', '#ffe0ff', 1.8);
+          path(ctx, [-5,-4,3,-7,1,-1,-3,3], '#ffe3ff');
+          trace(ctx, [4,3,6,1], '#351a4b', 2.2);
+          break;
+        case 'burst':
+          trace(ctx, [-9,-6,-12,-14,0,-19,12,-14,9,-6], '#342550', 4.5);
+          trace(ctx, [-9,-6,-12,-14,0,-19,12,-14,9,-6], '#f9e677', 2.3);
+          oval(ctx, -12,-14,3.4,3.4,'#fff0a0',INK,1.35);
+          oval(ctx, 12,-14,3.4,3.4,'#fff0a0',INK,1.35);
+          oval(ctx, 0,-19,2.8,2.8,'#fff6c9',INK,1.2);
+          break;
+      }
+    }, 25, 3);
+    variantCache.set(id, sprite);
+    return sprite;
+  }
 
   function enemy(ctx, e, t) {
     let sprites = enemyCache.get(e.type);
@@ -471,6 +517,7 @@
     const squash = swing * .04 - hit * .13;
     ctx.translate(0, swing * (e.type === 'ghost' ? 3.8 : e.r * .075));
     ctx.scale(scale * (1 - squash), scale * (1 + squash));
+    if (e.variant) ctx.save();
     if (e.type === 'loop') ctx.rotate(t * 3.3 + Number(e.id || 0));
     else if (e.type === 'bug' || e.type === 'spam') ctx.rotate(swing * .11);
     if (e.elite && sprites.rim) {
@@ -478,11 +525,18 @@
       stamp(ctx, sprites.rim);
       ctx.globalAlpha = 1;
     }
-    stamp(ctx, sprites.original);
-    if (hit > 0) {
+    if (e.fragment) stamp(ctx, variantSprite('fragment'));
+    else stamp(ctx, sprites.original);
+    if (hit > 0 && !e.fragment) {
       ctx.globalAlpha = hit;
       stamp(ctx, sprites.flash);
       ctx.globalAlpha = 1;
+    }
+    if (e.variant) {
+      ctx.restore();
+      const id = e.variant.id;
+      if (id === 'dash' && (e.rush > 0 || e.windup > 0)) ctx.rotate(e.aim);
+      stamp(ctx, variantSprite(id === 'armor' && !e.armorHits ? 'armor-broken' : id));
     }
     if (e.elite && !e.boss) spark(ctx, 11.5, -11.5, 3 + swing * .55, '#ffe38f');
     ctx.restore();
@@ -500,6 +554,12 @@
 
   function drawIcon(ctx, id) {
     const color = ICON_COLOR[id] || ENEMY_COLOR[id] || '#cddcff';
+    if (AOS.EnemyVariantDefs?.[id]) {
+      ctx.scale(.61, .61);
+      enemyBody(ctx, 'bug');
+      stamp(ctx, variantSprite(id));
+      return;
+    }
     if (ENEMY_COLOR[id]) {
       ctx.scale(.63, .63);
       enemyBody(ctx, id);

@@ -46,8 +46,19 @@
     "every-main-threat-gate-and-spawn-time-tier",
     "tier-seven-spawn-hp-contact-and-projectile-scaling",
     "threat-toast-expires-and-hud-keeps-current-tier",
-    "14-crowd",
-    "2x-crowd-renders-near-60-fps",
+    "variants-gated-at-tier-four-and-gain-chance-and-cap-in-endless",
+    "variant-fields-reset-on-pool-reuse",
+    "variant-hp-xp-and-energy-stack-with-tier-and-final-boss-reduction",
+    "tier-seven-final-boss-retains-base-hp-and-has-no-variant",
+    "armor-halves-four-hits-and-resists-knockback-until-shell-breaks",
+    "dash-locks-aim-telegraphs-and-bursts-with-tiered-contact",
+    "burst-telegraphs-three-locked-shots-with-tiered-damage",
+    "split-replaces-natural-split-and-caps-deferred-reward-free-fragments",
+    "variants-lineup",
+    "each-first-visible-variant-queues-one-toast-per-run",
+    "first-encounters-unlock-four-enemy-codex-entries",
+    "variants-crowd",
+    "2x-crowd-with-variants-fragments-and-bursts-renders-near-60-fps",
     "v2-save-migrates-to-the-right-mode-without-losing-progress",
     "v3-save-migrates-to-the-right-mode-without-losing-progress"
   ],
@@ -62,7 +73,7 @@
     "enemies": 8,
     "kills": 126,
     "spawned": 134,
-    "fps": 60.01217313205728,
+    "fps": 60.005764037204166,
     "firstSpawn": 0.4833333333333333,
     "firstLevel": 7.733333333333311,
     "firstChoices": [
@@ -88,48 +99,57 @@
   "speedSamples": [
     {
       "speed": 1,
-      "fps": 60.00480038403065,
+      "fps": 60,
       "updates": 75,
       "draws": 75,
       "invalidDt": 0,
       "largest": 2,
       "cap": 6,
       "logicSteps": 75,
-      "minimumEnemies": 7,
-      "averageEnemies": 8.026666666666667,
-      "frameStepRatio": 1.0000800064005109,
+      "minimumEnemies": 5,
+      "averageEnemies": 6.093333333333334,
+      "peakVariants": 0,
+      "peakFragments": 0,
+      "peakBurstBullets": 0,
+      "frameStepRatio": 1,
       "stepsPerFrame": 1,
-      "simulationRatio": 1.0000800064005109
+      "simulationRatio": 1
     },
     {
       "speed": 1.5,
-      "fps": 60,
+      "fps": 60.00480038403065,
       "updates": 113,
       "draws": 75,
       "invalidDt": 0,
       "largest": 2,
       "cap": 6,
       "logicSteps": 113,
-      "minimumEnemies": 8,
-      "averageEnemies": 8.706666666666667,
-      "frameStepRatio": 1.5066666666666668,
+      "minimumEnemies": 3,
+      "averageEnemies": 4.626666666666667,
+      "peakVariants": 0,
+      "peakFragments": 0,
+      "peakBurstBullets": 0,
+      "frameStepRatio": 1.5067872096434365,
       "stepsPerFrame": 1.5066666666666666,
-      "simulationRatio": 1.5066666666666668
+      "simulationRatio": 1.5067872096434365
     },
     {
       "speed": 2,
-      "fps": 60.00480038403065,
+      "fps": 60,
       "updates": 150,
       "draws": 75,
       "invalidDt": 0,
       "largest": 2,
       "cap": 6,
       "logicSteps": 150,
-      "minimumEnemies": 7,
-      "averageEnemies": 8.786666666666667,
-      "frameStepRatio": 2.0001600128010217,
+      "minimumEnemies": 3,
+      "averageEnemies": 4.493333333333333,
+      "peakVariants": 0,
+      "peakFragments": 0,
+      "peakBurstBullets": 0,
+      "frameStepRatio": 2,
       "stepsPerFrame": 2,
-      "simulationRatio": 2.0001600128010217
+      "simulationRatio": 2
     }
   ],
   "cappedFrames": {
@@ -147,7 +167,7 @@
     "after": 2,
     "cap": 6,
     "initialQuality": 1,
-    "finalQuality": 0.8778984963409355
+    "finalQuality": 0.8779822938993029
   },
   "firstBoss": {
     "before": null,
@@ -245,22 +265,188 @@
       "contact": 40.905
     }
   },
+  "variants": {
+    "early": [
+      [
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        null,
+        null,
+        null
+      ]
+    ],
+    "samples": [
+      {
+        "id": "armor",
+        "tier": 4,
+        "hp": 35.38080000000001,
+        "xp": 1.25,
+        "energy": 0
+      },
+      {
+        "id": "dash",
+        "tier": 4,
+        "hp": 34.72560000000001,
+        "xp": 1.2,
+        "energy": 0
+      },
+      {
+        "id": "split",
+        "tier": 4,
+        "hp": 34.72560000000001,
+        "xp": 1.2,
+        "energy": 0
+      },
+      {
+        "id": "burst",
+        "tier": 4,
+        "hp": 35.38080000000001,
+        "xp": 1.25,
+        "energy": 0
+      }
+    ],
+    "resetFields": true,
+    "tierFourCap": 8,
+    "chanceFour": false,
+    "chanceSix": true,
+    "tier": 11,
+    "chanceEndless": true,
+    "endlessCap": 18,
+    "boss": {
+      "type": "prod",
+      "hp": 24500,
+      "variant": false,
+      "fragment": false
+    },
+    "finalEnergy": 0
+  },
+  "variantBehavior": {
+    "armor": [
+      {
+        "damage": 2,
+        "armorHits": 3,
+        "push": 2
+      },
+      {
+        "damage": 2,
+        "armorHits": 2,
+        "push": 2
+      },
+      {
+        "damage": 2,
+        "armorHits": 1,
+        "push": 2
+      },
+      {
+        "damage": 2,
+        "armorHits": 0,
+        "push": 2
+      },
+      {
+        "damage": 4,
+        "armorHits": 0,
+        "push": 10
+      }
+    ],
+    "dash": {
+      "warning": 0.68,
+      "reach": 149.45399999999998,
+      "aim": 3.141592653589793,
+      "before": 0,
+      "rush": 0.1966666666666667,
+      "lockedAim": 3.141592653589793,
+      "vx": -371.446295199205,
+      "vy": 0.33491141161498095,
+      "contact": 14.310000000000002
+    },
+    "burst": {
+      "warning": 0.72,
+      "before": 0,
+      "shotFrames": [
+        2,
+        11,
+        20
+      ],
+      "shots": [
+        {
+          "angle": 3.041592653589793,
+          "damage": 9.180000000000001,
+          "owner": 1
+        },
+        {
+          "angle": 3.141592653589793,
+          "damage": 9.180000000000001,
+          "owner": 1
+        },
+        {
+          "angle": -3.0415926535897935,
+          "damage": 9.180000000000001,
+          "owner": 1
+        }
+      ],
+      "owner": 1
+    },
+    "split": {
+      "parentType": "leak",
+      "deferred": true,
+      "fragmentStats": [
+        {
+          "type": "leakling",
+          "hp": 21.84,
+          "variant": false
+        },
+        {
+          "type": "leakling",
+          "hp": 21.84,
+          "variant": false
+        }
+      ],
+      "birthSafe": true,
+      "fragmentContact": 6.6825000000000045,
+      "count": 12,
+      "before": [
+        0,
+        8,
+        8
+      ],
+      "after": [
+        0,
+        8,
+        8
+      ]
+    }
+  },
   "crowd": {
-    "initialEnemies": 77,
+    "initialEnemies": 76,
+    "initialVariants": 11,
     "mobTier": 7,
     "speed": 2,
-    "fps": 60,
-    "updates": 136,
+    "fps": 60.00480038403073,
+    "updates": 150,
     "draws": 75,
     "invalidDt": 0,
     "largest": 3,
     "cap": 6,
-    "logicSteps": 136,
-    "minimumEnemies": 49,
-    "averageEnemies": 71.54666666666667,
-    "frameStepRatio": 2,
-    "stepsPerFrame": 1.8133333333333332,
-    "simulationRatio": 1.8133333333333337
+    "logicSteps": 150,
+    "minimumEnemies": 40,
+    "averageEnemies": 60.68,
+    "peakVariants": 11,
+    "peakFragments": 2,
+    "peakBurstBullets": 9,
+    "frameStepRatio": 2.0001600128010244,
+    "stepsPerFrame": 2,
+    "simulationRatio": 2.0001600128010244
   },
   "browserDiagnostics": []
 }

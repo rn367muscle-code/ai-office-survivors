@@ -20,6 +20,28 @@
   define("zombie", "殭屍程序", "經典時間制 10:00、除錯能量制 60% 時登場。會召喚殘存程序並發動扇形攻勢。", "#b2ef9d", 55, 12500, 78, 27, 34);
   define("prod", "生產環境爆炸", "經典時間制 15:00、除錯能量制 90% 時登場。火線與環射隨階段交錯，擊倒後過關。", "#ff9176", 59, 24500, 85, 33, 44);
 
+  // Weight columns cover tiers 4, 5–6, 7–9 and 10+ respectively.
+  const variants = {
+    armor: { id: "armor", name: "裝甲 Bug", color: "#bceaff", tier: 4, weights: [4, 4, 4, 4],
+      hp: 1.08, dmg: 1, xp: 1.25, energy: 1.15, hits: 4, damageTaken: 0.5, knockback: 0.2,
+      description: "威脅等級 4 起。銀藍護板減半前四次命中的傷害，並抵抗擊退。護板碎裂後就能全力輸出。" },
+    dash: { id: "dash", name: "超頻 Bug", color: "#ff9a63", tier: 4, weights: [3, 4, 4, 5],
+      hp: 1.06, dmg: 1.06, xp: 1.20, energy: 1.12, windup: 0.68, range: 295, speed: 345, duration: 0.38, recovery: 3.5,
+      description: "威脅等級 4 起。橘紅拖尾，蓄力後沿虛線直衝。看到預警就往側邊閃。" },
+    split: { id: "split", name: "分裂 Bug", color: "#f3a7ff", tier: 4, weights: [3, 3, 4, 4],
+      hp: 1.06, dmg: 0.95, xp: 1.20, energy: 1.12, fragments: 2,
+      description: "威脅等級 4 起。紫紅裂紋，擊倒後散成兩個快速碎片。碎片沒有晶片或除錯能量。" },
+    burst: { id: "burst", name: "連射 Bug", color: "#f9e677", tier: 4, weights: [2, 3, 4, 5],
+      hp: 1.08, dmg: 1, xp: 1.25, energy: 1.15, windup: 0.72, range: 370, shotSpeed: 182,
+      shotDamage: 0.68, shotLife: 2.35, shotInterval: 0.14, shotAngles: [-0.10, 0, 0.10], recovery: 3.4,
+      description: "威脅等級 4 起。亮黃雙天線，亮出扇形瞄準線後連發三顆光彈。" }
+  };
+  const variantList = Object.values(variants);
+  const fragmentLimit = 12;
+  const fragment = { hp: 0.75, dmg: 0.55, speed: 1.16, safeTime: 0.32 };
+  const variantChance = [0.10, 0.14, 0.18, 0.22, 0.25, 0.28, 0.30, 0.32, 0.33, 0.34, 0.35, 0.36, 0.37, 0.38];
+  const variantCap = tier => Math.min(18, 8 + (tier - 4) * 2);
+
   const openingTime = 0.65;
   const waves = [
     [["bug"], [1]],
@@ -31,7 +53,7 @@
   ];
   const crowd = [];
   const threats = [];
-  const bulletColors = { blue: "#ff758b", zombie: "#ff967b", prod: "#ff695d", popup: "#ffad79" };
+  const bulletColors = { blue: "#ff758b", zombie: "#ff967b", prod: "#ff695d", popup: "#ffad79", burst: variants.burst.color };
   const dangerColor = "#ff7d87";
   const phaseThresholds = [0.68, 0.34, 0];
 
@@ -40,15 +62,38 @@
     g.warnings = new A.Pool(56);
     g.director = {
       credit: 0, opening: true, pressure: 0, minutes: 0, nextBoss: 0,
-      mobTier: A.mobTier(g), tierNoticeUntil: 0,
+      mobTier: A.mobTier(g), tierNoticeUntil: 0, fragments: [],
+      variantSeen: new Set(), variantQueue: [], variantNotice: null, variantNoticeUntil: 0,
       nextElite: g.mode.firstElite, nextSwarm: g.mode.firstSwarm, uid: 0, frame: 0, splits: []
     };
   }
 
-  function spawn(g, type, x, y, elite = false) {
+  function rollVariant(g, tier) {
+    const chance = variantChance[Math.min(variantChance.length - 1, tier - 4)];
+    if (!chance) return null;
+    let roll = Math.random() / chance;
+    if (roll >= 1) return null;
+    let count = 0;
+    for (const e of g.enemyPool.items) if (e.variant) count++;
+    if (count >= variantCap(tier)) return null;
+    const band = tier < 5 ? 0 : tier < 7 ? 1 : tier < 10 ? 2 : 3;
+    let sum = 0;
+    for (const v of variantList) if (tier >= v.tier) sum += v.weights[band];
+    roll *= sum;
+    for (const v of variantList) {
+      if (tier < v.tier) continue;
+      roll -= v.weights[band];
+      if (roll < 0) return v;
+    }
+    return null;
+  }
+
+  function spawn(g, type, x, y, elite = false, wave = false, isFragment = false) {
+    if (!g.enemyPool.free.length) return null;
     const d = defs[type];
     const isBoss = type === "blue" || type === "zombie" || type === "prod";
     const mob = isBoss ? null : g.director.mobTier;
+    const variant = wave && mob && !elite && !isFragment ? rollVariant(g, mob.tier) : null;
     if (Number.isFinite(x) === false || Number.isFinite(y) === false) {
       const angle = Math.random() * TAU;
       const margin = Math.min(140, 65 + Math.random() * 80);
@@ -59,7 +104,7 @@
       y = g.camera.y + dy * (edge + margin);
     }
     let hp = d.hp;
-    if (mob) hp *= mob.hp * (elite ? 4.5 : 1);
+    if (mob) hp *= mob.hp * (elite ? 4.5 : 1) * (isFragment ? fragment.hp : variant?.hp ?? 1);
     else if (g.endless) {
       const round = g.mode.endlessRound(g);
       hp = defs.prod.hp * (1 + round * 0.31 + round * round * 0.04);
@@ -71,9 +116,10 @@
       birth: g.time, hit: 0, face: 1, vx: 0, vy: 0, pushX: 0, pushY: 0,
       sepX: 0, sepY: 0, pullX: 0, pullY: 0, aim: 0,
       cooldown: isBoss ? 2.9 : (type === "spam" ? 1.5 : 1.1) + Math.random() * 1.55,
-      windup: 0, rush: 0
+      windup: 0, rush: 0, variant, fragment: isFragment, variantMet: false,
+      armorHits: variant?.hits ?? 0, burstLeft: 0
     });
-    if (enemy) g.discover("enemies", type);
+    if (enemy && !isFragment) g.discover("enemies", type);
     return enemy;
   }
 
@@ -153,9 +199,13 @@
       spawn(g, "leakling", split.x + 18, split.y);
     }
     s.splits.length = 0;
+    for (let i = 0; i < s.fragments.length; i += 2) {
+      spawn(g, "leakling", s.fragments[i], s.fragments[i + 1], false, false, true);
+    }
+    s.fragments.length = 0;
     while (s.credit >= 1 && g.enemyPool.items.length < limit) {
       s.credit--;
-      spawn(g, weighted(wave));
+      spawn(g, weighted(wave), undefined, undefined, false, true);
     }
 
     const nextBoss = mode.advanceBoss(g, s.nextBoss);
@@ -177,15 +227,15 @@
       const rotation = Math.random() * TAU;
       for (let i = 0; i < count && g.enemyPool.items.length < limit; i++) {
         const a = rotation + i * TAU / count;
-        spawn(g, i % 5 === 0 && ghosts ? "ghost" : "bug", p.x + Math.cos(a) * distance, p.y + Math.sin(a) * distance);
+        spawn(g, i % 5 === 0 && ghosts ? "ghost" : "bug", p.x + Math.cos(a) * distance, p.y + Math.sin(a) * distance, false, true);
       }
       if (!g.boss) g.announce("小蟲包圍", "缺口會隨移動改變", 2.0);
     }
   }
 
-  function bullet(g, x, y, angle, speed, type, radius, damage, owner = 0) {
+  function bullet(g, x, y, angle, speed, type, radius, damage, owner = 0, life = 5.2) {
     g.enemyBullets.use({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-      r: radius, life: 5.2, damage, color: bulletColors[type], owner });
+      r: radius, life, damage, color: bulletColors[type], owner });
   }
 
   function ring(g, e, count, speed, angle) {
@@ -283,9 +333,62 @@
     }
   }
 
+  function visible(g, e, inset = 0) {
+    return Math.abs(e.x - g.camera.x) <= g.width / (2 * g.zoom) - inset &&
+      Math.abs(e.y - g.camera.y) <= g.height / (2 * g.zoom) - inset;
+  }
+
+  function variantAction(g, e, dt, aim, dist) {
+    const v = e.variant;
+    if (e.windup > 0) {
+      e.windup = Math.max(0, e.windup - dt);
+      if (e.windup > 0) return;
+      if (v.id === "dash") {
+        e.rush = v.duration;
+        e.cooldown = v.recovery;
+        return;
+      }
+      e.burstLeft = v.shotAngles.length;
+      e.cooldown = 0;
+    }
+    e.cooldown = Math.max(0, e.cooldown - dt);
+    if (e.cooldown > 0) return;
+    if (e.burstLeft) {
+      const a = e.aim + v.shotAngles[v.shotAngles.length - e.burstLeft];
+      if (g.enemyBullets.free.length > 64) {
+        const r = e.r * 0.55;
+        bullet(g, e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, a, v.shotSpeed, v.id, 6,
+          defs[e.type].damage * e.mob.dmg * v.dmg * v.shotDamage, e.id, v.shotLife);
+      }
+      e.cooldown = --e.burstLeft ? v.shotInterval : v.recovery;
+    } else if (e.rush <= 0 && dist <= v.range && visible(g, e, e.r * 0.55)) {
+      e.windup = v.windup;
+      e.aim = aim;
+    }
+  }
+
+  function encounter(g, e) {
+    if (e.variantMet || !visible(g, e)) return;
+    e.variantMet = true;
+    const id = e.variant.id;
+    const s = g.director;
+    if (s.variantSeen.has(id)) return;
+    s.variantSeen.add(id);
+    s.variantQueue.push(e.variant);
+    g.discover("enemies", id);
+  }
+
+  function attackReach(e) {
+    return e.variant.id === "dash" ? e.variant.speed * e.mob.speed * e.variant.duration : e.variant.range;
+  }
+
   function move(g, dt) {
     const p = g.player;
     const s = g.director;
+    if (g.time >= s.variantNoticeUntil && s.variantQueue.length) {
+      s.variantNotice = s.variantQueue.shift();
+      s.variantNoticeUntil = g.time + 2.5;
+    }
     for (const e of g.enemyPool.items) {
       const d = defs[e.type];
       const dx = p.x - e.x;
@@ -297,15 +400,24 @@
       let speed = d.speed * (e.elite ? 1.09 : 1) * (e.mob?.speed ?? (1 + Math.min(0.39, g.time * 0.00024)));
       if (e.type === "ghost") heading += Math.sin(age * 2.8 + e.id) * 0.37;
       if (e.type === "loop") heading += Math.sin(age * 2.35 + e.id) * 1.1;
-      e.windup = Math.max(0, e.windup - dt);
-      if (e.type === "popup") {
+      const v = e.variant;
+      if (v) encounter(g, e);
+      if (e.fragment) speed *= fragment.speed;
+      if (v?.windup) {
+        variantAction(g, e, dt, aim, dist);
+        if (v.id === "burst" && dist < 195 && e.windup === 0 && !e.burstLeft) speed *= -0.25;
+        if (e.windup > 0 || e.burstLeft) speed *= 0.08;
+      } else {
+        e.windup = Math.max(0, e.windup - dt);
+      }
+      if (e.type === "popup" && !v?.windup) {
         if (dist < 210) speed *= -0.27;
         else if (dist < 335) speed *= 0.12;
         if (dist < 490) {
           e.cooldown -= dt;
           if (e.cooldown < 0) {
             const a = e.aim;
-            bullet(g, e.x, e.y, a, 132, e.type, 6, d.damage * e.mob.dmg);
+            bullet(g, e.x, e.y, a, 132, e.type, 6, d.damage * e.mob.dmg * (v?.dmg ?? 1));
             e.cooldown = 2.2 + Math.random() * 0.7;
           } else if (e.cooldown < 0.48 && e.windup === 0) {
             e.aim = aim;
@@ -313,7 +425,7 @@
           }
         }
       }
-      if (e.type === "spam") {
+      if (e.type === "spam" && !v?.windup) {
         if (e.cooldown > 0.47 || e.windup > 0) e.cooldown -= dt;
         if (dist < 390 && e.cooldown <= 0.47 && e.windup === 0 && e.cooldown > 0) {
           e.aim = aim;
@@ -330,10 +442,11 @@
         bossAction(g, e, dt, aim);
         if (e.windup > 0) speed *= 0.24;
       }
+      const charging = e.rush > 0 && v?.id === "dash";
       if (e.rush > 0) {
         e.rush -= dt;
         heading = e.aim;
-        speed *= e.boss ? 1.55 : 2.52;
+        speed = charging ? v.speed * e.mob.speed : speed * (e.boss ? 1.55 : 2.52);
       }
 
       if ((s.frame + e.id) % 4 === 0) {
@@ -360,8 +473,9 @@
       const damp = e.type === "crash" || e.boss ? 0.81 : 0.88;
       e.pushX *= damp;
       e.pushY *= damp;
-      e.vx += (Math.cos(heading) * speed + e.sepX - e.vx) * 0.23;
-      e.vy += (Math.sin(heading) * speed + e.sepY - e.vy) * 0.23;
+      const steer = charging || v?.windup && (e.windup > 0 || e.burstLeft) ? 0.20 : 1;
+      e.vx += (Math.cos(heading) * speed + e.sepX * steer - e.vx) * 0.23;
+      e.vy += (Math.sin(heading) * speed + e.sepY * steer - e.vy) * 0.23;
       e.x += (e.vx + e.pushX) * dt + e.pullX;
       e.y += (e.vy + e.pushY) * dt + e.pullY;
       e.pullX = e.pullY = 0;
@@ -406,16 +520,18 @@
     g.grid.query(p.x, p.y, 76, threats);
     for (const e of threats) {
       if (p.invuln > 0) break;
+      if (e.fragment && g.time - e.birth < fragment.safeTime) continue;
       if ((e.x - p.x) ** 2 + (e.y - p.y) ** 2 < (p.r + e.r * 0.87) ** 2) {
-        g.hurt(defs[e.type].damage * (e.elite ? 1.35 : 1) * (e.mob?.dmg ?? 1));
+        g.hurt(defs[e.type].damage * (e.elite ? 1.35 : 1) * (e.mob?.dmg ?? 1) * (e.fragment ? fragment.dmg : e.variant?.dmg ?? 1));
       }
     }
   }
 
   function onDeath(g, e) {
+    if (e.fragment) return;
     const { type, x, y, elite, boss } = e;
     const d = defs[type];
-    g.spawnLoot("gem", x, y, d.xp * (elite ? 3 : 1));
+    g.spawnLoot("gem", x, y, d.xp * (elite ? 3 : 1) * (e.variant?.xp ?? 1));
     if (elite || boss) {
       g.spawnLoot("chest", x + 21, y + 12, 1);
     } else {
@@ -423,7 +539,17 @@
       if (roll < 0.0038) g.spawnLoot("magnet", x, y + 16, 1);
       else if (roll < 0.017) g.spawnLoot("coffee", x, y + 16, 1);
     }
-    if (type === "leak") {
+    if (e.variant?.fragments) {
+      const queue = g.director.fragments;
+      let count = queue.length / 2;
+      for (const other of g.enemyPool.items) if (other.fragment) count++;
+      const angle = Math.atan2(y - g.player.y, x - g.player.x) + Math.PI / 2;
+      const distance = Math.max(17, e.r * 0.9);
+      for (let i = 0; i < e.variant.fragments && count + i < fragmentLimit; i++) {
+        const side = i === 0 ? 1 : -1;
+        queue.push(x + Math.cos(angle) * distance * side, y + Math.sin(angle) * distance * side);
+      }
+    } else if (type === "leak") {
       g.director.splits.push({ x, y });
     }
   }
@@ -471,7 +597,10 @@
     }
     if (!foreground) return;
     for (const e of g.enemyPool.items) {
-      if (e.windup <= 0 || Math.abs(e.x - x) > halfW || Math.abs(e.y - y) > halfH) continue;
+      if (e.windup <= 0 && !e.burstLeft) continue;
+      const v = e.variant;
+      const reach = v?.windup ? attackReach(e) : 0;
+      if (Math.abs(e.x - x) > halfW + reach || Math.abs(e.y - y) > halfH + reach) continue;
       const directional = e.type === "spam" || e.type === "popup" || e.type === "zombie" || (e.type === "blue" && e.phase === 1);
       ctx.save();
       ctx.translate(e.x, e.y);
@@ -479,7 +608,21 @@
       ctx.lineWidth = e.boss ? 3 : 2;
       ctx.setLineDash(dashes);
       ctx.beginPath();
-      if (directional) {
+      if (reach) {
+        ctx.rotate(e.aim);
+        ctx.strokeStyle = v.color;
+        ctx.lineWidth = 2.8;
+        const angles = v.shotAngles || [0];
+        for (const a of angles) {
+          ctx.moveTo((e.r + 4) * Math.cos(a), (e.r + 4) * Math.sin(a));
+          ctx.lineTo(reach * Math.cos(a), reach * Math.sin(a));
+        }
+        if (v.id === "dash") {
+          ctx.moveTo(reach - 14, -9);
+          ctx.lineTo(reach, 0);
+          ctx.lineTo(reach - 14, 9);
+        }
+      } else if (directional) {
         ctx.rotate(e.aim);
         ctx.moveTo(e.r + 4, 0);
         ctx.lineTo(e.r + (e.boss ? 104 : 62), 0);
@@ -519,5 +662,6 @@
     }
   }
 
-  Object.assign(A, { EnemyDefs: defs, Enemies: { init, schedule, move, hazards, clearHazards, healthFloor, onDeath, retireBoss, jump, draw } });
+  Object.assign(A, { EnemyDefs: defs, EnemyVariantDefs: variants,
+    Enemies: { init, schedule, move, hazards, clearHazards, healthFloor, onDeath, retireBoss, jump, draw, attackReach } });
 })();
