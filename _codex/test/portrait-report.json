@@ -8,37 +8,136 @@
     "03-shop",
     "04-collection",
     "05-settings",
+    "natural-first-wave-and-level-up",
     "floating-multitouch-and-fixed-pad",
+    "hud-keyboard-and-settings-speed-cycle",
+    "fixed-step-and-single-draw-at-all-speeds",
     "06-gameplay",
+    "sub-step-cap-drops-backlog-and-reduces-quality",
+    "2x-projectile-collision-without-tunneling",
+    "2x-visibility-pause-freezes-logic",
     "07-pause",
     "08-levelup",
     "pause-preserves-level-up",
     "chained-draft-double-activation",
     "09a-chest-opening",
     "09-four-choices",
+    "enemy-tiers-and-elite-kills-grant-energy",
+    "elapsed-time-is-secondary-and-30-percent-spawns-blue",
     "10-boss",
     "11-gameover",
     "12-restart",
-    "boss-replacement",
+    "60-and-90-percent-bosses-replace-and-clear-hazards",
+    "final-boss-energy-penalty-and-win-gate",
     "boss-freezes-through-chest-and-pause",
     "13-victory",
-    "endless-and-record",
+    "endless-energy-loop-spawns-stronger-repeat-boss",
+    "energy-best-time-fastest-clear-and-speed-persist",
     "autostart-debug-and-shop-hooks",
     "restart-interrupts-chest-animation",
     "reduced-motion-chest-is-immediate",
-    "14-crowd"
+    "14-crowd",
+    "2x-crowd-renders-near-60-fps",
+    "v2-save-migrates-without-losing-progress"
   ],
   "console": [],
+  "titleLayout": {
+    "stageHeight": 143.46875,
+    "artHeight": 141.46875,
+    "footerBottom": 835.390625
+  },
   "gameplay": {
-    "seconds": 30.133333333332903,
-    "enemies": 9,
-    "kills": 38,
-    "fps": 59.991091159579746
+    "seconds": 30.14999999999957,
+    "enemies": 13,
+    "kills": 54,
+    "fps": 59.998683881360584,
+    "firstSpawn": 0.4833333333333333,
+    "firstLevel": 10.350000000000094,
+    "firstChoices": [
+      "weapon",
+      "weapon",
+      "weapon"
+    ]
+  },
+  "hudLayout": {
+    "speedWidth": 93,
+    "speedHeight": 44,
+    "energyWidth": 145.265625,
+    "fits": true,
+    "ticks": [
+      30,
+      60,
+      90
+    ],
+    "energy": 0.77
+  },
+  "speedSamples": [
+    {
+      "speed": 1,
+      "fps": 59.995200383969355,
+      "updates": 76,
+      "draws": 75,
+      "invalidDt": 0,
+      "largest": 2,
+      "cap": 6,
+      "logicSteps": 76,
+      "stepsPerFrame": 1.0133333333333334,
+      "simulationRatio": 1.0132522731514824
+    },
+    {
+      "speed": 1.5,
+      "fps": 60.004800384031,
+      "updates": 113,
+      "draws": 75,
+      "invalidDt": 0,
+      "largest": 2,
+      "cap": 6,
+      "logicSteps": 113,
+      "stepsPerFrame": 1.5066666666666666,
+      "simulationRatio": 1.5067872096434454
+    },
+    {
+      "speed": 2,
+      "fps": 60,
+      "updates": 150,
+      "draws": 75,
+      "invalidDt": 0,
+      "largest": 2,
+      "cap": 6,
+      "logicSteps": 150,
+      "stepsPerFrame": 2,
+      "simulationRatio": 2
+    }
+  ],
+  "cappedFrames": {
+    "hits": 8,
+    "steps": [
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6
+    ],
+    "after": 2,
+    "cap": 6,
+    "initialQuality": 1,
+    "finalQuality": 0.8779627325884444
+  },
+  "killEnergy": {
+    "bug": 0.014000000000000012,
+    "ghost": 0.021999999999999797,
+    "syntax": 0.040000000000000036,
+    "elite": 0.16800000000000015,
+    "finalBossBug": 0.0020999999999986585
   },
   "crowd": {
-    "enemies": 53,
-    "fps": 60.00930801868402,
-    "initialEnemies": 76
+    "enemies": 48,
+    "fps": 60.0209074227671,
+    "speed": 2,
+    "initialEnemies": 107
   },
   "browserDiagnostics": []
 }

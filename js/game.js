@@ -3,6 +3,9 @@
   const A = window.AOS;
   const { clamp, TAU } = A;
   const STEPS = 1 / 60;
+  const MAX_SUBSTEPS = 6;
+  const SPEEDS = A.GameSpeeds;
+  const EARLY_XP = [12, 12, 12, 13, 16];
   const CHEST_OPEN_MS = 670;
   const REWARD_REPEAT_MS = 275;
   const MOVEMENT = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"]);
@@ -28,6 +31,7 @@
       this.charIndex = 0;
       this.visualTime = 0;
       this.time = 0;
+      this.energy = 0;
       this.kills = 0;
       this.earned = 0;
       this.fps = 60;
@@ -37,7 +41,12 @@
       this.dt = STEPS;
       this.debug = false;
       this.accumulator = 0;
-      this.last = 0;
+      this.last = null;
+      this.maxSubsteps = MAX_SUBSTEPS;
+      this.logicSteps = 0;
+      this.frameSteps = 0;
+      this.stepCapHits = 0;
+      this.capPressure = 0;
       this.pendingDiscoveries = new Map();
       this.nextSave = 0;
       this.frame = this.frame.bind(this);
@@ -99,6 +108,9 @@
         if (this.state === "levelup" && /^[1-4]$/.test(event.key)) {
           event.preventDefault();
           this.choose(Number(event.key) - 1);
+        } else if (!controlFocused && event.code === "KeyF" && this.state === "playing") {
+          event.preventDefault();
+          this.cycleSpeed();
         } else if (!controlFocused && (event.code === "Escape" || event.code === "KeyP")) {
           if (this.state === "playing" || this.state === "levelup") this.pause();
           else if (this.state === "paused") this.resume();
@@ -185,9 +197,10 @@
       this.grid.rebuild(this.enemyPool.items);
       this.camera.x = this.camera.y = 0;
       this.time = this.kills = this.earned = this.paidPoints = this.bonusPoints = this.bossKills = 0;
+      this.energy = this.clearTime = this.capPressure = 0;
       this.shake = this.hitFlash = this.hitStop = this.hitStopLock = this.gemCombo = this.comboTime = 0;
       this.player = {
-        x: 0, y: 0, r: 16, hp: 0, maxHp: 0, level: 1, xp: 0, nextXp: 6,
+        x: 0, y: 0, r: 16, hp: 0, maxHp: 0, level: 1, xp: 0, nextXp: EARLY_XP[0],
         invuln: 0, face: 1, weapons: {}, passives: {}, stats: {}, moving: false, inventoryVersion: 0
       };
       this.weaponDamage = {};
@@ -218,6 +231,7 @@
     transition(state) {
       this.state = state;
       this.accumulator = 0;
+      this.last = null;
       this.resetPad();
       if (state === "title" || state === "gameover" || state === "victory") this.keys.clear();
       this.ui.render();
@@ -243,7 +257,7 @@
       if (this.state !== "victory") return;
       this.endless = true;
       this.player.invuln = Math.max(this.player.invuln, 1.4);
-      this.announce("開啟無盡模式", "下一位頭目將在五分鐘週期出現", 2.5);
+      this.announce("開啟無盡模式", "累積除錯能量，迎戰更強的超頻頭目", 2.5);
       this.transition("playing");
     }
 
@@ -256,6 +270,41 @@
       const next = Math.max(0, seconds);
       A.Enemies.jump(this, next);
       this.time = next;
+    }
+
+    get energyLoop() {
+      return this.endless ? Math.floor(this.energy / A.Energy.full) : 0;
+    }
+
+    get energyPct() {
+      return (this.energy - this.energyLoop * A.Energy.full) / A.Energy.perPercent;
+    }
+
+    setEnergy(pct) {
+      if (this.state !== "playing" || !Number.isFinite(pct)) return;
+      const { full, perPercent } = A.Energy;
+      const target = this.energyLoop * full + Math.round(clamp(pct, 0, 99.99) * perPercent);
+      const rewind = target < this.energy;
+      this.energy = target;
+      if (rewind) A.Enemies.rewindEnergy(this);
+      this.ui.update();
+    }
+
+    gainEnergy(type, boss, elite) {
+      const { full, perPercent, milestones, normal, eliteMultiplier, finalNormalScale } = A.Energy;
+      const loopEnd = (this.energyLoop + 1) * full;
+      const award = boss ? milestones.find(entry => entry.type === type).gain
+        : normal[type] * (elite ? eliteMultiplier : this.boss?.type === "prod" ? finalNormalScale : 1);
+      this.energy = award === "fill" ? loopEnd : Math.min(loopEnd - perPercent / 100, this.energy + Math.round(award));
+    }
+
+    setSpeed(value) {
+      this.changeSetting("speed", value);
+      return this.settings.speed;
+    }
+
+    cycleSpeed() {
+      return this.setSpeed(SPEEDS[(SPEEDS.indexOf(this.settings.speed) + 1) % SPEEDS.length]);
     }
 
     dismissTutorial() {
@@ -313,10 +362,13 @@
       } else if (key === "joystick") {
         if (!["floating", "fixed"].includes(value)) return;
         this.resetPad();
+      } else if (key === "speed") {
+        if (!SPEEDS.includes(value) || value === this.settings.speed) return;
       } else {
         value = Boolean(value);
       }
       this.commitSave(save => { save.settings[key] = value; });
+      if (key === "speed") this.ui.update();
       A.Audio.update(this.settings, this.state, Boolean(this.boss));
     }
 
@@ -368,9 +420,13 @@
           this.paidPoints = this.earned;
         }
         const record = save.record;
-        if (Math.floor(this.time) > Math.floor(record.time) || this.kills > record.kills) {
+        const bestEnergy = this.endless ? 100 : this.energyPct;
+        const fastest = this.clearTime > 0 && (!record.clearTime || this.clearTime < record.clearTime);
+        if (Math.floor(this.time) > Math.floor(record.time) || this.kills > record.kills || bestEnergy > record.energy || fastest) {
           record.time = Math.max(record.time, this.time);
           record.kills = Math.max(record.kills, this.kills);
+          record.energy = Math.max(record.energy || 0, bestEnergy);
+          if (fastest) record.clearTime = this.clearTime;
           this.newRecord = true;
           return true;
         }
@@ -434,6 +490,7 @@
       const x = enemy.x;
       const y = enemy.y;
       this.kills++;
+      this.gainEnergy(type, boss, enemy.elite);
       this.effect(boss ? "boss" : "death", x, y, A.EnemyDefs[type].color, boss ? 65 : enemy.elite ? 21 : 8);
       this.sound(boss ? "win" : "die");
       this.enemyPool.remove(enemy);
@@ -447,10 +504,13 @@
         if (type === "prod" && !this.endless) {
           this.enemyBullets.clear();
           this.warnings.clear();
+          this.clearTime = this.time;
           this.settle();
           this.transition("victory");
+        } else if (type === "prod") {
+          this.announce("超頻完成", `進入第 ${this.energyLoop} 輪，拾取頭目留下的寶箱`, 3.0);
         } else {
-          this.announce(type === "blue" ? "你撐過了第一次當機！" : A.EnemyDefs[type].name + "已排除", "拾取頭目留下的寶箱", 3.0);
+          this.announce(A.EnemyDefs[type].name + "已排除", "拾取頭目留下的寶箱", 3.0);
         }
       }
       return dealt;
@@ -497,8 +557,10 @@
     collect(item) {
       const p = this.player;
       if (item.type === "gem") {
-        const lateRunScale = 1 - 0.56 * clamp((this.time - 480) / 120, 0, 1);
-        p.xp += item.value * p.stats.xp * lateRunScale;
+        const lateRamp = Math.max((this.time - 480) / 120, (this.energy / A.Energy.perPercent - 42) / 22);
+        const lateRunScale = 1 - 0.56 * clamp(lateRamp, 0, 1);
+        const earlyScale = p.level <= EARLY_XP.length && this.time <= 60 ? 1.20 : 1;
+        p.xp += item.value * p.stats.xp * lateRunScale * earlyScale;
         this.gemCombo = this.comboTime > 0 ? this.gemCombo + 1 : 1;
         this.comboTime = 0.85;
         this.sound("gem", this.gemCombo);
@@ -569,7 +631,7 @@
       this.rewardReadyAt = now + (reward === "chest" && !this.reduceMotion.matches ? CHEST_OPEN_MS : delay);
       if (reward === "level") {
         p.level++;
-        p.nextXp = Math.floor(5 + p.level * 2.18 + p.level ** 1.36 * 0.30 + Math.max(0, p.level - 40) ** 1.35);
+        p.nextXp = EARLY_XP[p.level - 1] ?? Math.floor(5 + p.level * 2.18 + p.level ** 1.36 * 0.30 + Math.max(0, p.level - 40) ** 1.35);
       }
       this.choices = A.Upgrades.roll(this);
       this.effect("level", p.x, p.y, reward === "chest" ? "#ffdf81" : "#a5f5d0", 35);
@@ -747,27 +809,29 @@
     }
 
     frame(now) {
-      const raw = this.last ? (now - this.last) / 1000 : STEPS;
+      const raw = this.last === null ? 0 : Math.max(0, (now - this.last) / 1000);
       this.last = now;
-      const dt = Math.min(0.10, Math.max(0, raw));
-      if (raw > 0 && this.state === "playing") this.fps += (1 / Math.max(raw, 1 / 240) - this.fps) * 0.065;
-      if (this.settings.quality === "auto" && this.state === "playing") {
-        this.qualityScale += (clamp((this.fps - 24) / 30, 0.25, 1) - this.qualityScale) * 0.045;
-      } else if (this.settings.quality !== "auto") {
-        this.qualityScale = this.settings.quality === "low" ? 0.34 : 1;
-      }
-      if (this.hitStop > 0) this.hitStop -= dt;
-      if (this.state === "playing" && this.hitStop <= 0) {
-        this.accumulator += dt;
-        while (this.accumulator >= STEPS && this.state === "playing") {
-          this.accumulator -= STEPS;
-          this.update(STEPS);
-          if (this.hitStop > 0) break;
+      this.frameSteps = 0;
+      const playing = this.state === "playing";
+      if (playing) {
+        if (raw > 0) this.fps += (1 / Math.max(raw, 1 / 240) - this.fps) * 0.065;
+        this.accumulator += raw * this.settings.speed;
+        const available = Math.floor((this.accumulator + 1e-9) / STEPS);
+        this.accumulator = Math.max(0, this.accumulator - available * STEPS);
+        const capped = available >= MAX_SUBSTEPS;
+        if (capped) this.stepCapHits++;
+        this.capPressure += (Number(capped) - this.capPressure) * 0.12;
+        if (this.settings.quality === "auto") {
+          const target = clamp(Math.min((this.fps - 24) / 30, 1.15 - this.capPressure), 0.25, 1);
+          this.qualityScale += (target - this.qualityScale) * 0.045;
         }
-      } else {
-        this.accumulator = 0;
+        for (let i = 0; i < Math.min(available, MAX_SUBSTEPS) && this.state === "playing"; i++) {
+          this.step();
+        }
+      } else if (this.state === "title") {
+        this.animate(Math.min(0.10, raw));
       }
-      this.animate(dt);
+      if (this.settings.quality !== "auto") this.qualityScale = this.settings.quality === "low" ? 0.34 : 1;
       this.draw();
       this.ui.update();
       A.Audio.update(this.settings, this.state, Boolean(this.boss));
@@ -776,6 +840,17 @@
         this.nextSave = now + 3300;
       }
       requestAnimationFrame(this.frame);
+    }
+
+    step() {
+      if (this.hitStop > 0) {
+        this.hitStop = Math.max(0, this.hitStop - STEPS);
+      } else {
+        this.logicSteps++;
+        this.frameSteps++;
+        this.update(STEPS);
+      }
+      this.animate(STEPS);
     }
   }
 

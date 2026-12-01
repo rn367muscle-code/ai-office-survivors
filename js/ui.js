@@ -12,6 +12,19 @@
     return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
   };
   const ratio = (value, max) => max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
+  const displayedEnergy = (value = 0) => {
+    // Keep the first few kills visible without rounding into an unreached milestone.
+    const precision = value < 1 ? 100 : 10;
+    return Math.floor(value * precision + 1e-9) / precision;
+  };
+  const formatEnergy = value => displayedEnergy(value) + "%";
+  const speedLabel = value => value + "×";
+  const recordStats = record => [
+    ["最高除錯能量", formatEnergy(record.energy)],
+    ["最快通關", record.clearTime ? formatTime(record.clearTime) : "尚未通關"],
+    ["最久存活", formatTime(record.time)],
+    ["最多擊倒", number(record.kills)]
+  ];
   const collectionNames = { weapons: "武器", passives: "被動強化", enemies: "敵人", evolutions: "武器進化" };
   const kindNames = { weapon: "武器", passive: "被動強化", evolution: "進化！", coins: "算力點數", heal: "回復生命" };
   const chestDuration = 670;
@@ -93,7 +106,7 @@
           '<main class="title-board">' +
           '<div class="brief">' +
           '<h1 class="sr-only">AI 辦公室求生記</h1>' + art("logo", "", "title-logo") +
-          '<p class="pitch">錯誤正在辦公室蔓延。選一位值班夥伴，守到第十五分鐘，讓生產環境重新上線。</p></div>' +
+          '<p class="pitch">擊倒敵人累積除錯能量，讓生產環境重新上線。</p></div>' +
           '<section class="cast" aria-label="選擇角色" ' + tone(character.color) + '><div class="cast-top"><h2>選擇角色</h2><span>' +
           AOS.Characters.filter((_, i) => unlocked(i)).length + ' / ' + AOS.Characters.length + ' 已解鎖</span></div>' +
           '<div class="cast-stage"><span class="stage-floor" aria-hidden="true"></span><span class="stage-beacon" aria-hidden="true"></span>' +
@@ -102,8 +115,8 @@
           art("icon", character.weapon) + '<div><small>起始武器</small><strong>' + escape(weapon.name) + '</strong></div></div>' +
           '<p>' + escape(character.trait) + '</p></div><div class="cast-roster">' + cast + '</div></section>' +
           '<div class="title-actions"><section class="record" aria-label="最高紀錄"><h2>最高紀錄</h2><div class="record-stats">' +
-          '<div><span>最久存活</span><strong>' + formatTime(record.time) + '</strong></div><div><span>最多擊倒</span><strong>' +
-          number(record.kills) + '</strong></div></div></section>' + cta + '</div>' +
+          recordStats(record).map(([name, value]) => '<div><span>' + name + '</span><strong>' + value + '</strong></div>').join("") +
+          '</div></section>' + cta + '</div>' +
           '</main><footer class="title-footer"><p><kbd>WASD</kbd> 或 <kbd>方向鍵</kbd> 移動 <span aria-hidden="true">·</span> 手機拖曳搖桿 <span aria-hidden="true">·</span> 武器自動攻擊</p>' +
           muteButton() + '</footer></div>';
       }
@@ -152,6 +165,7 @@
               valueAttr(key) + ' role="switch" aria-checked="' + Boolean(active) + '" aria-labelledby="setting-' + key + '"') + '</div>';
         }).join("");
         const selects = [
+          ["speed", "遊戲速度（F）", AOS.GameSpeeds.map(value => [value, speedLabel(value)])],
           ["quality", "畫質", [["auto", "自動"], ["high", "高"], ["low", "低"]]],
           ["joystick", "搖桿位置", [["floating", "浮動"], ["fixed", "固定"]]]
         ].map(([key, name, options]) => '<label class="setting-row"><span>' + name + '</span><select data-setting="' + key + '">' +
@@ -165,7 +179,7 @@
             : '<div class="reset-panel">' + button("ask-reset", "重設存檔", "flat danger-text") + '</div>';
         }
 
-        return pane("設定", "", '<div class="pane-scroll settings-list">' + sliders + toggles + selects + reset + '</div>', "settings-pane");
+        return pane("設定", "", '<div class="pane-scroll settings-list">' + sliders + selects + toggles + reset + '</div>', "settings-pane");
       }
 
       function catalog() {
@@ -189,14 +203,17 @@
             '<div><h3>' + escape(title) + '</h3>' + (description ? '<p>' + escape(description) + '</p>' : '') +
             (recipe ? '<p class="evolution-hint">' + escape(recipe) + '</p>' : '') + '</div></li>';
         }).join("");
-        return pane("圖鑑", "", '<nav class="catalog-tabs" aria-label="圖鑑分類">' + tabs + '</nav>' +
+        const intro = collection === "enemies" ? "擊倒敵人可累積除錯能量。能量達到 " +
+          AOS.Energy.milestones.map(({ pct }) => formatEnergy(pct)).join("、") + " 時，頭目會依序登場。" : "";
+        return pane("圖鑑", intro, '<nav class="catalog-tabs" aria-label="圖鑑分類">' + tabs + '</nav>' +
           '<div class="pane-scroll"><p class="discovery-count">已發現 ' + count + ' / ' + entries.length + '</p>' +
           '<ul class="catalog-grid">' + items + '</ul></div>', "wide catalog-pane");
       }
 
       function pauseView() {
         return '<div class="shade"><section class="pane pause-pane" role="dialog" aria-modal="true" aria-labelledby="pane-title">' +
-          '<div class="pause-mark" aria-hidden="true">Ⅱ</div><h2 id="pane-title">暫停</h2><p>目前存活 ' + formatTime(g.time) + '</p>' +
+          '<div class="pause-mark" aria-hidden="true">Ⅱ</div><h2 id="pane-title">暫停</h2><p>除錯能量 ' +
+          formatEnergy(g.energyPct) + ' · 存活 ' + formatTime(g.time) + '</p>' +
           '<div class="vertical-actions">' + button("resume", "繼續", "primary", 'data-default="true"') +
           button("restart", "重新開始", "flat") + button("settings", "設定", "flat") +
           button("title", "回到標題", "flat") + '</div><div class="pause-audio">' +
@@ -264,43 +281,57 @@
 
       function resultView() {
         const won = g.state === "victory";
-        const stats = [["存活時間", formatTime(g.time)], ["等級", g.player.level], ["擊倒數", number(g.kills)], ["獲得算力點數", "+" + number(g.earned)]];
+        const stats = [["除錯能量", formatEnergy(g.endless ? 100 : g.energyPct)]];
+        if (g.endless) stats.push(["超頻第 " + g.energyLoop + " 輪", formatEnergy(g.energyPct)]);
+        stats.push([won ? "通關時間" : "存活時間", formatTime(g.time)], ["等級", g.player.level], ["擊倒數", number(g.kills)],
+          ["獲得算力點數", "+" + number(g.earned)]);
         const record = g.save.record || {};
-        const message = won ? "生產環境已恢復，辦公室守住了！" : "值班結束。下一次還能再撐久一點。";
+        const message = won ? "除錯能量已達 100%，生產環境重新上線！" :
+          g.endless ? "超頻值班結束。下次再挑戰下一輪頭目。" : "值班結束。下次再累積能量挑戰頭目。";
         return '<div class="shade"><section class="pane wide result-pane ' + (won ? 'win-pane' : 'lose-pane') + '" role="dialog" aria-modal="true" aria-labelledby="pane-title">' +
           '<div class="result-header"><span class="result-symbol" aria-hidden="true">' + (won ? '✓' : '×') + '</span><h2 id="pane-title">' +
           (won ? "勝利" : "系統崩潰") + '</h2><p>' + message + '</p></div>' +
           '<div class="pane-scroll result-scroll"><div class="result-stats">' + stats.map(([name, value]) =>
             '<div><span>' + name + '</span><strong>' + value + '</strong></div>').join("") + '</div>' +
-          '<div class="result-record' + (g.newRecord ? ' new-record' : '') + '"><strong>' + (g.newRecord ? "新紀錄！" : "最高紀錄") + '</strong><span>最久存活 <b>' + formatTime(record.time) +
-          '</b></span><span>最多擊倒 <b>' + number(record.kills) + '</b></span></div>' + weaponsChart() + '</div>' +
+          '<div class="result-record' + (g.newRecord ? ' new-record' : '') + '"><strong>' + (g.newRecord ? "新紀錄！" : "最高紀錄") + '</strong>' +
+          recordStats(record).map(([name, value]) => '<span>' + name + ' <b>' + value + '</b></span>').join("") +
+          '</div>' + weaponsChart() + '</div>' +
           '<div class="result-actions">' + (won ? button("endless", "繼續無盡模式", "primary", 'data-default="true"') :
             button("restart", "重新開始", "primary", 'data-default="true"')) + button("title", "回到標題", "flat") + '</div></section></div>';
       }
 
 
       function hudLayout() {
+        const milestones = AOS.Energy.milestones.map(({ pct, type }) => {
+          const label = pct + "% " + AOS.EnemyDefs[type].name;
+          return '<span class="energy-tick" data-milestone="' + pct + '" style="--milestone:' + pct +
+            '%" title="' + escape(label) + '">' + art("icon", type, "energy-boss-art") +
+            '<small aria-hidden="true">' + formatEnergy(pct) + '</small><span class="sr-only">' + escape(label) + '</span></span>';
+        }).join("");
         return '<div class="xp-track" role="progressbar" aria-label="經驗值" aria-valuemin="0" aria-valuemax="100"><i></i></div>' +
           '<div class="hud-body"><div class="hud-player"><div class="hud-player-top"><strong class="hud-level"></strong><span class="hud-hp-number"></span></div>' +
           '<div class="hp-track" role="progressbar" aria-label="生命值" aria-valuemin="0" aria-valuemax="100"><i></i></div>' +
           '<div class="hud-gear" aria-label="已獲得的武器和被動強化"></div></div>' +
-          '<div class="hud-clock"><span class="hud-mode">存活時間</span><strong class="hud-time"></strong>' +
-          '<span class="hud-kills"></span></div><div class="hud-actions">' + muteButton() +
+          '<div class="hud-energy"><div class="hud-energy-heading"><strong>除錯能量</strong><strong class="hud-energy-value"></strong></div>' +
+          '<div class="energy-track" role="progressbar" aria-label="除錯能量" aria-valuemin="0" aria-valuemax="100"><i></i></div>' +
+          '<div class="energy-ticks">' + milestones + '</div><div class="hud-run-stats"><span class="hud-mode" hidden></span>' +
+          '<span class="hud-time" aria-label="存活時間"></span><span class="hud-kills"></span></div></div><div class="hud-actions">' + muteButton() +
           button("pause", '<span aria-hidden="true">Ⅱ</span>', 'icon-button', 'title="暫停（Esc／P）" aria-label="暫停"') +
+          button("speed", speedLabel(g.settings.speed), "speed-button") +
           '<span class="fps-meter" hidden></span></div><div class="boss-health" hidden><div><strong></strong><span></span></div>' +
           '<div class="boss-track" role="progressbar" aria-label="頭目生命值" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>' +
-          '<div class="tutorial-panel" hidden><div><strong>拖曳搖桿或按方向鍵移動</strong><small>武器會自動攻擊。擊倒敵人後，靠近資料晶片即可吸取經驗。</small></div>' +
+          '<div class="tutorial-panel" hidden><div><strong>拖曳搖桿或按方向鍵移動</strong><small>武器會自動攻擊。擊倒敵人可累積除錯能量、引出頭目，靠近資料晶片即可吸取經驗。</small></div>' +
           button("tutorial", '<span aria-hidden="true">×</span>', 'icon-button', 'aria-label="關閉操作提示"') + '</div>';
       }
 
       const setText = (element, value) => {
         if (element.textContent !== value) element.textContent = value;
       };
-      const progress = (element, fill) => {
-        const value = String(Math.round(fill * 100));
+      const progress = (element, fill, percent = Math.round(fill * 100)) => {
+        const value = String(percent);
         if (element.getAttribute("aria-valuenow") !== value) {
           element.setAttribute("aria-valuenow", value);
-          element.firstElementChild.style.transform = "scaleX(" + fill.toFixed(3) + ")";
+          element.firstElementChild.style.transform = "scaleX(" + fill.toFixed(5) + ")";
         }
       };
 
@@ -310,9 +341,21 @@
         const parts = hudParts;
         setText(parts["hud-level"], "等級 " + player.level);
         setText(parts["hud-hp-number"], Math.ceil(player.hp) + " / " + Math.ceil(player.maxHp));
-        setText(parts["hud-mode"], g.endless ? "無盡模式" : "存活時間");
+        parts["hud-mode"].hidden = !g.endless;
+        if (g.endless) setText(parts["hud-mode"], "超頻第 " + g.energyLoop + " 輪");
         setText(parts["hud-time"], formatTime(g.time));
         setText(parts["hud-kills"], "擊倒 " + number(g.kills));
+        const energy = g.energyPct;
+        setText(parts["hud-energy-value"], formatEnergy(energy));
+        progress(parts["energy-track"], ratio(energy, 100), displayedEnergy(energy));
+        for (const tick of parts.ticks) tick.classList.toggle("reached", energy >= Number(tick.dataset.milestone));
+        const speed = parts["speed-button"];
+        const speedText = speedLabel(g.settings.speed);
+        if (speed.textContent !== speedText || !speed.hasAttribute("aria-label")) {
+          setText(speed, speedText);
+          speed.setAttribute("aria-label", "目前速度 " + g.settings.speed + " 倍，切換遊戲速度（F）");
+          speed.title = "切換遊戲速度（F）";
+        }
         progress(parts["xp-track"], ratio(player.xp, player.nextXp));
         progress(parts["hp-track"], ratio(player.hp, player.maxHp));
 
@@ -439,9 +482,10 @@
         const showHud = g.state !== "title";
         if (showHud && hud.hidden) {
           hud.innerHTML = hudLayout();
-          const names = ["hud-level", "hud-hp-number", "hud-mode", "hud-time", "hud-kills",
-            "xp-track", "hp-track", "hud-gear", "tutorial-panel", "fps-meter", "boss-health", "boss-track"];
+          const names = ["hud-level", "hud-hp-number", "hud-mode", "hud-time", "hud-kills", "hud-energy-value",
+            "xp-track", "hp-track", "energy-track", "speed-button", "hud-gear", "tutorial-panel", "fps-meter", "boss-health", "boss-track"];
           hudParts = Object.fromEntries(names.map(name => [name, hud.querySelector("." + name)]));
+          hudParts.ticks = hud.querySelectorAll(".energy-tick");
           gearPlayer = null;
         } else if (!showHud && !hud.hidden) {
           hud.textContent = "";
@@ -542,6 +586,7 @@
         restart: () => g.start(g.charIndex),
         title: () => g.toTitle(),
         endless: () => g.continueEndless(),
+        speed: () => { g.cycleSpeed(); refreshHud(); },
         mute: () => { g.changeSetting("muted", !g.settings.muted); render(); },
         toggle: value => { g.changeSetting(value, !g.settings[value]); render(); },
         choice: value => choice(Number(value)),
@@ -579,7 +624,11 @@
 
       root.addEventListener("change", event => {
         const select = event.target;
-        if (select.dataset.setting) g.changeSetting(select.dataset.setting, select.value);
+        const key = select.dataset.setting;
+        if (key === "speed") {
+          g.setSpeed(Number(select.value));
+          refreshHud();
+        } else if (key) g.changeSetting(key, select.value);
       });
 
       window.addEventListener("resize", () => { artworkDirty = true; nextArt = 0; });

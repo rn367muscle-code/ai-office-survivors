@@ -99,8 +99,14 @@
     const draft = firstEvolution ? [firstEvolution] : [];
     const owned = shuffle(ownedCards);
     const added = shuffle(newCards);
-    const favorites = [...fresh(owned).slice(0, chest ? 2 : 1), ...fresh(added).slice(0, 1)];
-    const random = shuffle([...fresh(owned), ...fresh(added)]);
+    const freshOwned = fresh(owned);
+    const freshAdded = fresh(added);
+    const opening = !chest && g.player.level <= 5;
+    const favorites = opening ? [
+      freshOwned.find(choice => choice.kind === "weapon"),
+      freshAdded.find(choice => choice.kind === "weapon")
+    ].filter(Boolean) : [...freshOwned.slice(0, chest ? 2 : 1), ...freshAdded.slice(0, 1)];
+    const random = shuffle([...freshOwned, ...freshAdded]);
     const ordered = [...favorites, ...random, ...evolutions, ...owned, ...added];
     for (const choice of ordered) {
       if (draft.length >= count) break;

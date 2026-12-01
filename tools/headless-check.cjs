@@ -161,6 +161,47 @@ async function check(name, width, height, mobile) {
       checks.push(step);
     };
     const state = name => eventually("window.__game?.state === " + JSON.stringify(name));
+    const frozen = async description => {
+      const snapshot = "[testGame.time, __game.logicSteps]";
+      const before = await evaluate(snapshot);
+      await wait(140);
+      assert.deepEqual(await evaluate(snapshot), before, description);
+    };
+    const speedSample = speed => evaluate(`(async () => {
+      const g = testGame;
+      const update = g.update;
+      const draw = g.draw;
+      let updates = 0;
+      let draws = 0;
+      let invalidDt = 0;
+      let largest = 0;
+      __game.setSpeed(${speed});
+      await new Promise(requestAnimationFrame);
+      const start = await new Promise(requestAnimationFrame);
+      const startSteps = __game.logicSteps;
+      g.update = function (dt) {
+        updates++;
+        if (dt !== 1 / 60) invalidDt++;
+        return update.call(this, dt);
+      };
+      g.draw = function () {
+        draws++;
+        return draw.call(this);
+      };
+      let end = start;
+      try {
+        for (let i = 0; i < 75; i++) {
+          end = await new Promise(requestAnimationFrame);
+          largest = Math.max(largest, __game.frameSteps);
+        }
+      } finally {
+        g.update = update;
+        g.draw = draw;
+      }
+      return { speed: g.settings.speed, fps: draws * 1000 / (end - start), updates, draws,
+        invalidDt, largest, cap: __game.maxSubsteps, logicSteps: __game.logicSteps - startSteps,
+        stepsPerFrame: updates / draws, simulationRatio: updates * (1000 / 60) / (end - start) };
+    })()`);
 
     await send("Page.enable");
     await send("Log.enable");
@@ -217,12 +258,14 @@ async function check(name, width, height, mobile) {
     await send("Page.navigate", { url: gameUrl });
     await state("title");
     await capture("01-title");
-    assert.ok(await evaluate(`(() => {
+    report.titleLayout = await evaluate(`(() => {
       const stage = document.querySelector(".cast-stage").getBoundingClientRect();
       const art = document.querySelector(".cast-feature").getBoundingClientRect();
       const footer = document.querySelector(".title-footer").getBoundingClientRect();
-      return art.height <= stage.height && footer.bottom <= innerHeight + 1;
-    })()`), "Title preview and footer fit");
+      return { stageHeight: stage.height, artHeight: art.height, footerBottom: footer.bottom };
+    })()`);
+    assert.ok(report.titleLayout.artHeight <= report.titleLayout.stageHeight && report.titleLayout.footerBottom <= height + 1,
+      "Title preview and footer fit: " + JSON.stringify(report.titleLayout));
     await click('[data-action="select"][data-value="2"]');
     if (!mobile) await eventually("testAudio.targets[3] === 1 && testAudio.tones > 1");
     await capture("02-character");
@@ -233,6 +276,45 @@ async function check(name, width, height, mobile) {
       assert.equal(await evaluate("document.querySelectorAll('[role=dialog]').length"), 0);
     }
     await click('[data-action="select"][data-value="0"]');
+    // Track opening pace in the real browser. Move toward available crystals and
+    // otherwise walk a small loop, choosing the first ready card with the keyboard.
+    await evaluate(`(() => {
+      const g = testGame;
+      const update = g.update;
+      const probe = window.openingProbe = { firstSpawn: null, firstLevel: null, steerAt: 0 };
+      const random = Math.random;
+      let seed = 51321;
+      Math.random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+      g.update = function (dt) {
+        if (g.time >= probe.steerAt) {
+          const p = g.player;
+          let distance = 480 ** 2;
+          let goal = null;
+          for (const item of g.gems.items) {
+            if (item.type !== "gem" || item.pulled) continue;
+            const squared = (item.x - p.x) ** 2 + (item.y - p.y) ** 2;
+            if (squared >= distance) continue;
+            distance = squared;
+            goal = item;
+          }
+          const heading = goal ? Math.atan2(goal.y - p.y, goal.x - p.x) : g.time * .88 + 51321;
+          g.joystick.dx = Math.cos(heading);
+          g.joystick.dy = Math.sin(heading);
+          probe.steerAt = g.time + .2;
+        }
+        update.call(g, dt);
+        if (probe.firstSpawn === null && g.enemyPool.items.length) probe.firstSpawn = g.time;
+        if (probe.firstLevel === null && g.player.level > 1) {
+          probe.firstLevel = g.time;
+          probe.firstChoices = g.choices.map(choice => choice.kind);
+        }
+      };
+      probe.stop = () => {
+        g.update = update;
+        Math.random = random;
+        g.joystick.dx = g.joystick.dy = 0;
+      };
+    })()`);
     await click('[data-action="start"]');
     await state("playing");
     if (!mobile) {
@@ -250,14 +332,42 @@ async function check(name, width, height, mobile) {
       })()`), "Simultaneous combat effects are throttled");
     }
     await evaluate("__game.player.invuln = 60");
+    // Exercise the first 30 actual simulation seconds before manipulating rewards.
+    const deadline = Date.now() + 100000;
+    while (Date.now() < deadline) {
+      const current = await evaluate("({ time: testGame.time, state: __game.state, ready: testGame.canChooseReward() })");
+      assert.notEqual(current.state, "gameover", "Opening 30 seconds are survivable");
+      if (current.ready) await key("Digit1", "1");
+      if (current.time >= 30) break;
+      await wait(160);
+    }
+    report.gameplay = await evaluate(`(() => {
+      const { firstSpawn, firstLevel, firstChoices, stop } = openingProbe;
+      stop();
+      return { seconds: testGame.time, enemies: __game.enemies, kills: testGame.kills, fps: __game.fps,
+        firstSpawn, firstLevel, firstChoices };
+    })()`);
+    assert.ok(report.gameplay.seconds >= 30 && report.gameplay.enemies > 0 && report.gameplay.kills > 0);
+    assert.ok(report.gameplay.firstSpawn > 0 && report.gameplay.firstSpawn <= 2, "First wave arrives within two seconds");
+    assert.ok(report.gameplay.firstLevel >= 8 && report.gameplay.firstLevel <= 18,
+      "First natural level-up is near 10–15 seconds: " + report.gameplay.firstLevel);
+    assert.ok(report.gameplay.firstChoices.includes("weapon"), "First draft offers a weapon");
+    checks.push("natural-first-wave-and-level-up");
+    // Keep normal combat active without unrelated level-up prompts or hit-stop events.
+    await evaluate("__game.player.xp = 0; __game.player.nextXp = Infinity; __game.player.stats.crit = 0");
+    if (await evaluate("__game.state") === "levelup") {
+      await eventually("testGame.canChooseReward()");
+      await key("Digit1", "1");
+    }
     if (mobile) {
       const point = { x: 72, y: height - 95, id: 1 };
+      const initialX = await evaluate("__game.player.x");
       await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
       const owner = await evaluate("testGame.joystick.id");
       await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point, { x: width - 64, y: height / 2, id: 2 }] });
       assert.ok(owner !== null && owner === await evaluate("testGame.joystick.id"));
       await send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ ...point, x: 127 }] });
-      await eventually("__game.player.x > 15");
+      await eventually("__game.player.x > " + (initialX + 15));
       await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
       await eventually("testGame.joystick.id === null");
       await click('[data-action="pause"]');
@@ -283,34 +393,133 @@ async function check(name, width, height, mobile) {
       await eventually("testGame.joystick.id === null");
       checks.push("floating-multitouch-and-fixed-pad");
     } else {
+      const playerX = await evaluate("__game.player.x");
       await send("Input.dispatchKeyEvent", { type: "keyDown", code: "KeyD", key: "d" });
-      await eventually("__game.player.x > 15");
+      await eventually("__game.player.x > " + (playerX + 15));
       await send("Input.dispatchKeyEvent", { type: "keyUp", code: "KeyD", key: "d" });
-    }
-    if (name !== "landscape") {
-      // Let normal movement, waves, damage and pauses run for 30 actual game seconds.
-      const deadline = Date.now() + 100000;
-      while (Date.now() < deadline) {
-        const current = await evaluate("({ time: testGame.time, state: __game.state })");
-        assert.notEqual(current.state, "gameover", "Opening 30 seconds are survivable");
-        if (current.state === "levelup") await key("Digit1", "1");
-        if (current.time >= 30) break;
-        await wait(175);
-      }
-      report.gameplay = await evaluate("({ seconds: testGame.time, enemies: __game.enemies, kills: testGame.kills, fps: __game.fps })");
-      assert.ok(report.gameplay.seconds >= 30 && report.gameplay.enemies > 0 && report.gameplay.kills > 0);
     }
     // Freeze spontaneous drafts after the 30-second window so each scripted screen has one trigger.
     await evaluate("__game.player.xp = 0; __game.player.nextXp = Infinity");
     if (await evaluate("__game.state") === "levelup") await key("Digit1", "1");
+    report.hudLayout = await evaluate(`(() => {
+      const button = document.querySelector('[data-action="speed"]');
+      const energy = document.querySelector('.energy-track');
+      const bounds = button.getBoundingClientRect();
+      const bar = energy.getBoundingClientRect();
+      const ticks = Array.from(document.querySelectorAll('.hud-energy .energy-tick'), tick => Number(tick.dataset.milestone));
+      return { speedWidth: bounds.width, speedHeight: bounds.height, energyWidth: bar.width,
+        fits: bar.left >= 0 && bar.right <= innerWidth, ticks, energy: Number(energy.getAttribute('aria-valuenow')) };
+    })()`);
+    const hud = report.hudLayout;
+    assert.ok(hud.speedWidth >= 44 && hud.speedHeight >= 44 && hud.energyWidth >= 100 && hud.fits && hud.energy > 0,
+      "Energy and a 44 px speed button fit the HUD: " + JSON.stringify(hud));
+    assert.deepEqual(hud.ticks, [30, 60, 90]);
+    await click('[data-action="speed"]');
+    await eventually("testGame.settings.speed === 1.5");
+    await key("KeyF", "f");
+    await eventually("testGame.settings.speed === 2");
+    await click('[data-action="speed"]');
+    await eventually("testGame.settings.speed === 1");
+    await click('[data-action="pause"]');
+    await click('[data-action="settings"]');
+    const configured = await evaluate(`(() => {
+      const setting = document.querySelector('[data-setting="speed"]');
+      const options = Array.from(setting.options, option => Number(option.value));
+      setting.value = "1.5";
+      setting.dispatchEvent(new Event("change", { bubbles: true }));
+      return { options, speed: testGame.settings.speed };
+    })()`);
+    assert.deepEqual(configured, { options: [1, 1.5, 2], speed: 1.5 });
+    await key("Escape", "Escape");
+    await key("Escape", "Escape");
+    await state("playing");
+    checks.push("hud-keyboard-and-settings-speed-cycle");
+    report.speedSamples = [];
+    for (const speed of [1, 1.5, 2]) {
+      const sample = await speedSample(speed);
+      report.speedSamples.push(sample);
+      assert.equal(sample.speed, speed);
+      assert.equal(sample.draws, 75, "Canvas draws once per frame");
+      assert.equal(sample.updates, sample.logicSteps);
+      assert.equal(sample.invalidDt, 0, "All combat steps are exactly 1/60 second");
+      assert.ok(sample.largest <= sample.cap);
+      assert.ok(Math.abs(sample.simulationRatio - speed) < .15, "Simulation rate matches chosen speed");
+      if (speed === 2) assert.ok(sample.fps >= 50 && sample.fps <= 70, "2x renders near 60 FPS");
+    }
+    const [normal, faster, fastest] = report.speedSamples;
+    assert.ok(normal.stepsPerFrame < faster.stepsPerFrame && faster.stepsPerFrame < fastest.stepsPerFrame);
+    checks.push("fixed-step-and-single-draw-at-all-speeds");
     await capture("06-gameplay");
+    report.cappedFrames = await evaluate(`(async () => {
+      const g = testGame;
+      const before = __game.stepCapHits;
+      const initialQuality = g.qualityScale;
+      const steps = [];
+      for (let i = 0; i < 8; i++) {
+        g.last = performance.now() - 750;
+        await new Promise(requestAnimationFrame);
+        steps.push(__game.frameSteps);
+      }
+      await new Promise(requestAnimationFrame);
+      return { hits: __game.stepCapHits - before, steps, after: __game.frameSteps,
+        cap: __game.maxSubsteps, initialQuality, finalQuality: g.qualityScale };
+    })()`);
+    assert.ok(report.cappedFrames.cap >= 4 && report.cappedFrames.cap <= 8);
+    assert.ok(report.cappedFrames.hits >= 6 && Math.max(...report.cappedFrames.steps) === report.cappedFrames.cap);
+    assert.ok(report.cappedFrames.after < report.cappedFrames.cap, "Excess time is discarded");
+    assert.ok(report.cappedFrames.finalQuality < report.cappedFrames.initialQuality, "Repeated cap hits reduce auto quality");
+    checks.push("sub-step-cap-drops-backlog-and-reduces-quality");
+    assert.ok(await evaluate(`(async () => {
+      const g = testGame;
+      const p = g.player;
+      g.enemyPool.clear();
+      g.gems.clear();
+      g.arsenal.shots.clear();
+      g.enemyBullets.clear();
+      const weapons = p.weapons;
+      p.weapons = {};
+      p.invuln = 0;
+      const hp = p.hp;
+      // Start outside the player's collision radius. One fixed step reaches the
+      // center. A single 2/60 step would end outside the radius on the other side.
+      g.enemyBullets.use({ x: p.x - 50, y: p.y, vx: 3000, vy: 0, r: 4, life: 1,
+        damage: 7, type: 'blue', owner: 0 });
+      g.director.credit = 1;
+      AOS.Enemies.schedule(g, 0);
+      const target = g.enemyPool.items[0];
+      const kills = g.kills;
+      target.x = p.x + 160;
+      target.y = p.y;
+      // Start and end outside the enemy radius while crossing it in one step.
+      g.arsenal.shots.use({ type: 'bolt', id: 'code', x: p.x + 100, y: p.y, r: 3,
+        life: 1, age: 0, vx: 7200, vy: 0, power: target.maxHp * 5, pierce: 0, knock: 0,
+        hitIds: new Set(), evolved: false });
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+      p.weapons = weapons;
+      p.invuln = 60;
+      return g.settings.speed === 2 && p.hp < hp && g.kills === kills + 1;
+    })()`), "2x preserves enemy bullet and swept weapon collisions");
+    checks.push("2x-projectile-collision-without-tunneling");
+    await evaluate(`(() => {
+      Object.defineProperty(document, "hidden", { configurable: true, value: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    })()`);
+    await state("paused");
+    await frozen("Visibility pause stops combat at 2x");
+    await evaluate("delete document.hidden");
+    await key("Escape", "Escape");
+    await state("playing");
+    checks.push("2x-visibility-pause-freezes-logic");
     await click('[data-action="pause"]');
     await state("paused");
+    await frozen("Pause stops combat at 2x");
     await capture("07-pause");
     await key("Escape", "Escape");
     await state("playing");
     await evaluate("__game.forceLevelUp(); __game.player.nextXp = Infinity");
     await state("levelup");
+    await frozen("Level-up stops combat at 2x");
     await capture("08-levelup");
     const first = await evaluate("testGame.choices[0]");
     const draft = await evaluate("JSON.stringify(testGame.choices)");
@@ -345,22 +554,46 @@ async function check(name, width, height, mobile) {
     await evaluate("__game.player.xp = 0; __game.player.nextXp = Infinity");
     await evaluate("testGame.spawnLoot('chest', __game.player.x, __game.player.y)");
     await eventually("__game.state === 'levelup' && testGame.reward === 'chest'");
+    await frozen("Chest animation stops combat at 2x");
     assert.equal(await evaluate("testGame.choices.length"), 4);
     await key("Digit1", "1");
     assert.equal(await evaluate("__game.state"), "levelup", "Opening animation blocks premature choice");
-    await wait(100);
     await capture("09a-chest-opening");
     await eventually("testGame.canChooseReward() && !document.querySelector('.chest-reveal')");
     await capture("09-four-choices");
     await click('[data-action="choice"][data-value="3"]');
     await state("playing");
-    await evaluate("__game.setTime(298)");
-    const clock = Date.now() + 12000;
-    while (Date.now() < clock && await evaluate("testGame.time < 300 - 1e-7")) {
-      if (await evaluate("__game.state") === "levelup") await key("Digit1", "1");
-      await wait(80);
-    }
-    await eventually("testGame.boss?.type === 'blue' && testGame.time >= 300 - 1e-7");
+    report.killEnergy = await evaluate(`(() => {
+      const g = testGame;
+      window.testKill = (type, elite = false) => {
+        const current = new Set(g.enemyPool.items);
+        g.director.credit = 1;
+        AOS.Enemies.schedule(g, 0);
+        const target = g.enemyPool.items.find(enemy => !enemy.boss && !current.has(enemy));
+        target.type = type;
+        target.elite = elite;
+        const before = g.energyPct;
+        g.damage(target, target.maxHp * 5, 'code');
+        return g.energyPct - before;
+      };
+      return { bug: testKill('bug'), ghost: testKill('ghost'), syntax: testKill('syntax'), elite: testKill('bug', true) };
+    })()`);
+    const { bug, ghost, syntax, elite } = report.killEnergy;
+    assert.ok(bug > 0 && bug < ghost && ghost < syntax && elite >= bug * 9 && elite <= bug * 16);
+    checks.push("enemy-tiers-and-elite-kills-grant-energy");
+    await evaluate(`(() => {
+      window.openingWeapons = __game.player.weapons;
+      __game.player.weapons = {};
+      testGame.arsenal.shots.clear();
+      __game.setTime(901);
+      __game.setEnergy(29.9);
+    })()`);
+    await eventually("testGame.time > 901.1");
+    assert.equal(await evaluate("testGame.boss"), null, "Elapsed time never triggers a boss or win");
+    const blue = await evaluate("__game.setEnergy(30); testGame.energyPct");
+    assert.equal(blue, 30);
+    await eventually("testGame.boss?.type === 'blue' && Number(document.querySelector('.energy-track').getAttribute('aria-valuenow')) === 30");
+    checks.push("elapsed-time-is-secondary-and-30-percent-spawns-blue");
     if (!mobile) {
       await eventually("testAudio.targets[4] === 0 && testAudio.targets[5] === 1");
       const tones = await evaluate("testAudio.tones");
@@ -368,6 +601,7 @@ async function check(name, width, height, mobile) {
       checks.push("synthesized-title-battle-boss-and-audio-settings");
     }
     await evaluate(`(() => {
+      __game.player.weapons = openingWeapons;
       for (const id of Object.keys(AOS.WeaponDefs).slice(0, 6)) AOS.Upgrades.apply(testGame, { kind: "weapon", id });
       for (const id of Object.keys(AOS.Passives).slice(0, 6)) AOS.Upgrades.apply(testGame, { kind: "passive", id });
     })()`);
@@ -379,21 +613,42 @@ async function check(name, width, height, mobile) {
     })()`), "Boss health does not cover full inventory");
     await evaluate("__game.player.invuln = 0; testGame.hurt(__game.player.maxHp * 2)");
     await state("gameover");
+    assert.ok(await evaluate("testGame.save.record.energy >= 30 && testGame.save.record.energy < 100 && !testGame.save.record.clearTime"));
     await capture("11-gameover");
     await click('[data-action="restart"]');
     await eventually("__game.state === 'playing' && testGame.time < 5 && __game.player.level === 1");
     await capture("12-restart");
-    await evaluate("__game.player.invuln = 30; __game.setTime(598)");
-    await eventually("testGame.boss?.type === 'zombie' && testGame.time >= 600 - 1e-7");
+    await evaluate(`(() => {
+      const g = testGame;
+      g.player.invuln = 60;
+      g.player.nextXp = Infinity;
+      g.player.weapons.code.cd = 60;
+      g.arsenal.shots.clear();
+      __game.setTime(615);
+      __game.setEnergy(59.9);
+    })()`);
+    const blueBefore = await eventually("testGame.boss?.type === 'blue' && testGame.time > 615.1 && testGame.boss.id");
+    assert.ok(blueBefore, "Crossing 30% with a setEnergy jump still reaches the blue milestone");
+    await evaluate("__game.setEnergy(60)");
+    await eventually("testGame.boss?.type === 'zombie'");
     const replaced = await evaluate(`(() => {
       const id = testGame.boss.id;
       testGame.enemyBullets.use({ x: 1500, y: 1500, vx: 0, vy: 0, r: 6, life: 60, damage: 10, owner: id });
-      __game.setTime(898);
+      __game.setEnergy(89.9);
       return id;
     })()`);
+    await wait(140);
+    assert.equal(await evaluate("testGame.boss?.id"), replaced, "Zombie remains until 90%");
+    await evaluate("__game.setEnergy(90)");
     await eventually("testGame.boss?.type === 'prod'");
     assert.ok(await evaluate("!testGame.enemyBullets.items.some(item => item.owner === " + replaced + ")"));
-    checks.push("boss-replacement");
+    const slowed = await evaluate("testKill('bug')");
+    report.killEnergy.finalBossBug = slowed;
+    assert.ok(slowed > 0 && slowed / bug < .25, "The final boss heavily reduces regular kill energy");
+    await evaluate("__game.setEnergy(99.99); testKill('syntax')");
+    assert.ok(await evaluate("__game.state === 'playing' && testGame.energyPct < 100"), "Normal kills cannot finish the clear");
+    checks.push("60-and-90-percent-bosses-replace-and-clear-hazards");
+    checks.push("final-boss-energy-penalty-and-win-gate");
     await evaluate("testGame.openReward('chest')");
     const opening = await evaluate("testGame.chestAnim");
     await key("Escape", "Escape");
@@ -428,13 +683,24 @@ async function check(name, width, height, mobile) {
     })()`);
     assert.deepEqual(phases, [1, 2, 3]);
     await state("victory");
+    assert.equal(await evaluate("testGame.energyPct"), 100);
+    await frozen("Victory stops combat at 2x");
     await capture("13-victory");
     await click('[data-action="endless"]');
-    await eventually("__game.state === 'playing' && testGame.endless");
+    await eventually("__game.state === 'playing' && testGame.endless && testGame.energyLoop === 1");
+    assert.ok(await evaluate("testGame.energyPct < 30"));
+    await evaluate("__game.setEnergy(30)");
+    await eventually("testGame.boss?.type === 'blue' && testGame.boss.maxHp > AOS.EnemyDefs.blue.hp");
+    checks.push("endless-energy-loop-spawns-stronger-repeat-boss");
     await send("Page.reload");
     await state("title");
-    assert.ok(await evaluate("testGame.save.record.time >= 900 - 1e-7 && testGame.save.points > 0"));
-    checks.push("endless-and-record");
+    const stored = await evaluate("({ ...testGame.save.record, speed: testGame.save.settings.speed, version: testGame.save.version, points: testGame.save.points })");
+    assert.ok(stored.time >= 901 && stored.kills > 0 && stored.points > 0);
+    assert.ok(stored.clearTime >= 615 && stored.clearTime < stored.time);
+    assert.equal(stored.energy, 100);
+    assert.equal(stored.speed, 2);
+    assert.equal(stored.version, 3);
+    checks.push("energy-best-time-fastest-clear-and-speed-persist");
     await send("Page.navigate", { url: gameUrl + "?autostart=1&char=2&debug=1" });
     await eventually("location.search.includes('autostart=1') && window.__game?.state === 'playing' && testGame.charIndex === 2 && !document.querySelector('.fps-meter').hidden");
     await evaluate("__game.grantMeta(500); __game.openShop()");
@@ -493,6 +759,8 @@ async function check(name, width, height, mobile) {
       p.invuln = 10;
       p.nextXp = Infinity;
       __game.setTime(535);
+      __game.setEnergy(24);
+      __game.setSpeed(2);
       for (const id of ["pulse", "laser", "cloud", "coffee"]) {
         for (let lv = 0; lv < 5; lv++) AOS.Upgrades.apply(game, { kind: "weapon", id });
       }
@@ -511,14 +779,40 @@ async function check(name, width, height, mobile) {
     assert.ok(initialEnemies >= 76);
     await wait(850);
     await capture("14-crowd");
-    report.crowd = await evaluate("({ enemies: __game.enemies, fps: __game.fps })");
+    report.crowd = await evaluate("({ enemies: __game.enemies, fps: __game.fps, speed: __game.speed })");
     report.crowd.initialEnemies = initialEnemies;
+    assert.ok(report.crowd.fps >= 50 && report.crowd.fps <= 70 && report.crowd.speed === 2);
+    checks.push("2x-crowd-renders-near-60-fps");
+    await evaluate(`(() => {
+      testGame.flushSave();
+      localStorage.setItem(AOS.Save.key, JSON.stringify({
+        version: 2, points: 244, record: { time: 924.25, kills: 2134 },
+        perks: { pickup: 2, reroll: 1 }, unlocked: [0, 1, 2, 3],
+        seen: { weapons: ['code'], enemies: ['bug'], passives: ['network'], evolutions: ['pulse'] },
+        settings: { muted: true, sfx: .33, music: .4, joystick: 'fixed', fps: true }, tutorialSeen: true
+      }));
+    })()`);
+    await send("Page.navigate", { url: gameUrl });
+    await eventually("!location.search && window.__game?.state === 'title' && testGame.save.points === 244");
+    const migrated = await evaluate("testGame.save");
+    assert.equal(migrated.version, 3);
+    assert.deepEqual(migrated.record, { time: 924.25, kills: 2134, energy: 0, clearTime: 0 });
+    assert.deepEqual(migrated.perks, { pickup: 2, reroll: 1 });
+    assert.deepEqual(migrated.unlocked, [0, 1, 2, 3]);
+    assert.deepEqual(migrated.seen, { weapons: ['code'], enemies: ['bug'], passives: ['network'], evolutions: ['pulse'] });
+    assert.deepEqual(migrated.settings, { muted: true, sfx: .33, music: .4, shake: true, numbers: true,
+      quality: 'auto', joystick: 'fixed', fps: true, speed: 1 });
+    assert.equal(migrated.tutorialSeen, true);
+    await evaluate("__game.grantMeta(1)");
+    assert.equal(await evaluate("JSON.parse(localStorage.getItem(AOS.Save.key)).version"), 3);
+    checks.push("v2-save-migrates-without-losing-progress");
     assert.deepEqual(browser.console, [], "Browser console messages");
   } catch (error) {
     report.failure = error.stack;
     if (evaluate) {
       report.lastState = await evaluate(`window.testGame && ({
-        state: testGame.state, time: testGame.time, reward: testGame.reward, level: testGame.player?.level
+        state: testGame.state, time: testGame.time, reward: testGame.reward, level: testGame.player?.level,
+        energy: testGame.energyPct, speed: testGame.settings.speed, boss: testGame.boss?.type
       })`).catch(() => null);
     }
   } finally {

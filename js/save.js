@@ -2,7 +2,8 @@
   "use strict";
   const A = window.AOS;
   const KEY = "aos.office-survival";
-  const VERSION = 2;
+  const VERSION = 3;
+  const GameSpeeds = Object.freeze([1, 1.5, 2]);
   const Shop = [
     { id: "hp", name: "耐用機殼", description: "每級增加最大生命值 10 點", max: 5, cost: 90 },
     { id: "attack", name: "運算加速", description: "每級增加傷害 5%", max: 5, cost: 110 },
@@ -19,13 +20,13 @@
     return {
       version: VERSION,
       points: 0,
-      record: { time: 0, kills: 0 },
+      record: { time: 0, kills: 0, energy: 0, clearTime: 0 },
       perks: {},
       unlocked: [0, 1, 2],
       seen: { weapons: [], passives: [], enemies: [], evolutions: [] },
       settings: {
         muted: false, sfx: 0.72, music: 0.46, shake: true, numbers: true,
-        quality: "auto", joystick: "floating", fps: false
+        quality: "auto", joystick: "floating", fps: false, speed: GameSpeeds[0]
       },
       tutorialSeen: false
     };
@@ -41,6 +42,8 @@
     save.points = Math.floor(number(raw.points ?? raw.currency));
     save.record.time = number(raw.record?.time ?? raw.bestTime);
     save.record.kills = Math.floor(number(raw.record?.kills ?? raw.bestKills));
+    save.record.energy = number(raw.record?.energy, 0, 100);
+    save.record.clearTime = number(raw.record?.clearTime);
     for (const perk of Shop) {
       const level = Math.floor(number(raw.perks?.[perk.id], 0, perk.max));
       if (level) save.perks[perk.id] = level;
@@ -61,6 +64,7 @@
     for (const id of ["sfx", "music"]) save.settings[id] = number(settings[id], save.settings[id], 1);
     if (["auto", "high", "low"].includes(settings.quality)) save.settings.quality = settings.quality;
     if (["floating", "fixed"].includes(settings.joystick)) save.settings.joystick = settings.joystick;
+    if (GameSpeeds.includes(settings.speed)) save.settings.speed = settings.speed;
     save.tutorialSeen = raw.tutorialSeen === true;
     return save;
   }
@@ -89,5 +93,5 @@
     }
   };
 
-  Object.assign(A, { Save, Shop });
+  Object.assign(A, { Save, Shop, GameSpeeds });
 })();

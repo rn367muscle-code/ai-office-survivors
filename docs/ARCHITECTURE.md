@@ -4,11 +4,11 @@
 
 ## 執行與資料
 
-- `Game` 擁有狀態、存檔、固定步長（秒）、輸入及畫布。`main.js` 定義 `window.__game`。每步依序計時、移動玩家、生成及移動敵人、重建格網、更新武器、處理敵方碰撞與拾取。
+- `Game` 擁有狀態、存檔、輸入及畫布。`main.js` 定義 `window.__game`。每個 1/60 秒的戰鬥更新依序計時、移動玩家、生成及移動敵人、重建格網、更新武器、處理敵方碰撞與拾取。每個畫面把經過時間乘上速度後存入累加器，最多消耗六個固定子步並繪製一次。保留零頭，捨棄超過上限的完整子步。命中停頓也消耗固定子步，期間跳過戰鬥更新。暫停、升級、寶箱與離開視窗時會凍結戰鬥並清空累加器。反覆達到上限會降低自動畫質的粒子量。
 - `AOS.Pool(capacity)` 提供 `use(initialFields)`（池滿傳回 null）、`items` 活動陣列、`remove(entity)`、`clear()`。單位死亡立即移除，刪除會交換活動陣列的尾項。走訪可刪除的陣列用逆序，或先複製目標清單。超出視窗的世界座標允許為負數。
 - `g.grid` 為空間格網。`g.grid.query(x,y,r,out)` 清空 out，再填入附近格子裡仍持有原入格 ID 的存活敵人。呼叫端自行做精確半徑判定，巢狀查詢使用各自的 out。分裂後的子敵人於下一步加入，黑洞位移也於重建格網前套用。
 - `g.player` 包含 `x,y,r,hp,maxHp,level,xp,nextXp,weapons,passives,stats,invuln,face`。武器是以 ID 當鍵的物件，每項為 `{level,evolved,cd,angle}`，各武器可附加欄位。被動是 `{[id]: level}`。 `stats` 含 `speed,attack,haste,area,pickup,regen,xp,crit,duration`，其中 haste 為攻擊頻率倍率，area、attack、xp、duration 為倍率，pickup 為世界距離，crit 為機率。 `g.charIndex` 為 0–4。
-- `g.time` 為存活秒數，`g.dt` 固定為 1/60，`g.camera` 含世界中心座標 x/y，`g.width / g.height` 為 CSS 像素，`g.zoom` 為世界至 CSS 像素的比例。 `g.enemyPool.items` 及 `g.gems.items` 是敵人與拾取物。敵人共用欄位 `id,type,x,y,r,hp,maxHp,hit,elite,boss,face`；拾取物 `x,y,value,type`，type 為 gem / coffee / magnet / chest。
+- `g.time` 為戰鬥秒數，`g.dt` 固定為 1/60。`g.energy` 儲存累積除錯能量，以整數計量，10,000 單位為 1 個百分點。`g.energyPct` 為本輪進度，`g.energyLoop` 於主線為 0，進入無盡後自 1 起算。`g.camera` 含世界中心座標 x/y，`g.width / g.height` 為 CSS 像素，`g.zoom` 為世界至 CSS 像素的比例。`g.enemyPool.items` 及 `g.gems.items` 是敵人與拾取物。敵人共用欄位 `id,type,x,y,r,hp,maxHp,hit,elite,boss,face`。拾取物有 `x,y,value,type`，type 為 gem / coffee / magnet / chest。
 - 共用 `g.damage(enemy,amount,weaponId,knockback=0)` 回傳實際傷害。 `g.hurt(amount)` 套用受傷。 `g.spawnLoot(type,x,y,value=1)` 產生拾取物。 `g.effect(kind,x,y,color,count=8)`、`g.sound(name,value)`、`g.discover(group,id)`、`g.announce(title,subtitle,duration)` 處理回饋。敵人防護與擊殺由 Game 收尾。
 - `g.effects` / `g.numbers` 各為池。粒子欄位 `kind,x,y,vx,vy,life,maxLife,color,size`，飄字 `x,y,life,maxLife,text,color,crit`。 `g.settings` 為目前生效設定。 `g.state` 為 title/playing/levelup/paused/gameover/victory。
 
@@ -18,17 +18,17 @@
 - `AOS.WeaponDefs` 為物件，鍵依序為 `code,coffee,sticky,pulse,firewall,laser,cloud,merge,keyboard,drone,recycle`。每筆 `{id,name,description,color,passive,evolution,evolutionDescription,levels}`，levels 為從第一級到第八級的說明陣列。每把武器使用獨立的機制，共享投射物與視效池。
 - `AOS.Weapons.init(g)` 初始化池，`update(g,dt)` 每幀執行，`draw(ctx,g)` 在世界座標、畫完地板之後執行。主程式敵人渲染於武器之上。武器自行管理發射物與接觸間隔，禁止使用 UI 或更動遊戲狀態。
 - `AOS.Passives` 紀錄 `mech,screen,network,backup,mouse,overtime,fan,cache,focus` 的介面說明與數值。 `AOS.Upgrades` 提供角色資料 `AOS.Characters`、產生候選、套用選擇、重算數值。
-- `AOS.Enemies` 擁有普通種、菁英、頭目、敵方投射物、預警更新與繪製。`draw(ctx,g,halfW,halfH,foreground)` 分兩個圖層，區域填色在角色下方，預警描邊與敵彈在角色和視效上方。頭目招式以頭目 ID 標記，撤離或擊倒時由 `clearHazards(g,owner)` 清理。`healthFloor(g,e)` 保留階段血量門檻，直到該階段第一個招式完成。`AOS.EnemyDefs` 提供 UI 欄位 `{id,name,description,color}`。死亡回呼 `onDeath(g,enemy)` 於池移除後同步讀取掉落資料。
+- `AOS.Enemies` 擁有普通種、菁英、頭目、敵方投射物、預警更新與繪製。`AOS.Energy` 定義各敵種的能量、菁英倍率、最終頭目在場時的折減及頭目門檻。`g.damage(...)` 收尾時累積能量，`AOS.Enemies.schedule(...)` 於下一步依門檻安排頭目。波次強度取累積能量和時間下限的較高者。`draw(ctx,g,halfW,halfH,foreground)` 分兩個圖層，區域填色在角色下方，預警描邊與敵彈在角色和視效上方。頭目招式以頭目 ID 標記，撤離或擊倒時由 `clearHazards(g,owner)` 清理。`healthFloor(g,e)` 保留階段血量門檻，直到該階段第一個招式完成。`AOS.EnemyDefs` 提供 UI 欄位 `{id,name,description,color}`。死亡回呼 `onDeath(g,enemy)` 於池移除後同步讀取掉落資料。
 
 ## 介面、存檔與控制
 
 - `AOS.UI.init(g,root)` 回傳 `{render(),update(),openShop(),key(event)}`。render 在狀態變化時執行，update 用於 HUD、計數與動畫。UI 呼叫 Game 方法 `start, pause, resume, toTitle, choose(index), reroll, skip, banish(index), continueEndless, changeSetting(key,value), purchase(id), unlock(index), resetSave, dismissTutorial, sound`。Enter/Esc 導覽由 UI.key 消化，成功時回 true。主程式負責遊戲鍵、單獨處理 Esc/P 暫停、1–4 選卡以及觸控。 `banish(index)` 移除本局候選並扣一次封印。UI 可先切換挑選封印模式。
 - `g.choices` 為 `{kind,id,name,description,level,color,icon}` 陣列。kind 為 weapon / passive / evolution / heal / coins。 `g.reward` 為 level / chest。 `g.tools` 含 reroll, skip, banish 剩餘次數。開箱起點 `g.chestAnim` 與可操作時間 `g.rewardReadyAt` 使用 performance.now() 時基，介面和獎勵操作共用 `g.canChooseReward()`。暫停可由 playing 或 levelup 進入，`g.resumeState` 紀錄返回的畫面。
 - `AOS.Characters` 陣列每筆 `{name,role,weapon,trait,color,cost}`。 `AOS.Shop` 陣列每筆 `{id,name,description,max,cost}`，cost 為第一級成本，再乘（已擁有等級 + 1）。
-- `g.save` 結構 `{version,points,record:{time,kills},perks:{},unlocked:[],seen:{weapons:[],passives:[],enemies:[],evolutions:[]},settings:{},tutorialSeen}`。settings 鍵為 `muted,sfx,music,shake,numbers,quality,joystick,fps`，音量 0–1，quality auto/high/low，joystick floating/fixed，其他布林。
+- `g.save` v3 結構 `{version,points,record:{time,kills,energy,clearTime},perks:{},unlocked:[],seen:{weapons:[],passives:[],enemies:[],evolutions:[]},settings:{},tutorialSeen}`。`energy` 是最高百分比，`clearTime` 是最快通關的戰鬥秒數，0 表示未有紀錄。settings 鍵為 `muted,sfx,music,shake,numbers,quality,joystick,fps,speed`，音量 0–1，quality auto/high/low，joystick floating/fixed，speed 為 1、1.5 或 2，其他為布林。v1／v2 由讀取時正規化，下一次儲存寫入 v3。
 - `g.kills`、`g.earned`、`g.weaponDamage`（武器 ID 對應傷害）、`g.newRecord`、`g.endless`、`g.fps`、`g.boss`、`g.announcement`（title/subtitle/until，until 為 performance.now() 時基）及 `g.tutorial` 供 UI 讀取。
 - `AOS.Audio` 提供 `unlock()`、`play(name,value)`、`update(settings,state,bossActive)`，音效 ID 為 click, shoot, hit, die, gem, level, hurt, warning, win, chest, revive。
-- `window.__game` 公開指定測試 hooks，支援 file:// 以及網址查詢參數。測試 hook 可直接試用角色，正常標題選單遵循商店解鎖規則。
+- `window.__game` 公開測試入口，支援 file:// 以及網址查詢參數。`setTime(seconds)` 調戰鬥時間和時間型生成。`setEnergy(pct)` 調本輪能量，頭目於下一次固定更新登場。`setSpeed(value)` 設定加速倍率。`logicSteps`、`frameSteps` 分別記錄累計與最近一幀的戰鬥更新次數，`stepCapHits` 計算達到上限的幀數。測試可直接試用角色，正常標題選單遵循商店解鎖規則。
 
 ## 審查紀錄
 
@@ -114,3 +114,68 @@
 | [844 × 390](../_codex/test/landscape-report.json) | 24 | 0／0 | — | 60.00 |
 
 桌面和直向尺寸各跑 30 秒正常戰鬥。密集場景以 76 名敵人開場，取樣時在場 52–54 名。新增驗收涵蓋選卡暫停、連續升級防連點、頭目戰開箱凍結與恢復、開箱途中重開、減少動態效果、兩個分頁的點數與音量保存，以及 Web Audio 的三段配樂切換、音量、靜音和戰鬥音效限速。所有遊戲與 Node 測試腳本均通過語法檢查。手機尺寸使用桌面 Chrome 模擬，中階手機實際幀率及 iOS Safari 音訊仍待實機測試。
+
+## 審查紀錄 第三輪（除錯能量／前期節奏／加速）
+
+### 能量與波次
+
+| 敵人 | 普通擊倒（百分點） | 菁英擊倒（百分點） | 最終頭目在場時的普通擊倒（百分點） |
+| --- | ---: | ---: | ---: |
+| 小蟲 | 0.014 | 0.168 | 0.0021 |
+| 404 幽靈 | 0.022 | 0.264 | 0.0033 |
+| 語法錯誤 | 0.040 | 0.480 | 0.0060 |
+| 記憶體洩漏 | 0.030 | 0.360 | 0.0045 |
+| 小洩漏 | 0.014 | — | 0.0021 |
+| 無限迴圈 | 0.028 | 0.336 | 0.0042 |
+| 彈出視窗 | 0.034 | 0.408 | 0.0051 |
+| 垃圾訊息 | 0.040 | 0.480 | 0.0060 |
+| 無回應程式 | 0.052 | 0.624 | 0.0078 |
+
+| 門檻 | 頭目 | 擊倒獎勵 |
+| ---: | --- | --- |
+| 30% | 藍色當機畫面 | +4 個百分點 |
+| 60% | 殭屍程序 | +6 個百分點 |
+| 90% | 生產環境爆炸 | 補滿本輪剩餘能量至 100% |
+
+菁英是同種普通敵人的 12 倍，最終頭目在場時保留全額。小洩漏由分裂或頭目召喚產生，普通波次沒有小洩漏菁英。擊倒最終頭目前，本輪能量上限為 99.99%。主線首次充滿進入勝利，後續每次充滿就開始下一輪超頻。無盡頭目依出場順序提高生命值，沿用三階段招式。
+
+波次進度下限為每戰鬥秒 +0.04 個百分點，最高 22%。敵種組合於波次進度 0／3／9／19／44／66% 調整，基本生成率依序為每秒 2.10／2.52／3.06／3.55／4.30／4.95 名，另依波次進度加壓至最多每秒 13 名。首個敵人在 0.483 秒生成，0.65 秒再加入四隻小蟲。首個菁英預定 55 秒出現。前五級所需經驗為 12／12／12／13／16，前一分鐘內在這五級拾取的晶片經驗是 1.2 倍。升到第 2–5 級的選卡優先提供現有武器升級和新武器。後段經驗沿 42%–64% 除錯能量或 8:00–10:00 戰鬥時間，取降幅較大者，最終保留 44%。第 40 級後的經驗曲線沿用第二輪。
+
+### 固定種子重播
+
+以相同的三個種子及五個角色各跑 15 局，390 × 844，空存檔且玩家會受傷。標準重播每 200 毫秒評估移動，慢反應重播每 600 毫秒評估並縮短敵彈感知距離。時間以遊戲內戰鬥秒數計。前後段升級頻率以原版 7:30 和第三輪 50% 除錯能量為分界，統計勝利局的每分鐘升級次數。
+
+| 標準重播 | 第二輪基準 | 第三輪 |
+| --- | ---: | ---: |
+| 首次升級中位數（範圍） | 8.98 秒（6.30–12.83） | 10.15 秒（9.37–12.62） |
+| 1:00 平均等級 | 6.80 | 8.00 |
+| 2:00 平均等級 | 12.87 | 13.33 |
+| 1:00 平均擊倒數 | 89.73 | 123.07 |
+| 前半／後半每分鐘平均升級 | 6.90／2.90 | 5.87／3.33 |
+| 通關 | 15／15 | 15／15 |
+
+| 第三輪通關樣本 | 最快 | 第 25 百分位 | 中位數 | 第 75 百分位 | 最慢 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 標準 15／15 | 10:36.77 | 10:46.41 | 10:52.63 | 10:59.33 | 11:13.05 |
+| 慢反應 15／15 | 10:30.48 | 10:43.76 | 10:54.42 | 11:05.00 | 11:33.50 |
+
+慢反應基準為 11／15 通關。第三輪 30 場勝局均親自擊倒三名頭目。慢反應樣本的首升範圍為 8.47–16.02 秒，有一局超過 15 秒。此分布來自自動操作。
+
+| 報告 | 重跑指令 |
+| --- | --- |
+| [標準基準](../_codex/test/replay-rev1-before.json) | `node tools/replay-check.cjs replay-rev1-before.json --revision=b58124e` |
+| [標準重播](../_codex/test/replay-rev1-after.json) | `node tools/replay-check.cjs replay-rev1-after.json` |
+| [慢反應基準](../_codex/test/replay-rev1-casual-before.json) | `node tools/replay-check.cjs replay-rev1-casual-before.json --revision=b58124e --casual` |
+| [慢反應重播](../_codex/test/replay-rev1-casual-after.json) | `node tools/replay-check.cjs replay-rev1-casual-after.json --casual` |
+
+### 瀏覽器驗收
+
+以 `tools/headless-check.ps1 -Node <既有 Node 路徑> -NoChromeSandbox` 從 `file://` 測試三種尺寸。每個尺寸更新 15 張截圖。測試沿用離線的 Chrome 設定檔及暫存目錄，頁面 Console 與 Chrome 行程的 Windows 診斷分開記錄。
+
+| 視窗尺寸 | 通過 | 頁面 Console 錯誤／警告 | 自然首升 | 2× FPS | 2× 密集戰場 FPS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [1280 × 800](../_codex/test/desktop-report.json) | 37 | 0／0 | 12.00 秒 | 60.00 | 59.98 |
+| [390 × 844](../_codex/test/portrait-report.json) | 36 | 0／0 | 10.35 秒 | 60.00 | 60.01 |
+| [844 × 390](../_codex/test/landscape-report.json) | 36 | 0／0 | 10.35 秒 | 60.00 | 59.99 |
+
+1×、1.5×、2× 的平均更新步數分別約為每幀 1、1.5、2，三檔均使用固定 1/60 秒並每幀繪製一次。測試涵蓋六步上限與超額時間捨棄、連續達上限觸發自動畫質降低、2× 投射物碰撞、暫停／升級／寶箱／切頁凍結、實際擊倒能量、30%／60%／90% 換場、100% 勝利、無盡頭目、舊存檔遷移與速度保存。遊戲及 Node 測試的 12 支 JavaScript 均通過 `node --check`。兩種手機尺寸以桌面 Chrome 模擬，實機效能及 iOS Safari 音訊仍待量測。

@@ -16,6 +16,10 @@ if (-not $Node) {
 if (-not $Node) { throw 'Provide an existing Node executable with -Node.' }
 if (-not (Test-Path -LiteralPath $Chrome -PathType Leaf)) { throw 'Chrome executable not found.' }
 
+$testTempPath = Join-Path (Split-Path $PSScriptRoot -Parent) '_codex\tmp'
+New-Item -Path $testTempPath -ItemType Directory -Force | Out-Null
+$env:TEMP = $testTempPath
+$env:TMP = $testTempPath
 $browserArgs = @(if ($NoChromeSandbox) { '--no-sandbox' })
 & $Node (Join-Path $PSScriptRoot 'headless-check.cjs') $Chrome @browserArgs
 exit $LASTEXITCODE

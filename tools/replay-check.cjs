@@ -15,6 +15,7 @@ const revision = args.find(arg => arg.startsWith("--revision="))?.slice("--revis
 const casual = args.includes("--casual");
 const steerEvery = casual ? 36 : 12;
 const bulletRange = casual ? 110 : 160;
+const limit = 960;
 const only = characters.map(Number);
 const sources = modules.map(name => {
   const relative = `js/${name}.js`;
@@ -117,37 +118,82 @@ function replay(seed, character) {
   };
   const prompts = { level: [0, 0], chest: [0, 0] };
   const promptsAt8 = { level: [0, 0], chest: [0, 0] };
+  const levelsByHalf = [0, 0];
+  const pacing = { firstWaveSeconds: null, firstLevelUpSeconds: null, at60: null, at120: null };
+  const hasEnergy = Number.isFinite(game.energyPct);
+  let midpointSeconds = null;
+  let firstKillEnergy = null;
   let minimumLateBossHp = 100;
   let minimumAfter8Hp = 100;
   let priorBoss = 0;
   const bossFights = [];
-  for (let step = 0; step < 960 * 60; step++) {
+  for (let step = 0; step < limit * 60; step++) {
     if (step % steerEvery === 0 || !game.joystick.dx && !game.joystick.dy && step % (steerEvery / 2) === 0) steer(game, seed);
     game.update(tick);
     game.animate(tick);
     ms += tick * 1000;
+    if (pacing.firstWaveSeconds === null && game.enemyPool.items.length) pacing.firstWaveSeconds = game.time;
+    if (hasEnergy && firstKillEnergy === null && game.kills > 0) firstKillEnergy = game.energyPct;
+    const pastMidpoint = hasEnergy ? game.energyPct >= 50 : game.time + 1e-8 >= 450;
+    if (pastMidpoint && midpointSeconds === null) midpointSeconds = game.time;
     if (game.boss && game.boss.id !== priorBoss) {
       priorBoss = game.boss.id;
-      bossFights.push({ start: Math.round(game.time), type: game.boss.type });
+      bossFights.push({ start: game.time, type: game.boss.type, energyPct: hasEnergy ? game.energyPct : null });
     }
     const hpPercent = 100 * game.player.hp / game.player.maxHp;
     if (game.time >= 480) minimumAfter8Hp = Math.min(minimumAfter8Hp, hpPercent);
     if (game.boss?.type === "prod") minimumLateBossHp = Math.min(minimumLateBossHp, hpPercent);
     while (game.state === "levelup") {
+      if (game.reward === "level") {
+        if (pacing.firstLevelUpSeconds === null) pacing.firstLevelUpSeconds = game.time;
+        levelsByHalf[Number(pastMidpoint)]++;
+      }
       prompts[game.reward][Number(game.time >= 600)]++;
       promptsAt8[game.reward][Number(game.time >= 480)]++;
       ms += 1000;
       if (!game.choose(select(game, A))) throw new Error("Replay could not resolve " + game.reward);
     }
+    if (step + 1 === 60 * 60) pacing.at60 = { level: game.player.level, kills: game.kills };
+    if (step + 1 === 120 * 60) pacing.at120 = { level: game.player.level, kills: game.kills };
     if (game.state !== "playing") break;
+  }
+  if (hasEnergy) {
+    const thresholds = [30, 60, 90];
+    const expected = ["blue", "zombie", "prod"];
+    if (firstKillEnergy !== null && firstKillEnergy <= 0) throw new Error("First kill did not gain energy");
+    for (const [i, fight] of bossFights.entries()) {
+      if (fight.type !== expected[i] || fight.energyPct < thresholds[i]) {
+        throw new Error("Unexpected boss milestone " + JSON.stringify(fight));
+      }
+    }
+    if (game.state === "victory" && (game.energyPct !== 100 || bossFights.length !== expected.length || game.boss)) {
+      throw new Error("Victory must follow the final boss and show 100% energy");
+    }
   }
   const total = Object.values(game.weaponDamage).reduce((sum, amount) => sum + amount, 0);
   const shares = values => Object.fromEntries(Object.entries(values).map(([id, amount]) => [id, amount / total]));
   return {
     seed, character, name: A.Characters[character].name, state: game.state, seconds: game.time,
-    kills: game.kills, level: game.player.level, prompts, promptsAt8, bossFights, bossKills: game.bossKills,
+    kills: game.kills, level: game.player.level, energyPct: hasEnergy ? game.energyPct : null, firstKillEnergy,
+    pacing, levelsByHalf, midpointSeconds, prompts, promptsAt8, bossFights, bossKills: game.bossKills,
     finalHpPercent: 100 * game.player.hp / game.player.maxHp, minimumAfter8Hp, minimumLateBossHp,
     damage: shares(game.weaponDamage), stages: shares(stages)
+  };
+}
+
+function distribution(values) {
+  const list = values.filter(Number.isFinite).sort((a, b) => a - b);
+  const n = list.length;
+  if (!n) return { n };
+  const percentile = p => {
+    const i = (n - 1) * p;
+    const lower = list[Math.floor(i)];
+    return lower + (list[Math.ceil(i)] - lower) * (i % 1);
+  };
+  const round = value => Number(value.toFixed(3));
+  return {
+    n, min: round(list[0]), p25: round(percentile(.25)), median: round(percentile(.5)), p75: round(percentile(.75)),
+    max: round(list[n - 1]), mean: round(list.reduce((sum, value) => sum + value, 0) / n)
   };
 }
 
@@ -157,9 +203,28 @@ for (const seed of seeds) {
     if (only.length && !only.includes(character)) continue;
     const run = replay(seed, character);
     runs.push(run);
-    const { state, seconds, level, promptsAt8 } = run;
-    console.log(`${seed}/${character} ${state} ${seconds.toFixed(1)}s L${level} ${JSON.stringify(promptsAt8)}`);
+    const { state, seconds, level, pacing } = run;
+    console.log(`${seed}/${character} ${state} ${seconds.toFixed(1)}s L${level} first level ${pacing.firstLevelUpSeconds?.toFixed(1) ?? "-"}s`);
   }
 }
-const report = { dimensions: [390, 844], steering: casual ? "600ms checks, 110-unit bullet scan" : "200ms checks, 160-unit bullet scan", revision: revision || null, runs };
+const victories = runs.filter(run => run.state === "victory");
+const summary = {
+  victories: victories.length, deaths: runs.filter(run => run.state === "gameover").length,
+  timeouts: runs.filter(run => run.state === "playing").length,
+  clearSeconds: distribution(victories.map(run => run.seconds)),
+  clearsAt9To12Minutes: victories.filter(run => run.seconds >= 540 && run.seconds <= 720).length,
+  firstWaveSeconds: distribution(runs.map(run => run.pacing.firstWaveSeconds)),
+  firstLevelUpSeconds: distribution(runs.map(run => run.pacing.firstLevelUpSeconds)),
+  levelAt60: distribution(runs.map(run => run.pacing.at60?.level)),
+  levelAt120: distribution(runs.map(run => run.pacing.at120?.level)),
+  killsAt60: distribution(runs.map(run => run.pacing.at60?.kills)),
+  levelsPerMinuteBeforeMidpoint: distribution(victories.map(run => run.levelsByHalf[0] * 60 / run.midpointSeconds)),
+  levelsPerMinuteAfterMidpoint: distribution(victories.map(run => run.levelsByHalf[1] * 60 / (run.seconds - run.midpointSeconds)))
+};
+console.log(JSON.stringify(summary));
+const report = {
+  dimensions: [390, 844], steering: casual ? "600ms checks, 110-unit bullet scan" : "200ms checks, 160-unit bullet scan",
+  initialSave: "empty", damageEnabled: true, maxSeconds: limit, midpoint: runs.some(run => run.energyPct !== null) ? "50% energy" : "7:30",
+  revision: revision || null, summary, runs
+};
 if (output) fs.writeFileSync(path.join(root, "_codex", "test", path.basename(output)), JSON.stringify(report, null, 2) + "\n");
