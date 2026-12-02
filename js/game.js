@@ -64,6 +64,7 @@
       this.ui = A.UI.init(this, root);
       this.input();
       this.ui.render();
+      A.Audio.update(this.settings, this.state, Boolean(this.boss));
     }
 
     run() {
@@ -121,6 +122,7 @@
           event.preventDefault();
           this.cycleSpeed();
         } else if (!controlFocused && (event.code === "Escape" || event.code === "KeyP")) {
+          if (event.code === "Escape" && (this.state === "gameover" || this.state === "victory")) this.sound("back");
           if (this.state === "playing" || this.state === "levelup") this.pause();
           else if (this.state === "paused") this.resume();
           else if (event.code === "Escape" && (this.state === "gameover" || this.state === "victory")) this.toTitle();
@@ -269,6 +271,7 @@
       A.Enemies.init(this);
       A.Upgrades.apply(this, { kind: "weapon", id: character.weapon });
       A.Upgrades.recalculate(this);
+      this.sound("run-start", map.id);
       this.transition("playing");
     }
 
@@ -289,6 +292,7 @@
 
     resume() {
       if (this.state !== "paused") return;
+      this.sound("back");
       this.transition(this.resumeState || "playing");
     }
 
@@ -740,6 +744,7 @@
     choose(index) {
       if (!this.canChooseReward() || !this.choices[index]) return false;
       A.Upgrades.apply(this, this.choices[index]);
+      this.sound("upgrade");
       this.finishReward();
       return true;
     }

@@ -6,6 +6,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { setTimeout: wait } = require("node:timers/promises");
+const checkAudio = require("./audio-check.cjs");
 
 const root = path.resolve(__dirname, "..");
 const scratch = path.join(root, "_codex", "tmp");
@@ -28,7 +29,7 @@ const launchFlags = [
   "--headless", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check",
   "--disable-background-networking", "--disable-component-update", "--disable-sync",
   "--disable-crash-reporter", "--disable-client-side-phishing-detection", "--disable-default-apps",
-  "--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND", "--disable-gpu", "--mute-audio",
+  "--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1", "--disable-gpu", "--mute-audio",
   "--disable-background-timer-throttling", "--disable-renderer-backgrounding"
 ];
 if (process.argv.includes("--no-sandbox")) launchFlags.push("--no-sandbox");
@@ -920,6 +921,7 @@ class Browser {
       }
       return;
     }
+    this.onEvent?.(message);
     const entry = message.params;
     if (message.method === "Runtime.exceptionThrown") {
       this.console.push({ source: "exception", text: entry.exceptionDetails.exception?.description || entry.exceptionDetails.text });
@@ -1172,11 +1174,13 @@ async function check(name, width, height, mobile, mode, map) {
         const node = createGain.call(this);
         if (probe.targets.length < 6) {
           const index = probe.targets.push(node.gain.value) - 1;
-          const setTarget = node.gain.setTargetAtTime.bind(node.gain);
-          node.gain.setTargetAtTime = (value, time, ramp) => {
-            probe.targets[index] = value;
-            return setTarget(value, time, ramp);
-          };
+          for (const method of ["setTargetAtTime", "setValueAtTime"]) {
+            const setValue = node.gain[method].bind(node.gain);
+            node.gain[method] = (value, ...args) => {
+              probe.targets[index] = value;
+              return setValue(value, ...args);
+            };
+          }
         }
         return node;
       };
@@ -2698,6 +2702,11 @@ async function main() {
   const views = testCases.filter(([name]) => !viewFilter || name === viewFilter);
   assert.ok(maps.length && modes.length && views.length, "Select a known map, mode and viewport");
   const results = [];
+  if (!process.argv.includes("--i18n-only")) results.push(await checkAudio({ root, scratch, Browser, openPage, writeArtifact }));
+  if (process.argv.includes("--audio-only")) {
+    process.exitCode = results.every(Boolean) ? 0 : 1;
+    return;
+  }
   for (const view of views) results.push(await checkLanguages(...view));
   if (!process.argv.includes("--i18n-only")) {
     for (const map of maps) {

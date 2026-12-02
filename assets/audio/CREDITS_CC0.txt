@@ -1,0 +1,28 @@
+AI 辦公室求生記 - Audio credits (all CC0 1.0 Universal / public domain)
+License: https://creativecommons.org/publicdomain/zero/1.0/
+No attribution required; credited here as a courtesy.
+
+1) Four Retro Synthwave Tracks ("Spacewave") by Newc42
+   https://newc-42.itch.io/spacewave  (Asset license: CC0 1.0)
+   bgm/bgm_no_gravity.mp3        <- Spacewave/NoGravity.mp3 (re-encoded 96 kbps)
+   bgm/bgm_out_of_the_orbit.mp3  <- Spacewave/OutOfTheOrbit.mp3 (re-encoded 96 kbps)
+
+2) Interface SFX Pack 1 by ObsydianX
+   https://obsydianx.itch.io/interface-sfx-pack-1  (README: License CC0)
+   ui/ui_click.mp3    <- Confirm_tones/style2/confirm_style_2_001.ogg
+   ui/ui_hover.mp3    <- Cursor_tones/cursor_style_2.ogg
+   ui/ui_back.mp3     <- Back_tones/style2/back_style_2_001.ogg
+   ui/ui_upgrade.mp3  <- Confirm_tones/style2/confirm_style_2_echo_001.ogg
+   ui/ui_error.mp3    <- Error_tones/style2/error_style_2_001.ogg
+   (trailing silence trimmed, mono 96 kbps)
+
+3) Glitch Noises by Vladislav Zharkov (vladislavzh.net)
+   https://vladislavzh.itch.io/glitch-noises  (Read Me: "marked with CC0 1.0 Universal")
+   glitch/glitch_hit_01.mp3       <- Glitch Bits/UIGlitch_Bit 001_VZ_GN.wav
+   glitch/glitch_hit_02.mp3       <- Glitch Bits/UIGlitch_Bit 008_VZ_GN.wav
+   glitch/glitch_hit_03.mp3       <- Glitch Bits/UIGlitch_Bit 017_VZ_GN.wav
+   glitch/glitch_elite_spawn.mp3  <- Distortions/UIGlitch_Distortion 018_VZ_GN.wav
+   glitch/glitch_player_hurt.mp3  <- Distortions/UIGlitch_Distortion 015_VZ_GN.wav
+   glitch/glitch_boss_alarm.mp3   <- xBonus/SCIAlrm_Incoming (Dry)_VZ_GN.wav
+   glitch/glitch_boss_down.mp3    <- xBonus/DSGNBoom_Pixel Bomb_VZ_GN.wav (first 3.5 s, fade out)
+   (mono 96 kbps)

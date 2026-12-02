@@ -711,6 +711,7 @@
       }
 
       function closePage() {
+        g.sound("back");
         const destination = page;
         const trigger = pageTrigger;
         pageTrigger = null;
@@ -751,11 +752,11 @@
         skip: () => { banishing = false; g.skip(); },
         banish: () => { banishing = !banishing; render(); },
         tutorial: () => { g.dismissTutorial(); refreshHud(); },
-        purchase: value => { g.purchase(value); render(); },
-        unlock: value => { g.unlock(Number(value)); render(); },
+        purchase: value => { g.sound(g.purchase(value) ? "click" : "error"); render(); },
+        unlock: value => { g.sound(g.unlock(Number(value)) ? "click" : "error"); render(); },
         "collection-tab": value => { collection = value; render(); },
         "ask-reset": () => { confirmReset = true; render(); gameScreen.querySelector('[data-action="cancel-reset"]')?.focus(); },
-        "cancel-reset": () => { confirmReset = false; render(); gameScreen.querySelector('[data-action="ask-reset"]')?.focus(); },
+        "cancel-reset": () => { g.sound("back"); confirmReset = false; render(); gameScreen.querySelector('[data-action="ask-reset"]')?.focus(); },
         "confirm-reset": () => { g.resetSave(); selected = 0; confirmReset = false; render(); gameScreen.querySelector('[data-action="ask-reset"]')?.focus(); }
       };
 
@@ -767,7 +768,7 @@
         if (["shop", "collection", "settings"].includes(control.dataset.action)) {
           pageTrigger = control.classList.contains("launch") ? ".launch" : '[data-action="' + control.dataset.action + '"]';
         }
-        g.sound("click");
+        g.sound("click", control.dataset.action);
         action(control.dataset.value);
       });
 
@@ -781,19 +782,17 @@
 
       root.addEventListener("change", event => {
         const select = event.target;
+        if (select.matches("select[data-setting], input[name='game-mode'], input[name='game-map']")) g.sound("hover");
         if (select.name === "game-mode") {
-          g.sound("click");
           g.setMode(select.value);
           return;
         }
         if (select.name === "game-map") {
-          g.sound("click");
           g.setMap(select.value);
           return;
         }
         const key = select.dataset.setting;
         if (key === "language") {
-          g.sound("click");
           g.setLanguage(select.value);
         } else if (key === "speed") {
           g.setSpeed(Number(select.value));
@@ -823,6 +822,7 @@
         }
         if (g.state === "levelup" && banishing && event.key === "Escape") {
           event.preventDefault();
+          g.sound("back");
           banishing = false;
           render();
           return true;

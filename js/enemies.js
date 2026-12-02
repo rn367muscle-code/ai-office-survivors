@@ -155,6 +155,7 @@
       armorHits: variant?.hits ?? 0, burstLeft: 0, contactSafeUntil: 0
     });
     if (enemy && !isFragment) g.discover("enemies", type);
+    if (enemy && (elite || variant)) g.sound("elite");
     return enemy;
   }
 
@@ -181,7 +182,7 @@
     if (!g.boss) return;
     g.boss.milestone = index;
     g.announce(defs[type].nameKey, index < bosses.length ? "boss.appearance" : "boss.endlessAppearance", 2.8);
-    g.sound("warning");
+    g.sound("bossAlarm");
     g.effect("boss", g.boss.x, g.boss.y, defs[type].color, 26);
   }
 
@@ -424,7 +425,7 @@
         g.announce(defs[e.type].nameKey, phaseKey, 1.8);
       }
       g.effect("boss", e.x, e.y, defs[e.type].color, 24);
-      g.sound("warning");
+      g.sound("bossAlarm");
     }
     e.cooldown -= dt;
     if (e.cooldown <= 0) {

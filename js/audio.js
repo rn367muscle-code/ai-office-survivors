@@ -1,16 +1,40 @@
 (() => {
   "use strict";
   const A = window.AOS;
-  let ctx, master, sfx, music;
-  let settings = {};
+  let ctx, master, sfx, music, duck, bgmGain;
+  let settings = { sfx: 0.72, music: 0.46 };
   let scene;
+  let runTrack = "office";
+  let bgm;
+  let resumePending;
+  let pendingUi;
   let beat = 0;
   let nextBeat = 0;
   let pitchStep = 0;
   let lastCombat = -Infinity;
-  const targets = { master: null, sfx: null, music: null };
+  let hitSeed = Date.now() >>> 0;
+  let hitVoices = 0;
+  const targets = {};
   const tracks = {};
   const last = Object.create(null);
+  const buffers = new Map();
+  const effects = new Set();
+  const bgmFiles = { office: "bgm/bgm_no_gravity", server: "bgm/bgm_out_of_the_orbit" };
+  const uiSamples = {
+    click: "ui/ui_click", hover: "ui/ui_hover", back: "ui/ui_back", upgrade: "ui/ui_upgrade", error: "ui/ui_error"
+  };
+  const glitchSamples = {
+    elite: "glitch/glitch_elite_spawn", hurt: "glitch/glitch_player_hurt",
+    bossAlarm: "glitch/glitch_boss_alarm", win: "glitch/glitch_boss_down"
+  };
+  const hitFiles = ["glitch/glitch_hit_01", "glitch/glitch_hit_02", "glitch/glitch_hit_03"];
+  const sampleGains = { click: 0.42, hover: 0.24, back: 0.42, upgrade: 0.52, error: 0.42,
+    elite: 0.32, hurt: 0.52, bossAlarm: 0.58, win: 0.56 };
+  const actionCues = {
+    select: "hover", "collection-tab": "hover", title: "back", skip: "back",
+    choice: null, resume: null, "close-page": null, "cancel-reset": null, purchase: null, unlock: null
+  };
+  const fallback = { hover: "click", back: "click", error: "click", upgrade: "level", elite: "die", bossAlarm: "warning" };
 
   const patterns = {
     click: [[475, 0.065, 0.11, "sine", 1.28]],
@@ -25,7 +49,8 @@
     warning: [[174.61, 0.25, 0.17, "triangle", 1.4], [174.61, 0.28, 0.17, "triangle", 1.4, 0.29], [130.81, 0.47, 0.14, "sine", 0.88, 0.60]],
     win: [[261.63, 0.23, 0.16], [329.63, 0.22, 0.15, "triangle", 1, 0.11], [392, 0.23, 0.15, "triangle", 1, 0.22], [523.25, 0.54, 0.17, "triangle", 1, 0.34], [659.25, 0.48, 0.08, "sine", 1, 0.36]]
   };
-  const throttle = { click: 0.08, hit: 0.15, shoot: 0.19, die: 0.15, gem: 0.073, warning: 0.85 };
+  const throttle = { click: 0.08, hover: 0.13, hit: 0.15, shoot: 0.19, die: 0.15, gem: 0.073,
+    warning: 0.85, bossAlarm: 0.85, elite: 0.50, hurt: 0.30 };
   const pitchOffsets = [0, -16, 9, -5, 17, -11, 4, 12, -19];
   const scores = {
     title: {
@@ -67,10 +92,94 @@
     return 440 * 2 ** ((key - 69) / 12);
   }
 
+  async function loadSample(file) {
+    try {
+      const response = await fetch(`assets/audio/${file}.mp3`);
+      if (response.ok) buffers.set(file, await ctx.decodeAudioData(await response.arrayBuffer()));
+    } catch {
+      // Keep the synthesized cue if the asset is unavailable or undecodable.
+    }
+  }
+
+  function loadSamples() {
+    // Browsers block fetch on file://, where the synthesizer already works offline.
+    if (!/^https?:$/.test(location.protocol) || typeof fetch !== "function") return;
+    const files = [...Object.values(bgmFiles), ...Object.values(uiSamples), ...Object.values(glitchSamples), ...hitFiles];
+    for (const file of files) loadSample(file);
+  }
+
+  function playSample(buffer, volume, rate = 1, isHit = false) {
+    const source = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    source.buffer = buffer;
+    source.playbackRate.value = rate;
+    gain.gain.value = volume;
+    source.connect(gain).connect(sfx);
+    effects.add(source);
+    if (isHit) hitVoices++;
+    source.onended = () => {
+      effects.delete(source);
+      if (isHit) hitVoices--;
+      source.disconnect();
+      gain.disconnect();
+    };
+    source.start();
+  }
+
+  function syncMaster() {
+    const volume = settings.muted || document.hidden ? 0 : 0.25;
+    if (targets.master === volume) return;
+    const now = ctx.currentTime;
+    master.gain.cancelScheduledValues(now);
+    if (volume) master.gain.setTargetAtTime(volume, now, 0.025);
+    else {
+      master.gain.setValueAtTime(0, now);
+      pendingUi = null;
+      for (const source of effects) source.stop();
+    }
+    targets.master = volume;
+  }
+
+  function startBgm(buffer, now) {
+    for (const track of Object.values(tracks)) {
+      track.gain.cancelScheduledValues(now);
+      track.gain.setValueAtTime(0, now);
+    }
+    scene = null;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    source.connect(bgmGain);
+    bgm = { source, stopping: false };
+    source.onended = () => { source.disconnect(); bgm = null; };
+    bgmGain.gain.cancelScheduledValues(now);
+    bgmGain.gain.setValueAtTime(0, now);
+    bgmGain.gain.linearRampToValueAtTime(0.64, now + 0.20);
+    source.start(now);
+  }
+
+  function stopBgm() {
+    if (!bgm || bgm.stopping) return;
+    const now = ctx.currentTime;
+    holdGain(bgmGain.gain, now);
+    bgmGain.gain.linearRampToValueAtTime(0, now + 0.16);
+    bgm.source.stop(now + 0.16);
+    bgm.stopping = true;
+  }
+
+  function holdGain(param, now) {
+    if (param.cancelAndHoldAtTime) param.cancelAndHoldAtTime(now);
+    else {
+      const value = param.value;
+      param.cancelScheduledValues(now);
+      param.setValueAtTime(value, now);
+    }
+  }
+
   function setScene(nextScene, now) {
     if (scene === nextScene) return;
     if (scene) tracks[scene].gain.setTargetAtTime(0, now, 0.10);
-    tracks[nextScene].gain.setTargetAtTime(1, now, 0.09);
+    if (nextScene) tracks[nextScene].gain.setTargetAtTime(1, now, 0.09);
     scene = nextScene;
     beat = 0;
     nextBeat = 0;
@@ -99,6 +208,28 @@
     beat = (beat + 1) % (score.chords.length * 8);
   }
 
+  function updateMusic(state, bossActive, now) {
+    const ducked = state === "paused" || state === "levelup";
+    const inRun = state === "playing" || ducked;
+    if (!inRun) stopBgm();
+    const duckVolume = ducked ? 0.24 : 1;
+    if ((inRun || !bgm) && targets.duck !== duckVolume) {
+      duck.gain.setTargetAtTime(duckVolume, now, 0.08);
+      targets.duck = duckVolume;
+    }
+
+    const buffer = inRun && buffers.get(bgmFiles[runTrack]);
+    if (buffer && !bgm) startBgm(buffer, now);
+    const nextScene = bgm ? null : state === "title" ? "title" : inRun ? (bossActive ? "boss" : "battle") : null;
+    setScene(nextScene, now);
+    if (!nextScene || !settings.music || !targets.master) {
+      nextBeat = 0;
+      return;
+    }
+    if (nextBeat <= now) nextBeat = now + 0.025;
+    if (nextBeat <= now + 0.11) musicBeat();
+  }
+
   A.Audio = {
     unlock() {
       if (!ctx) {
@@ -109,11 +240,16 @@
           master = ctx.createGain();
           sfx = ctx.createGain();
           music = ctx.createGain();
-          master.gain.value = settings.muted ? 0 : 0.25;
-          sfx.gain.value = settings.sfx ?? 0.72;
-          music.gain.value = settings.music ?? 0.46;
-          sfx.connect(master);
-          music.connect(master);
+          master.gain.value = settings.muted || document.hidden ? 0 : 0.25;
+          sfx.gain.value = settings.sfx;
+          music.gain.value = settings.music;
+          const limiter = ctx.createDynamicsCompressor();
+          limiter.threshold.value = -20;
+          limiter.knee.value = 12;
+          limiter.ratio.value = 6;
+          limiter.attack.value = 0.003;
+          limiter.release.value = 0.16;
+          sfx.connect(limiter).connect(master);
           master.connect(ctx.destination);
           for (const name of Object.keys(scores)) {
             const track = ctx.createGain();
@@ -121,17 +257,63 @@
             track.connect(music);
             tracks[name] = track;
           }
+          duck = ctx.createGain();
+          music.connect(duck).connect(master);
+          bgmGain = ctx.createGain();
+          bgmGain.gain.value = 0;
+          bgmGain.connect(music);
         } catch {
           ctx = undefined;
           return;
         }
+        loadSamples();
       }
-      if (ctx.state !== "running") ctx.resume().catch(() => {});
+      if (ctx.state !== "running") {
+        const request = ctx.resume();
+        resumePending = request;
+        request.then(() => {
+          const cue = pendingUi;
+          pendingUi = null;
+          if (cue && performance.now() - cue.at < 250) A.Audio.play(cue.name);
+        }).catch(() => {
+          if (resumePending === request) pendingUi = null;
+        }).finally(() => {
+          if (resumePending === request) resumePending = null;
+        });
+      }
     },
     play(name, value = 1) {
-      if (!ctx || ctx.state !== "running" || settings.muted || !settings.sfx) return;
+      if (name === "run-start") {
+        runTrack = value;
+        stopBgm();
+        return;
+      }
+      if (name === "click" && Object.hasOwn(actionCues, value)) name = actionCues[value];
+      if (!name || !ctx || document.hidden || settings.muted || !settings.sfx) return;
+      if (ctx.state !== "running") {
+        if (resumePending && Object.hasOwn(uiSamples, name)) pendingUi = { name, at: performance.now() };
+        return;
+      }
       const now = ctx.currentTime;
+      const isHit = name === "hit" || name === "die";
+      if (isHit && hitFiles.some(file => buffers.has(file))) {
+        if (hitVoices >= 3 || now - (last.hitSample ?? -Infinity) < 0.075) return;
+        // Use an independent random stream even when the game replaces Math.random.
+        hitSeed = (Math.imul(hitSeed, 1664525) + 1013904223) >>> 0;
+        const buffer = buffers.get(hitFiles[(hitSeed >>> 16) % hitFiles.length]);
+        if (buffer) {
+          playSample(buffer, 0.24, 0.9 + (hitSeed & 65535) / 65535 * 0.2, true);
+          last.hitSample = now;
+          return;
+        }
+      }
       if (now - (last[name] ?? -Infinity) < (throttle[name] ?? 0.10)) return;
+      const buffer = buffers.get(uiSamples[name] || glitchSamples[name]);
+      if (buffer) {
+        playSample(buffer, sampleGains[name]);
+        last[name] = now;
+        return;
+      }
       const combat = name === "shoot" || name === "hit" || name === "die";
       if (combat && now - lastCombat < 0.047) return;
       if (combat) lastCombat = now;
@@ -143,37 +325,52 @@
         note(sfx, 392 * pitch * 2 ** (Math.min(14, value) / 19), 0.10, 0.10, "sine", 1.28);
         return;
       }
-      for (const [freq, duration, gain, type, ratio, delay = 0] of patterns[name] || []) {
+      for (const [freq, duration, gain, type, ratio, delay = 0] of patterns[fallback[name] || name] || []) {
         note(sfx, freq * pitch, duration, gain, type, ratio, now + delay);
       }
     },
     update(nextSettings, state, bossActive = false) {
       settings = nextSettings;
-      if (!ctx || ctx.state !== "running") return;
+      if (!ctx) return;
+      syncMaster();
       const now = ctx.currentTime;
-      const nextScene = state === "title" ? "title"
-        : state === "playing" || state === "levelup" ? (bossActive ? "boss" : "battle") : null;
-      const masterVolume = settings.muted ? 0 : 0.25;
-      const musicVolume = nextScene ? settings.music : 0;
-      if (targets.master !== masterVolume) {
-        master.gain.setTargetAtTime(masterVolume, now, 0.025);
-        targets.master = masterVolume;
-      }
       if (targets.sfx !== settings.sfx) {
-        sfx.gain.setTargetAtTime(settings.sfx, now, 0.025);
+        sfx.gain.setValueAtTime(settings.sfx, now);
         targets.sfx = settings.sfx;
       }
-      if (targets.music !== musicVolume) {
-        music.gain.setTargetAtTime(musicVolume, now, 0.12);
-        targets.music = musicVolume;
+      if (targets.music !== settings.music) {
+        music.gain.setValueAtTime(settings.music, now);
+        targets.music = settings.music;
       }
-      if (nextScene) setScene(nextScene, now);
-      if (!nextScene || !musicVolume || settings.muted) {
-        nextBeat = 0;
-        return;
-      }
-      if (nextBeat <= now) nextBeat = now + 0.025;
-      if (nextBeat <= now + 0.11) musicBeat();
+      if (ctx.state === "running") updateMusic(state, bossActive, now);
     }
   };
+
+  document.addEventListener("visibilitychange", () => {
+    if (!ctx || !document.hidden) return;
+    syncMaster();
+    if (bgm || scene === "battle" || scene === "boss") {
+      const now = ctx.currentTime;
+      duck.gain.cancelScheduledValues(now);
+      duck.gain.setValueAtTime(0.24, now);
+      targets.duck = 0.24;
+    }
+  });
+
+  document.addEventListener("pointerover", event => {
+    if ((event.pointerType !== "mouse" && event.pointerType !== "pen") || !matchMedia("(any-hover: hover)").matches) return;
+    const control = event.target.closest?.("#ui button[data-action], #ui select, #ui .mode-option, #ui .map-option");
+    if (control && !control.contains(event.relatedTarget) && !control.matches(":disabled") && !control.closest("[inert]")) {
+      A.Audio.play("hover");
+    }
+  });
+
+  // Disabled buttons suppress click events, but pointer release still identifies the attempted action.
+  document.addEventListener("pointerup", event => {
+    if (event.button !== 0 || !event.isTrusted) return;
+    const control = event.target.closest?.("#ui button[data-action]:disabled");
+    if (!control || control.closest("[inert]")) return;
+    A.Audio.unlock();
+    A.Audio.play("error");
+  }, { capture: true, passive: true });
 })();
