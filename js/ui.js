@@ -137,6 +137,16 @@
           }).join("") + '</div></fieldset>';
       }
 
+      function difficultySelector() {
+        const names = { easy: "difficulty.easy", normal: "difficulty.normal", hard: "difficulty.hard" };
+        const tips = { easy: "difficulty.easy.tip", normal: "difficulty.normal.tip", hard: "difficulty.hard.tip" };
+        return '<fieldset class="difficulty-selector"><legend>' + copy("difficulty.label") + '</legend><div class="difficulty-options">' +
+          Object.keys(AOS.Difficulties).map(id => '<label><input type="radio" name="game-difficulty" value="' + id + '"' +
+            (g.difficulty.id === id ? ' checked' : '') + '>' + copy(names[id]) + '</label>').join("") +
+          '</div><small>' + copy(tips[g.difficulty.id]) + '</small><small>' +
+          copy(g.map.id === "midnight" ? "map.midnight.tip" : "difficulty.stageDefault") + '</small></fieldset>';
+      }
+
       function title() {
         const character = AOS.Characters[selected];
         const weapon = AOS.WeaponDefs[character.weapon];
@@ -159,7 +169,7 @@
           '<span class="credit-count" title="' + copy("title.pointsBalance", { points: g.save.points }) + '"><span aria-hidden="true">◆</span> <strong>' +
           number(g.save.points) + '</strong><span class="credit-word" aria-hidden="true"> ' + copy("item.points") +
           '</span><span class="sr-only">' + copy("item.points") + '</span></span>' +
-          button("shop", copy("shop.title"), "flat") + button("collection", copy("codex.title"), "flat") +
+          button("shop", copy("shop.title"), "flat") + button("equipment", copy("equipment.title"), "flat") + button("collection", copy("codex.title"), "flat") +
           button("settings", copy("settings.title"), "flat") + '</nav><label class="title-language">' +
           '<span class="sr-only">' + copy("language.label") + '</span>' + languageSelect() + '</label></header>' +
           '<main class="title-board">' +
@@ -172,7 +182,7 @@
           art("bot", selected, "cast-feature") + '<span class="cast-role">' + copy(character.roleKey) + '</span></div>' +
           '<div class="cast-details"><h3>' + copy(character.nameKey) + '</h3><div class="starting-weapon">' +
           art("icon", character.weapon) + '<div><small>' + copy("title.startingWeapon") + '</small><strong>' + copy(weapon.nameKey) + '</strong></div></div>' +
-          '<p>' + copy(character.traitKey) + '</p></div><div class="cast-roster">' + cast + '</div></section>' +
+          '<p>' + copy(character.traitKey) + '</p></div><div class="cast-roster">' + cast + '</div>' + difficultySelector() + '</section>' +
           '<div class="title-actions">' + mapSelector() + modeSelector() + cta + '<section class="record" aria-labelledby="title-record-heading">' +
           '<div class="record-heading"><h2 id="title-record-heading">' +
           copy("record.heading", { map: t(g.map.nameKey), mode: t(g.mode.nameKey) }) + '</h2>' +
@@ -190,6 +200,48 @@
         return '<div class="shade"><section class="pane ' + className + '" role="dialog" aria-modal="true" aria-labelledby="pane-title">' +
           '<div class="pane-header"><div><h2 id="pane-title">' + title + '</h2>' + (intro ? '<p>' + intro + '</p>' : "") + '</div>' +
           button("close-page", '<span aria-hidden="true">×</span>', "icon-button", 'aria-label="' + copy("action.close") + '"') + '</div>' + contents + '</section></div>';
+      }
+
+      function equipmentStats(stats) {
+        return Object.entries(stats).map(([stat, value]) => '<span>' + copy("equipment." + stat) +
+          ' <b>+' + number(stat === "hp" ? value : value * 100, { maximumFractionDigits: 1 }) + (stat === "hp" ? '' : '%') + '</b></span>').join('');
+      }
+
+      function equipmentCard(item, controls = false) {
+        const E = AOS.Equipment, worn = g.save.equipment.equipped[item.slot] === item.id;
+        const main = { [({ laptop: "mainDamage", keyboard: "haste", badge: "hp", mug: "crit" })[item.slot]]: 0 };
+        const stats = E.stats(item), mainKey = Object.keys(main)[0];
+        main[mainKey] = stats[mainKey]; delete stats[mainKey];
+        const cost = E.upgradeCost(item);
+        return '<article class="equipment-card rarity-' + item.rarity + '"><h3>' + copy("equipment." + item.slot) + ' · Lv' + item.level +
+          '</h3><p>' + copy("equipment." + item.rarity) + ' · ' + copy("equipment." + item.map) +
+          (controls && worn ? ' · <strong>' + copy("equipment.equipped") + '</strong>' : '') + '</p>' +
+          '<div class="equipment-stats"><small>' + copy("equipment.main") + '</small>' + equipmentStats(main) +
+          '<small>' + copy("equipment.sub") + '</small>' + equipmentStats(stats) + '</div>' +
+          (item.sold ? '<p>' + copy("equipment.autoSold", { cost: E.sellValue(item) }) + '</p>' : '') +
+          (controls ? '<div class="equipment-actions">' + button("gear-equip", copy(worn ? "equipment.unequip" : "equipment.equip"), "", valueAttr(item.id)) +
+            button("gear-upgrade", copy(item.level >= 5 ? "equipment.max" : "equipment.upgrade", { cost }), "", valueAttr(item.id) +
+              (item.level >= 5 || g.save.points < cost ? ' disabled' : '')) +
+            button("gear-sell", copy("equipment.sell", { cost: E.sellValue(item) }), "flat", valueAttr(item.id)) + '</div>' : '') + '</article>';
+      }
+
+      function equipment() {
+        const E = AOS.Equipment, e = g.save.equipment;
+        return pane(copy("equipment.title"), copy("equipment.intro"), '<div class="pane-scroll equipment-scroll">' +
+          '<p class="shop-balance">' + copy("equipment.capacity", { count: e.items.length, max: E.limit, coins: g.save.points }) + '</p>' +
+          '<div class="equipment-slots">' + E.slots.map(slot => {
+            const item = e.items.find(i => i.id === e.equipped[slot]);
+            return '<div><strong>' + copy("equipment." + slot) + '</strong><span>' + (item ? copy("equipment." + item.rarity) + ' · Lv' + item.level : copy("equipment.empty")) + '</span></div>';
+          }).join('') + '</div><div class="equipment-summary"><strong>' + copy("equipment.bonus") + '</strong>' +
+          (equipmentStats(E.bonuses(e)) || copy("equipment.empty")) + '</div><p>' + copy("equipment.rules") + '</p>' +
+          '<div class="equipment-actions">' + button("gear-starter", copy(e.starterClaimed ? "equipment.claimed" : "equipment.starter"), "primary", e.starterClaimed || e.items.length > E.limit - 4 ? 'disabled' : '') +
+          E.slots.map(slot => button("gear-buy", copy("equipment.buy", { slot: t("equipment." + slot) }), "", valueAttr(slot) + (e.items.length >= E.limit || g.save.points < 100 ? ' disabled' : ''))).join('') +
+          '</div><div class="equipment-grid">' + e.items.map(item => equipmentCard(item, true)).join('') + '</div></div>', "wide equipment-pane");
+      }
+
+      function equipmentDrops() {
+        return '<section class="equipment-drops"><h3>' + copy("equipment.drops") + '</h3>' +
+          (g.equipmentDrops?.length ? '<div class="equipment-grid">' + g.equipmentDrops.map(item => equipmentCard(item)).join('') + '</div>' : '<p>' + copy("equipment.noDrops") + '</p>') + '</section>';
       }
 
       function shop() {
@@ -230,6 +282,7 @@
         }).join("");
         const toggles = [
           ["muted", "audio.sfx", !s.muted], ["shake", "settings.shake", s.shake],
+          ["reduceShake", "settings.reduceShake", s.reduceShake],
           ["numbers", "settings.damageNumbers", s.numbers], ["fps", "settings.fps", s.fps]
         ].map(([key, name, active]) => {
           return '<div class="setting-row"><span id="setting-' + key + '">' + copy(name) + '</span>' +
@@ -293,6 +346,7 @@
         return '<div class="shade"><section class="pane pause-pane" role="dialog" aria-modal="true" aria-labelledby="pane-title">' +
           '<div class="pause-mark" aria-hidden="true">Ⅱ</div><h2 id="pane-title">' + copy("action.pause") + '</h2><span class="pause-mode">' +
           copy(g.mode.nameKey) + '</span><p>' + copy("run.survived", { time: formatTime(g.time) }) + energy + '</p>' +
+          (Object.keys(g.runEquipment || {}).length ? '<div class="equipment-summary"><strong>' + copy("equipment.bonus") + '</strong>' + equipmentStats(g.runEquipment) + '</div>' : '') +
           '<div class="vertical-actions">' + button("resume", copy("action.resume"), "primary", 'data-default="true"') +
           button("restart", copy("action.restart"), "flat") + button("settings", copy("settings.title"), "flat") +
           button("title", copy("action.backToTitle"), "flat") + '</div><div class="pause-audio">' +
@@ -372,7 +426,7 @@
           stats.unshift([copy("run.energy"), formatEnergy(g.endless ? 100 : g.energyPct)]);
         }
         const modeText = modeCopy[g.mode.id];
-        const restoredKey = g.map.id === "server" ? "result.powerRestored" : "result.productionOnline";
+        const restoredKey = g.map.id === "midnight" ? "result.midnightRestored" : g.map.id === "server" ? "result.powerRestored" : "result.productionOnline";
         const message = won ? copy(modeText.win, { restored: t(restoredKey) }) : copy(g.endless ? modeText.endlessLose : modeText.lose);
         return '<div class="shade"><section class="pane wide result-pane ' + (won ? 'win-pane' : 'lose-pane') + '" role="dialog" aria-modal="true" aria-labelledby="pane-title">' +
           '<div class="result-header"><span class="result-symbol" aria-hidden="true">' + (won ? '✓' : '×') + '</span><h2 id="pane-title">' +
@@ -384,7 +438,7 @@
           '<div class="result-record' + (g.newRecord ? ' new-record' : '') + '"><strong>' + copy(g.newRecord ? "record.new" : "record.best") + '</strong>' +
           [...recordStats(record, g.mode.id, g.endless || record.endlessMilestone), ["record.bestScore", number(record.score)]]
             .map(([key, value]) => '<span>' + copy(key) + ' <b>' + value + '</b></span>').join("") +
-          '</div>' + weaponsChart() + '</div>' +
+          '</div>' + equipmentDrops() + weaponsChart() + '</div>' +
           '<div class="result-actions">' + (won ? button("endless", copy("action.continueEndless"), "primary", 'data-default="true"') :
             button("restart", copy("action.restart"), "primary", 'data-default="true"')) +
           button("title", copy("action.backToTitle"), "flat") + '</div></section></div>';
@@ -660,6 +714,7 @@
 
         let html = g.state === "title" ? title() : "";
         if (page === "shop") html += shop();
+        else if (page === "equipment") html += equipment();
         else if (page === "settings") html += settings();
         else if (page === "collection") html += catalog();
         else if (g.state === "paused") html = pauseView();
@@ -736,6 +791,12 @@
         start: () => g.start(selected),
         select: value => { selected = Number(value); render(); },
         shop: openShop,
+        equipment: () => { if (g.state !== "title") return; page = "equipment"; render(); },
+        "gear-starter": () => { AOS.Equipment.act(g, "starter"); render(); },
+        "gear-buy": value => { AOS.Equipment.act(g, "buy", value); render(); },
+        "gear-equip": value => { AOS.Equipment.act(g, "equip", value); render(); },
+        "gear-upgrade": value => { AOS.Equipment.act(g, "upgrade", value); render(); },
+        "gear-sell": value => { AOS.Equipment.act(g, "sell", value); render(); },
         collection: () => { page = "collection"; render(); },
         settings: () => { page = "settings"; render(); },
         "close-page": closePage,
@@ -765,7 +826,7 @@
         if (!control || control.disabled || control.closest("[inert]")) return;
         const action = actions[control.dataset.action];
         if (!action) return;
-        if (["shop", "collection", "settings"].includes(control.dataset.action)) {
+        if (["shop", "equipment", "collection", "settings"].includes(control.dataset.action)) {
           pageTrigger = control.classList.contains("launch") ? ".launch" : '[data-action="' + control.dataset.action + '"]';
         }
         g.sound("click", control.dataset.action);
@@ -782,6 +843,7 @@
 
       root.addEventListener("change", event => {
         const select = event.target;
+        if (select.name === "game-difficulty") { g.setDifficulty(select.value); return; }
         if (select.matches("select[data-setting], input[name='game-mode'], input[name='game-map']")) g.sound("hover");
         if (select.name === "game-mode") {
           g.setMode(select.value);

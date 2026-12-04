@@ -250,6 +250,40 @@
 
   function enemyBody(ctx, type) {
     if (AOS.ServerBossArt.drawBody(ctx, type)) return;
+    // Integer-aligned pixel silhouettes also feed the shared white hit-flash cache.
+    if (type === 'deadline') {
+      ctx.fillStyle = '#322342'; ctx.fillRect(-13,-18,26,33); ctx.fillRect(-17,-12,34,23);
+      ctx.fillStyle = '#d88755'; ctx.fillRect(-11,-16,22,29); ctx.fillRect(-15,-10,30,19);
+      ctx.fillStyle = '#ffe4a1'; ctx.fillRect(-10,-11,20,20);
+      ctx.fillStyle = '#44334b';
+      for (const [x,y] of [[-1,-10],[7,-2],[-1,6],[-9,-2]]) ctx.fillRect(x,y,3,3);
+      ctx.fillRect(-1,-8,2,9); ctx.fillRect(0,-1,7,2);
+      ctx.fillStyle = '#ff647c'; ctx.fillRect(-3,-21,6,4); ctx.fillRect(-8,11,5,6); ctx.fillRect(4,11,5,6);
+      ctx.fillStyle = '#fff6d9'; ctx.fillRect(-12,-14,5,3);
+      return;
+    }
+    if (type === 'overtime') {
+      ctx.fillStyle = '#34223c'; ctx.fillRect(-12,-18,24,35); ctx.fillRect(-20,-3,8,13); ctx.fillRect(12,-3,8,13);
+      ctx.fillStyle = '#bc639c'; ctx.fillRect(-10,-16,20,31);
+      ctx.fillStyle = '#fff0d9';
+      for (let i=0;i<4;i++) ctx.fillRect(-9+i%2*2,-15+i*7,17,6);
+      ctx.fillRect(-20,-6,7,13); ctx.fillRect(14,-6,7,13);
+      ctx.fillStyle = '#a6528c'; for (let i=0;i<4;i++) ctx.fillRect(-6,-13+i*7,10,1);
+      ctx.fillStyle = '#301f42'; ctx.fillRect(-7,-4,5,5); ctx.fillRect(3,-4,5,5);
+      ctx.fillStyle = '#ff637e'; ctx.fillRect(-6,-3,3,2); ctx.fillRect(4,-3,3,2);
+      ctx.fillStyle = '#663c70'; ctx.fillRect(-9,16,6,4); ctx.fillRect(4,16,6,4);
+      return;
+    }
+    if (type === 'burnout') {
+      ctx.fillStyle = '#302345'; ctx.fillRect(-8,-20,16,5); ctx.fillRect(-13,-15,26,20); ctx.fillRect(-17,5,34,10);
+      ctx.fillStyle = '#70609f'; ctx.fillRect(-10,-14,20,21); ctx.fillRect(-14,7,28,6);
+      ctx.fillStyle = '#ad9aff'; ctx.fillRect(-17,12,7,7); ctx.fillRect(-6,12,7,5); ctx.fillRect(7,12,10,8);
+      ctx.fillStyle = '#171c38'; ctx.fillRect(-8,-11,16,12);
+      ctx.fillStyle = '#a8f5ed'; ctx.fillRect(-6,-7,4,2); ctx.fillRect(3,-7,4,2);
+      ctx.fillStyle = '#f0d5ff'; ctx.fillRect(-3,-1,6,2); ctx.fillRect(-21,0,5,8); ctx.fillRect(17,-3,5,8);
+      ctx.fillStyle = '#dfb4ff'; ctx.fillRect(-6,-17,12,2);
+      return;
+    }
     const c = ENEMY_COLOR[type] || ENEMY_COLOR.bug;
     switch (type) {
       case 'bug':
@@ -496,7 +530,7 @@
     return sprite;
   }
 
-  function enemy(ctx, e, t) {
+  function enemy(ctx, e, t, shadow = true) {
     let sprites = enemyCache.get(e.type);
     if (!sprites) {
       const density = e.boss ? 6 : 3;
@@ -524,10 +558,10 @@
     }
     const scale = e.r / (e.boss ? 15 : 12);
     const swing = Math.sin(t * (e.boss ? 3.3 : 6.4) + (Number(e.id) || 0) * .83);
-    const hit = Math.min(.8, Math.max(0, (e.hit || 0) * 7));
+    const hit = e.hit > 0 ? (e.hitStrong ? 1 : .90) : 0;
     ctx.save();
     ctx.translate(e.x, e.y);
-    oval(ctx, 0, e.r * .73, e.r, e.r * .34, 'rgba(4,9,18,.5)');
+    if (shadow || e.boss || e.elite) oval(ctx, 0, e.r * .73, e.r, e.r * .34, 'rgba(4,9,18,.5)');
     if (e.elite && !e.boss) {
       const barWidth = Math.max(26, e.r * 1.8);
       const barX = -barWidth / 2;
@@ -559,7 +593,7 @@
     }
     if (e.fragment) stamp(ctx, variantSprite('fragment'));
     else stamp(ctx, sprites.original);
-    if (hit > 0 && !e.fragment) {
+    if (hit > 0) {
       ctx.globalAlpha = hit;
       stamp(ctx, sprites.flash);
       ctx.globalAlpha = 1;
@@ -892,7 +926,7 @@
     }
   }
 
-  const floors = { office: officeFloor, server: AOS.ServerFloor.draw };
+  const floors = { office: officeFloor, midnight: AOS.MidnightFloor.draw, server: AOS.ServerFloor.draw };
 
   function floor(ctx, g) {
     floors[g.map.id](ctx, g);
@@ -900,6 +934,7 @@
 
   function mapPreview(ctx, id, width, height) {
     if (width < 1 || height < 1) return;
+    if (id === 'midnight') { AOS.MidnightFloor.preview(ctx, width, height); return; }
     if (id === 'server') {
       AOS.ServerFloor.preview(ctx, width, height);
       return;

@@ -2,7 +2,7 @@
   "use strict";
   const A = window.AOS;
   const KEY = "aos.office-survival";
-  const VERSION = 7;
+  const VERSION = 8;
   const GameSpeeds = Object.freeze([1, 1.5, 2]);
   const Shop = [
     { id: "hp", nameKey: "shop.hp.name", descriptionKey: "shop.hp.description", max: 5, cost: 90 },
@@ -27,13 +27,14 @@
     return {
       version: VERSION,
       points: 0,
+      equipment: A.Equipment.fresh(),
       records: Object.fromEntries(Object.keys(A.Maps).map(id => [id, mapRecords()])),
       perks: {},
       unlocked: [0, 1, 2],
       seen: { weapons: [], passives: [], enemies: [], evolutions: [] },
       settings: {
-        muted: false, sfx: 0.72, music: 0.46, shake: true, numbers: true,
-        quality: "auto", joystick: "floating", fps: false, speed: GameSpeeds[0], mode: "energy", map: "office", language: null
+        muted: false, sfx: 0.72, music: 0.46, shake: true, reduceShake: false, numbers: true,
+        quality: "auto", joystick: "floating", fps: false, speed: GameSpeeds[0], mode: "energy", map: "office", difficulty: "normal", language: null
       },
       tutorialSeen: false
     };
@@ -47,6 +48,7 @@
     const save = fresh();
     if (!raw || typeof raw !== "object") return save;
     save.points = Math.floor(number(raw.points ?? raw.currency));
+    save.equipment = A.Equipment.normalize(raw.equipment);
     const legacy = raw.record;
     const hasLegacyEnergy = legacy?.energy != null || legacy?.clearTime != null;
     const legacyMode = raw.version === 3 || (raw.version == null && hasLegacyEnergy) ? "energy" : "classic";
@@ -77,7 +79,7 @@
     for (const group of Object.keys(save.seen)) {
       if (Array.isArray(raw.seen?.[group])) {
         const ids = raw.seen[group].slice(0, 150).filter(x => typeof x === "string");
-        if (group === "evolutions" && !(raw.version >= VERSION) && ids.length) {
+        if (group === "evolutions" && !(raw.version >= 7) && ids.length) {
           // Older codex entries could be stored under the original display name.
           const legacyNames = new Map(Object.values(A.WeaponDefs).map(def => [A.I18n.original(def.evolutionKey), def.id]));
           save.seen[group] = [...new Set(ids.map(id => legacyNames.get(id) ?? id))];
@@ -88,7 +90,7 @@
     }
     const settings = raw.settings || {};
     if (typeof raw.muted === "boolean") save.settings.muted = raw.muted;
-    for (const id of ["muted", "shake", "numbers", "fps"]) {
+    for (const id of ["muted", "shake", "reduceShake", "numbers", "fps"]) {
       if (typeof settings[id] === "boolean") save.settings[id] = settings[id];
     }
     for (const id of ["sfx", "music"]) save.settings[id] = number(settings[id], save.settings[id], 1);
@@ -97,6 +99,7 @@
     if (GameSpeeds.includes(settings.speed)) save.settings.speed = settings.speed;
     if (settings.mode === "classic" || settings.mode === "energy") save.settings.mode = settings.mode;
     if (Object.hasOwn(A.Maps, settings.map)) save.settings.map = settings.map;
+    if (Object.hasOwn(A.Difficulties, settings.difficulty)) save.settings.difficulty = settings.difficulty;
     if (A.I18n.valid(settings.language)) save.settings.language = settings.language;
     save.tutorialSeen = raw.tutorialSeen === true;
     return save;

@@ -976,6 +976,30 @@
     ctx.restore();
   }
 
+  // Linear reach / AoE radius relative to each weapon at level 1.
+  // stats.area is already a radius multiplier in combat, not square units.
+  function rangeFactor(p) {
+    let factor = 1;
+    for (const [id, w] of Object.entries(p.weapons)) {
+      const n = w.level, e = w.evolved;
+      const reach = {
+        code: (e ? 13 : n >= 7 ? 7.5 : 6) / 6,
+        coffee: (e ? 100 : 77 + n * 1.95) / 78.95,
+        sticky: (e ? 294 : 148 + n * 13) / 161,
+        pulse: (e ? 380 : 89 + n * 12) / 101,
+        firewall: (e ? 106 : 48 + n * 4) / 52,
+        laser: Math.max((e ? 510 : 252 + n * 13) / 265, (e ? 270 : 95 + n * 8) / 103),
+        cloud: Math.max((410 + n * 19) / 429, (e ? 106 : 54 + n * 5) / 59),
+        merge: (e ? 121 : 62 + n * 4.8) / 66.8,
+        keyboard: Math.max((480 + n * 17) * (.39 + n * .019) / (497 * .409), (e ? 8 : 5) / 5),
+        drone: Math.max((e ? 77 : 47 + n * 2.9) / 49.9, (410 + n * 11) / 421),
+        recycle: (e ? 168 : 72 + n * 7) / 79
+      };
+      factor = Math.max(factor, reach[id] ?? 1);
+    }
+    return factor;
+  }
+
   AOS.WeaponDefs = defs;
-  AOS.Weapons = { init, update, draw };
+  AOS.Weapons = { init, update, draw, rangeFactor };
 })();

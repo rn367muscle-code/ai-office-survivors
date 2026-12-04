@@ -4,10 +4,17 @@
   const { clamp } = A;
   const bossInterval = 300;
   const clockEpsilon = 1e-7;
+  // All difficulty factors; contact is the shared melee cooldown in seconds.
+  const Difficulties = Object.freeze(Object.fromEntries(Object.entries({
+    easy:   { spawn: 1, maxCount: 0.72, eliteHp: 1, bossHp: 1, unlock: 1, attacks: 1, projectile: 1, aggression: 1, damage: 1, contact: 24, reward: 1 },
+    normal: { spawn: 1.15, maxCount: 0.84, eliteHp: 1.06, bossHp: 1.05, unlock: 1.20, attacks: 1.06, projectile: 1.04, aggression: 1.04, damage: 1, contact: 8, reward: 1 },
+    hard:   { spawn: 1.40, maxCount: 0.94, eliteHp: 1.28, bossHp: 1.22, unlock: 1.55, attacks: 1.22, projectile: 1.12, aggression: 1.11, damage: 1.15, contact: 3.5, reward: 1.35 }
+  }).map(([id, row]) => [id, Object.freeze({ id, ...row })])));
   const Maps = Object.freeze({
     __proto__: null,
     office: Object.freeze({ id: "office", nameKey: "map.office.name", bosses: Object.freeze(["blue", "zombie", "prod"]) }),
-    server: Object.freeze({ id: "server", nameKey: "map.server.name", bosses: Object.freeze(["heat", "router", "blackout"]) })
+    server: Object.freeze({ id: "server", nameKey: "map.server.name", bosses: Object.freeze(["heat", "router", "blackout"]) }),
+    midnight: Object.freeze({ id: "midnight", nameKey: "map.midnight.name", bosses: Object.freeze(["deadline", "overtime", "burnout"]), spawn: 1.05, unlock: 1.05, attacks: 1.03, aggression: 1.02, specialChance: 0.08, reward: 1.20 })
   });
   const BossTypes = Maps.office.bosses;
   const laterWaveRates = [4.75, 5.65, 6.60];
@@ -196,5 +203,5 @@
   });
 
   const Modes = Object.freeze({ __proto__: null, classic, energy });
-  Object.assign(A, { Maps, Modes, Energy, BossTypes, mobTier });
+  Object.assign(A, { Maps, Modes, Energy, BossTypes, mobTier, Difficulties });
 })();

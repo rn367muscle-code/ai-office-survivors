@@ -25,8 +25,14 @@
   define("router", "enemy.router.name", "enemy.router.description", "#c7b6ff", 55, 12500, 78, 27, 34);
   define("blackout", "enemy.blackout.name", "enemy.blackout.description", "#ff9490", 59, 24500, 85, 33, 44);
   define("packet", "enemy.packet.name", "enemy.packet.description", "#c7b6ff", 11, 14, 137, 7, 1);
+  define("deadline", "enemy.deadline.name", "enemy.deadline.description", "#ffca72", 52, 5200, 70, 22, 25);
+  define("overtime", "enemy.overtime.name", "enemy.overtime.description", "#f6a2d8", 55, 12500, 78, 27, 34);
+  define("burnout", "enemy.burnout.name", "enemy.burnout.description", "#ad9aff", 59, 24500, 85, 33, 44);
+  defs.deadline.titleKey = "enemy.deadline.title";
+  defs.overtime.titleKey = "enemy.overtime.title";
+  defs.burnout.titleKey = "enemy.burnout.title";
 
-  for (const id of ["blue", "zombie", "prod", "heat", "router", "blackout"]) defs[id].boss = true;
+  for (const id of ["blue", "zombie", "prod", "heat", "router", "blackout", "deadline", "overtime", "burnout"]) defs[id].boss = true;
 
   // Weight columns cover tiers 4, 5–6, 7–9 and 10+ respectively.
   const variants = {
@@ -61,7 +67,7 @@
   ];
   const crowd = [];
   const threats = [];
-  const bulletColors = { blue: "#ff758b", zombie: "#ff967b", prod: "#ff695d", popup: "#ffad79", burst: variants.burst.color };
+  const bulletColors = { blue: "#ff758b", zombie: "#ff967b", prod: "#ff695d", overtime: "#ffe5f5", popup: "#ffad79", burst: variants.burst.color };
   const dangerColor = "#ff7d87";
   const mortar = { first: 105, interval: 18, distance: 385, range: 540, radius: 62,
     delay: 1.05, linger: 0.68, recovery: 6.2, damage: 8, color: "#ffb45d" };
@@ -124,12 +130,26 @@
     const variant = wave && mob && !elite && !isFragment ? rollVariant(g, mob.tier) : null;
     if (Number.isFinite(x) === false || Number.isFinite(y) === false) {
       const angle = Math.random() * TAU;
-      const margin = Math.min(140, 65 + Math.random() * 80);
+      const margin = Math.min(160, 85 + Math.random() * 80) / g.zoom;
       const dx = Math.cos(angle);
       const dy = Math.sin(angle);
-      const edge = Math.min(g.width / (2 * g.zoom * Math.max(0.02, Math.abs(dx))), g.height / (2 * g.zoom * Math.max(0.02, Math.abs(dy))));
+      const padding = d.r * (elite ? 1.24 : 1) + 6 / g.zoom;
+      const edge = Math.min((g.width / (2 * g.zoom) + padding) / Math.max(1e-9, Math.abs(dx)),
+        (g.height / (2 * g.zoom) + padding) / Math.max(1e-9, Math.abs(dy)));
       x = g.camera.x + dx * (edge + margin);
       y = g.camera.y + dy * (edge + margin);
+    }
+    // Scripted swarm rings must also clear the entire live viewport, including
+    // wide / tall screens, camera lag, shake and the enemy's body.
+    if (wave || type === "mortar" || type === "scanner") {
+      const dx = x - g.camera.x, dy = y - g.camera.y;
+      const padding = d.r + 12 / g.zoom;
+      const scale = Math.min((g.width / (2 * g.zoom) + padding) / Math.max(1e-9, Math.abs(dx)),
+        (g.height / (2 * g.zoom) + padding) / Math.max(1e-9, Math.abs(dy)));
+      if (scale > 1) {
+        x = g.camera.x + dx * scale;
+        y = g.camera.y + dy * scale;
+      }
     }
     // Fresh waves harden after the opening. Boss summons keep their own pacing.
     const waveRamp = wave ? lateWave(g.time) : 0;
@@ -137,12 +157,13 @@
     const speedRamp = g.mode.id === "energy" && g.map.id === "server" ? 0.58 : 0.70;
     let hp = d.hp;
     if (mob) hp *= mob.hp * (elite ? eliteHp : 1) * (isFragment ? fragment.hp : variant?.hp ?? 1) *
-      (1 + 3.4 * waveRamp + 3.4 * surge);
+      (1 + 2.7 * waveRamp + 2.7 * surge);
     else if (g.endless) {
       const round = g.mode.endlessRound(g);
       hp = defs[(g.map?.bosses ?? A.BossTypes).at(-1)].hp * (1 + round * 0.31 + round * round * 0.04);
     }
     const id = ++g.director.uid;
+    hp *= isBoss ? g.difficulty.bossHp : elite ? g.difficulty.eliteHp : 1;
     const enemy = g.enemyPool.use({
       id, type, x, y, r: d.r * (elite ? 1.24 : 1),
       hp, maxHp: hp, elite, boss: isBoss, mob, wave, waveSpeed: 1 + speedRamp * waveRamp + 0.53 * surge,
@@ -181,7 +202,7 @@
     g.boss = spawn(g, type, g.player.x - dx * g.player.face, g.player.y + dy * (shortLandscape ? 0.72 : -1));
     if (!g.boss) return;
     g.boss.milestone = index;
-    g.announce(defs[type].nameKey, index < bosses.length ? "boss.appearance" : "boss.endlessAppearance", 2.8);
+    g.announce(defs[type].nameKey, defs[type].titleKey && index < bosses.length ? defs[type].titleKey : index < bosses.length ? "boss.appearance" : "boss.endlessAppearance", 2.8);
     g.sound("bossAlarm");
     g.effect("boss", g.boss.x, g.boss.y, defs[type].color, 26);
   }
@@ -197,7 +218,7 @@
     const s = g.director;
     const p = g.player;
     const mode = g.mode;
-    const pressure = s.pressure = mode.pressure(g);
+    const pressure = s.pressure = mode.pressure(g) * g.difficulty.unlock * (g.map.unlock ?? 1);
     const minutes = s.minutes = mode.minutes(pressure);
     const tier = A.mobTier(g);
     if (tier !== s.mobTier) {
@@ -210,8 +231,8 @@
     const openingRamp = clamp((g.time - 8) / 22, 0, 1);
     const rate = 2.10 + (mode.waveRates[waveIndex] - 2.10) * openingRamp;
     const spawnRate = rate + minutes * (0.15 + 0.02 * openingRamp) + Math.max(0, minutes - 15) * 0.19;
-    s.credit = Math.min(3, s.credit + dt * Math.min(16, spawnRate * tier.spawn));
-    const limit = g.settings.quality === "low" ? 210 : 290;
+    s.credit = Math.min(3, s.credit + dt * Math.min(24, spawnRate * tier.spawn * g.difficulty.spawn * (g.map.spawn ?? 1)));
+    const limit = Math.min(299, Math.floor((g.settings.quality === "low" ? 210 : 290) * g.difficulty.maxCount));
     const far = Math.hypot(g.width, g.height) / (2 * g.zoom) + 640;
     if (s.opening && g.time >= openingTime) {
       s.opening = false;
@@ -243,7 +264,9 @@
     s.fragments.length = 0;
     while (s.credit >= 1 && g.enemyPool.items.length < limit) {
       s.credit--;
-      spawn(g, weighted(wave), undefined, undefined, false, true);
+      // Midnight favors its signature enemies without bypassing ranged-enemy unlocks.
+      const type = g.map.id === "midnight" && Math.random() < g.map.specialChance ? (wave[0].includes("popup") ? "popup" : "ghost") : weighted(wave);
+      spawn(g, type, undefined, undefined, false, true);
     }
 
     const nextBoss = mode.advanceBoss(g, s.nextBoss);
@@ -289,12 +312,14 @@
     if (count >= limit) return;
     const p = g.player;
     const angle = Math.random() * TAU;
-    spawn(g, type, p.x + Math.cos(angle) * attack.distance, p.y + Math.sin(angle) * attack.distance);
+    const distance = attack.distance / g.zoom;
+    spawn(g, type, p.x + Math.cos(angle) * distance, p.y + Math.sin(angle) * distance);
   }
 
   function bullet(g, x, y, angle, speed, type, radius, damage, owner = 0, life = 5.2) {
+    speed *= g.difficulty.projectile;
     g.enemyBullets.use({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-      r: radius, life, damage, color: bulletColors[type], owner });
+      r: radius, life, damage, color: bulletColors[type], owner, document: type === "overtime" });
   }
 
   function ring(g, e, count, speed, angle) {
@@ -327,6 +352,25 @@
   }
 
   const serverAttacks = {
+    deadline(g, e) {
+      warning(g, e, "deadline-ring", e.x, e.y, pulse.end, 0, 1.35, defs.deadline.damage * .72);
+      if (e.phase >= 2) warning(g, e, "deadline-ring", e.x, e.y, pulse.end, 0, 2.25, defs.deadline.damage * .72);
+      if (e.phase === 3) warning(g, e, "circle", g.player.x, g.player.y, 64, 0, 1.7, defs.deadline.damage * .8);
+      return e.phase >= 2 ? 3.0 : 2.1;
+    },
+    overtime(g, e, aim) {
+      const w = warning(g, e, "document-fan", e.x, e.y, 340, aim, 1.05, defs.overtime.damage * .73);
+      if (w) w.summons = e.phase;
+      return 1.3;
+    },
+    burnout(g, e, aim, attack) {
+      warning(g, e, "night-ring", e.x, e.y, pulse.end, 0, 1.15, defs.burnout.damage * .69);
+      if (e.phase >= 2 || attack % 2 === 1) {
+        const a = aim + (attack % 2 ? 1 : -1) * Math.PI / 2;
+        warning(g, e, "night-step", g.player.x + Math.cos(a) * 175, g.player.y + Math.sin(a) * 175, e.r, 0, 1.45, 0);
+      }
+      return 2.0;
+    },
     heat(g, e, aim, attack) {
       const p = g.player;
       const damage = defs.heat.damage;
@@ -531,7 +575,7 @@
     const damage = defs[e.type].damage * eliteShock.damage * e.mob.dmg;
     warning(g, e, "elite-shock", e.x, e.y, eliteShock.radius, 0, eliteShock.delay, damage);
     e.eliteWindupUntil = g.time + eliteShock.delay;
-    e.eliteAttackAt = e.eliteWindupUntil + eliteShock.recovery;
+    e.eliteAttackAt = e.eliteWindupUntil + eliteShock.recovery / (g.difficulty.attacks * (g.map.attacks ?? 1));
     return true;
   }
 
@@ -555,6 +599,9 @@
       const age = g.time - e.birth;
       let heading = aim;
       let speed = d.speed * (e.elite ? 1.09 : 1) * (e.mob?.speed ?? (1 + Math.min(0.39, g.time * 0.00024))) * e.waveSpeed;
+      speed *= g.difficulty.aggression * (g.map.aggression ?? 1);
+      // Accelerate attack recovery only; telegraph durations remain readable.
+      if (e.cooldown > 0.7) e.cooldown -= dt * (g.difficulty.attacks * (g.map.attacks ?? 1) - 1);
       if (e.type === "ghost") heading += Math.sin(age * 2.8 + e.id) * 0.37;
       if (e.type === "loop") heading += Math.sin(age * 2.35 + e.id) * 1.1;
       const v = e.variant;
@@ -691,6 +738,26 @@
       const w = areas[i];
       w.life -= dt;
       if (w.life > 0) continue;
+      if (w.type === "document-fan" && !w.fired) {
+        w.fired = true;
+        const spread = 3 + w.summons;
+        for (let j = -spread; j <= spread; j++) bullet(g, w.x, w.y, w.angle + j * .14,
+          170 + w.summons * 12, "overtime", 7, w.damage, w.owner, 3.3);
+        continue;
+      }
+      if (w.type === "night-step" && !w.fired) {
+        w.fired = true;
+        const e = g.boss;
+        if (e?.id === w.owner) {
+          g.effect("boss", e.x, e.y, defs.burnout.color, 12);
+          e.x = w.x; e.y = w.y;
+          e.vx = e.vy = e.pushX = e.pushY = 0;
+          e.contactSafeUntil = g.time + .65;
+          warning(g, e, "night-ring", e.x, e.y, pulse.end, 0, 1.1, defs.burnout.damage * .69);
+          g.grid.rebuild(g.enemyPool.items);
+        }
+        continue;
+      }
       if (w.type === "mortar-zone") {
         if (w.life < -w.linger) {
           g.warnings.remove(w);
@@ -701,7 +768,7 @@
         if (g.state !== "playing") return;
         continue;
       }
-      if (w.type === "heat-ring") {
+      if (w.type === "heat-ring" || w.type === "deadline-ring" || w.type === "night-ring") {
         if (w.life < -pulse.duration) {
           g.warnings.remove(w);
           continue;
@@ -739,7 +806,7 @@
       if ((e.x - p.x) ** 2 + (e.y - p.y) ** 2 < (p.r + e.r * 0.87) ** 2) {
         g.hurt(defs[e.type].damage * (e.elite ? 1.35 : 1) * (e.mob?.dmg ?? 1) * (e.fragment ? fragment.dmg : e.variant?.dmg ?? 1));
         // Give new runs room to recover from accidental body contact.
-        if (!e.boss) g.director.nextContact = g.time + 24 * clamp((171 - g.time) / 71, 0, 1);
+        if (!e.boss) g.director.nextContact = g.time + g.difficulty.contact * clamp((171 - g.time) / 71, 0, 1);
       }
     }
   }
@@ -813,7 +880,7 @@
   }
 
   function drawSpecialWarning(ctx, w, foreground, progress) {
-    if (w.type === "heat-ring") {
+    if (w.type === "heat-ring" || w.type === "deadline-ring" || w.type === "night-ring") {
       ctx.beginPath();
       ctx.arc(0, 0, w.fired ? pulseRadius(w) : pulse.start + (pulse.end - pulse.start) * progress * 0.25, 0, TAU);
       ctx.lineWidth = foreground ? (w.fired ? 4 : 2.5) : pulse.halfWidth * 2;
@@ -824,6 +891,11 @@
         ctx.beginPath();
         ctx.arc(0, 0, w.size, 0, TAU);
         ctx.stroke();
+        if (w.type === "deadline-ring") {
+          // Three bright marks disappear as the countdown approaches zero.
+          ctx.setLineDash([]);
+          for (let i = 0; i < Math.ceil(w.life / w.delay * 3); i++) ctx.fillRect(-17 + i * 13, -8, 8, 16);
+        }
       }
       return;
     }
@@ -904,14 +976,25 @@
       ctx.translate(w.x, w.y);
       ctx.rotate(w.angle);
       ctx.strokeStyle = ctx.fillStyle = w.type === "scanner-line" ? scanner.color : serverWarnings[w.type] ?? dangerColor;
+      if (w.type.startsWith("night-")) ctx.strokeStyle = ctx.fillStyle = defs.burnout.color;
+      if (w.type === "deadline-ring") ctx.strokeStyle = ctx.fillStyle = defs.deadline.color;
+      if (w.type === "document-fan") ctx.strokeStyle = ctx.fillStyle = defs.overtime.color;
       ctx.lineWidth = fired ? 4 : 2.5;
-      ctx.globalAlpha = fired ? clamp(0.83 + w.life / (w.type === "heat-ring" ? 2.1 : 0.25), 0, 0.83) : 0.36 + progress * 0.36;
+      const expandingRing = w.type === "heat-ring" || w.type === "deadline-ring" || w.type === "night-ring";
+      ctx.globalAlpha = fired ? clamp(0.83 + w.life / (expandingRing ? 2.1 : 0.25), 0, 0.83) : 0.36 + progress * 0.36;
       if (!fired && w.type === "scanner-line") {
         ctx.lineWidth = 3;
         ctx.globalAlpha = 0.64 + progress * 0.27;
       }
       if (!fired) ctx.setLineDash(dashes);
-      if (w.type === "mortar-zone" || w.type === "elite-shock") {
+      if (w.type === "document-fan") {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, w.size, -(3 + w.summons) * .14, (3 + w.summons) * .14);
+        ctx.closePath();
+        if (foreground) ctx.stroke();
+        else { ctx.globalAlpha *= .25; ctx.fill(); }
+      } else if (w.type === "mortar-zone" || w.type === "elite-shock") {
         drawPressureWarning(ctx, w, foreground, progress);
       } else if (lineHazard(w.type)) {
         const halfWidth = lineHalfWidth(w.type);
@@ -920,7 +1003,7 @@
           ctx.globalAlpha *= fired ? 0.66 : 0.31;
           ctx.fillRect(-w.size, -halfWidth, w.size * 2, halfWidth * 2);
         }
-      } else if (w.type === "heat-ring" || w.type === "link-node" || w.type === "safe-zone") {
+      } else if (["heat-ring", "deadline-ring", "night-ring", "night-step", "link-node", "safe-zone"].includes(w.type)) {
         if (foreground && w.type === "link-node" && !fired) {
           ctx.beginPath();
           ctx.moveTo(w.linkX - w.x, w.linkY - w.y);
@@ -991,6 +1074,14 @@
     for (const b of g.enemyBullets.items) {
       if (Math.abs(b.x - x) > halfW || Math.abs(b.y - y) > halfH) continue;
       ctx.fillStyle = b.color;
+      if (b.document) {
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx));
+        ctx.fillRect(-7, -5, 14, 10);
+        ctx.strokeStyle = "#a53c83"; ctx.lineWidth = 1.5;
+        ctx.strokeRect(-7, -5, 14, 10);
+        ctx.beginPath(); ctx.moveTo(-4, -2); ctx.lineTo(4, -2); ctx.moveTo(-4, 2); ctx.lineTo(1, 2); ctx.stroke();
+        ctx.restore(); continue;
+      }
       if (g.qualityScale > 0.55) {
         ctx.globalAlpha = 0.23;
         ctx.beginPath();

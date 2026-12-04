@@ -41,6 +41,8 @@
     const bought = id => perks[id] || 0;
     const oldMax = p.maxHp || 0;
     p.maxHp = 100 + 15 * lv("backup") + 10 * bought("hp") + (c === 1 ? 20 : 0);
+    const gear = g.runEquipment || {};
+    p.maxHp += gear.hp || 0;
     p.hp = Math.min(p.maxHp, Math.max(0, (p.hp ?? oldMax) + p.maxHp - oldMax));
     p.stats = {
       speed: 230 * (1 + .07 * lv("network") + .04 * bought("speed")),
@@ -53,6 +55,12 @@
       crit: .05 + .045 * lv("focus") + (c === 3 ? .09 : 0),
       duration: 1 + .06 * lv("cache")
     };
+    p.stats.haste *= 1 + (gear.haste || 0);
+    p.stats.speed *= 1 + (gear.speed || 0);
+    p.stats.pickup *= 1 + (gear.pickup || 0);
+    p.stats.xp *= 1 + (gear.xp || 0);
+    p.stats.crit = Math.min(1, p.stats.crit + (gear.crit || 0));
+    p.stats.defense = Math.min(.6, gear.defense || 0);
   }
 
   function card(kind, id, nameKey, descriptionKey, level, color, icon = id) {

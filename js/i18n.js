@@ -1206,7 +1206,80 @@
     }
   };
 
+  const additions = {
+    "zh-TW": ["難度", "簡單", "普通", "困難", "節奏寬鬆，適合熟悉武器。", "敵群會持續施壓，移動並拾取升級。", "快速敵潮、強化精英與攻擊；積分與金幣 +35%。", "午夜加班樓層", "幽靈與彈窗提早出現；生成 +15%、攻擊 +10%、移速 +5%、解鎖速度 +30%；獎勵 +20%。", "依所選難度調整敵群與獎勵。", "主辦公室"],
+    en: ["Difficulty", "Easy", "Normal", "Hard", "Relaxed pacing to learn your weapons.", "Sustained pressure: move and collect upgrades.", "Fast swarms, tougher elites and frequent attacks; score and coins +35%.", "Midnight Overtime Floor", "Early ghosts and popups; spawns +15%, attacks +10%, speed +5%, unlock speed +30%; rewards +20%.", "Enemy pressure and rewards follow the selected difficulty.", "Main Office"],
+    ja: ["難易度", "かんたん", "ふつう", "むずかしい", "武器に慣れるためのゆったりした進行。", "敵が迫り続けます。移動して強化を拾おう。", "高速の群れ、強いエリートと頻繁な攻撃。スコアとコイン +35%。", "深夜残業フロア", "ゴーストとポップアップが早期出現。出現 +15%、攻撃 +10%、移動 +5%、解禁速度 +30%。報酬 +20%。", "選択した難易度に応じて敵と報酬を調整。", "メインオフィス"]
+  };
+  const additionKeys = ["difficulty.label", "difficulty.easy", "difficulty.normal", "difficulty.hard", "difficulty.easy.tip", "difficulty.normal.tip", "difficulty.hard.tip", "map.midnight.name", "map.midnight.tip", "difficulty.stageDefault", "map.office.name"];
+  for (const [locale, values] of Object.entries(additions)) additionKeys.forEach((key, i) => { tables[locale][key] = values[i]; });
+  for (const [locale, text] of Object.entries({ "zh-TW": "減少畫面震動", en: "Reduce screen shake", ja: "画面の揺れを軽減" })) tables[locale]["settings.reduceShake"] = text;
+  const midnightCopy = {
+    "zh-TW": [
+      "死線壓迫鐘", "最後一秒的催交者", "深夜加班區 5:00／30% 頭目。三格倒數結束後擴散衝擊環；離開圓環路徑，低血量時留意第二道波與地面預警。",
+      "爆肝加班單魔王", "永遠批不完的文件", "深夜加班區 10:00／60% 頭目。粉色扇形固定瞄準後射出文件彈幕；繞到扇形側面，階段越後彈幕越寬。",
+      "凌晨三點過勞幻影", "打卡紀錄外的亡魂", "深夜加班區 15:00／90% 頭目。預警後釋放暗夜脈衝環，並瞬移到紫色落點後再次蓄力。避開落點與擴散環，擊倒後結束加班。",
+      "深夜加班已結束，終於能安心下班。"
+    ],
+    en: [
+      "Deadline Clock", "Collector of the Final Second", "Midnight boss at 5:00 / 30%. Three countdown marks precede an expanding shock ring. Leave its path; at low health watch for a second wave and ground warnings.",
+      "Overtime Paperwork Overlord", "The Never-ending Approval Queue", "Midnight boss at 10:00 / 60%. Locks a pink fan warning, then fires paper documents. Move around its sides; later phases widen the barrage.",
+      "3 AM Burnout Phantom", "The Unrecorded Shift", "Midnight boss at 15:00 / 90%. Releases a warned night pulse ring, then teleports to a purple marker and charges another pulse. Avoid the landing and expanding rings. Defeat it to end overtime.",
+      "Overtime is over. You can finally clock out."
+    ],
+    ja: [
+      "締切の圧迫時計", "最後の一秒を取り立てる者", "深夜残業フロアの5:00／30%ボス。3つの印のカウント後に衝撃波の輪が広がる。輪の進路を避け、HP低下後は二波目と床の予告にも注意。",
+      "残業書類の魔王", "終わらない承認待ち", "深夜残業フロアの10:00／60%ボス。ピンクの扇形予告を固定してから書類弾を放つ。横に回り込もう。後半ほど弾幕が広がる。",
+      "午前三時の過労幻影", "勤怠に残らぬ亡霊", "深夜残業フロアの15:00／90%ボス。予告後に夜のパルスリングを放ち、紫の着地点へ瞬間移動して再び溜める。着地点と広がる輪を避け、倒して残業を終えよう。",
+      "深夜残業が終わった。ようやく安心して退勤できる。"
+    ]
+  };
+  const midnightKeys = ["enemy.deadline.name", "enemy.deadline.title", "enemy.deadline.description", "enemy.overtime.name", "enemy.overtime.title", "enemy.overtime.description", "enemy.burnout.name", "enemy.burnout.title", "enemy.burnout.description", "result.midnightRestored"];
+  for (const [locale, values] of Object.entries(midnightCopy)) midnightKeys.forEach((key, i) => { tables[locale][key] = values[i]; });
   const font = 'system-ui, "Segoe UI", "Microsoft JhengHei", "PingFang TC", "Yu Gothic", Meiryo, "Hiragino Kaku Gothic ProN", sans-serif';
+  const equipmentCopy = {
+    title: ["裝備", "Equipment", "装備"],
+    intro: ["開局套用裝備加成。使用局外算力金幣強化；出售已穿裝備會自動脫下。", "Bonuses apply at run start. Upgrade with banked coins; selling equipped gear removes it.", "装備効果は開始時に適用。所持コインで強化。装備中の品は売却時に外れます。"],
+    rules: ["通關或擊倒頭目，或生存 3 分鐘／擊殺 100／能量 30% 後結算：每局 1–2 件。背包滿時自動出售新掉落。", "Clear, defeat a boss, or settle after 3 min / 100 kills / 30% energy: 1–2 items per run. Full bag: new drops auto-sell.", "クリア・ボス撃破、または3分生存／100体撃破／エネルギー30%で精算すると1プレイ1～2個。満杯時は新規ドロップを自動売却。"],
+    starter: ["首次領取入門四件組", "Claim starter set once", "初回の入門4点セットを受取"],
+    claimed: ["入門裝備已領取", "Starter set claimed", "入門セット受取済み"],
+    buy: ["購買 {slot} · 100 金幣", "Buy {slot} · 100 coins", "{slot}を購入 · 100コイン"],
+    capacity: ["背包 {count}/{max} · 金幣 {coins}", "Bag {count}/{max} · Coins {coins}", "所持 {count}/{max} · コイン {coins}"],
+    equip: ["穿戴", "Equip", "装備する"],
+    unequip: ["脫下", "Unequip", "外す"],
+    equipped: ["已穿戴", "Equipped", "装備中"],
+    empty: ["未穿戴", "Empty", "未装備"],
+    upgrade: ["升級 · {cost} 金幣", "Upgrade · {cost} coins", "強化 · {cost}コイン"],
+    max: ["已滿級", "Max level", "最大レベル"],
+    sell: ["出售 · +{cost} 金幣", "Sell · +{cost} coins", "売却 · +{cost}コイン"],
+    drops: ["本次新裝備", "New equipment this run", "今回の新装備"],
+    noDrops: ["尚未達到裝備掉落條件", "Equipment drop target not reached", "装備ドロップ条件未達成"],
+    autoSold: ["背包已滿，自動出售 +{cost} 金幣", "Bag full: auto-sold for {cost} coins", "所持上限により自動売却 +{cost}コイン"],
+    bonus: ["裝備加成", "Equipment bonuses", "装備効果"],
+    main: ["主詞條", "Main stat", "メイン効果"],
+    sub: ["副詞條", "Substats", "追加効果"],
+    laptop: ["筆電", "Laptop", "ノートPC"],
+    keyboard: ["鍵盤", "Keyboard", "キーボード"],
+    badge: ["識別證", "Badge", "社員証"],
+    mug: ["馬克杯", "Mug", "マグカップ"],
+    common: ["普通", "Common", "ノーマル"],
+    rare: ["稀有", "Rare", "レア"],
+    epic: ["史詩", "Epic", "エピック"],
+    legendary: ["傳說", "Legendary", "レジェンド"],
+    office: ["通用辦公裝", "Office essentials", "オフィス標準装備"],
+    server: ["機房散熱護盾裝", "Server cooling / shield gear", "サーバー冷却・シールド装備"],
+    midnight: ["夜班限定裝", "Night-shift exclusive", "深夜勤務限定装備"],
+    mainDamage: ["主武器傷害", "Main weapon damage", "メイン武器ダメージ"],
+    haste: ["攻速／冷卻速度", "Attack / cooldown speed", "攻撃・クールダウン速度"],
+    hp: ["最大生命", "Max health", "最大HP"],
+    defense: ["傷害減免", "Damage reduction", "被ダメージ軽減"],
+    speed: ["移動速度", "Move speed", "移動速度"],
+    crit: ["暴擊率", "Crit chance", "クリティカル率"],
+    pickup: ["吸取範圍", "Pickup radius", "回収範囲"],
+    coins: ["結算金幣", "Settlement coins", "精算コイン"],
+    xp: ["經驗獲取", "Experience gain", "経験値獲得"]
+  };
+  for (const [key, values] of Object.entries(equipmentCopy)) languages.forEach((locale, i) => { tables[locale]["equipment." + key] = values[i]; });
   const formatters = new Map();
   const misses = new Set();
   const valid = value => languages.includes(value);

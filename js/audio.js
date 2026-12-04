@@ -11,9 +11,11 @@
   let beat = 0;
   let nextBeat = 0;
   let pitchStep = 0;
+  let impactStep = 0;
   let lastCombat = -Infinity;
   let hitSeed = Date.now() >>> 0;
   let hitVoices = 0;
+  let lightVoices = 0;
   const targets = {};
   const tracks = {};
   const last = Object.create(null);
@@ -53,6 +55,12 @@
     warning: 0.85, bossAlarm: 0.85, elite: 0.50, hurt: 0.30 };
   const pitchOffsets = [0, -16, 9, -5, 17, -11, 4, 12, -19];
   const scores = {
+    midnight: {
+      stepTime: 0.375,
+      chords: [[45, 52, 55, 59, 64], [41, 48, 52, 57, 60], [48, 55, 59, 62, 67], [43, 50, 53, 57, 62]],
+      bass: [0, 3, 5, 7], lead: [4, -1, 3, 2, -1, 4, 1, -1], octave: 0,
+      bassLength: 1.1, bassGain: 0.19, leadGain: 0.085, padLength: 7.5
+    },
     title: {
       stepTime: 0.36,
       chords: [[48, 55, 59, 62, 64], [45, 52, 55, 59, 60], [41, 53, 57, 64, 67], [43, 55, 57, 60, 62]],
@@ -108,7 +116,7 @@
     for (const file of files) loadSample(file);
   }
 
-  function playSample(buffer, volume, rate = 1, isHit = false) {
+  function playSample(buffer, volume, rate = 1, isHit = false, isLight = false) {
     const source = ctx.createBufferSource();
     const gain = ctx.createGain();
     source.buffer = buffer;
@@ -117,9 +125,11 @@
     source.connect(gain).connect(sfx);
     effects.add(source);
     if (isHit) hitVoices++;
+    if (isLight) lightVoices++;
     source.onended = () => {
       effects.delete(source);
       if (isHit) hitVoices--;
+      if (isLight) lightVoices--;
       source.disconnect();
       gain.disconnect();
     };
@@ -178,8 +188,14 @@
 
   function setScene(nextScene, now) {
     if (scene === nextScene) return;
-    if (scene) tracks[scene].gain.setTargetAtTime(0, now, 0.10);
-    if (nextScene) tracks[nextScene].gain.setTargetAtTime(1, now, 0.09);
+    if (scene) {
+      holdGain(tracks[scene].gain, now);
+      tracks[scene].gain.setTargetAtTime(0, now, 0.10);
+    }
+    if (nextScene) {
+      holdGain(tracks[nextScene].gain, now);
+      tracks[nextScene].gain.setTargetAtTime(1, now, 0.09);
+    }
     scene = nextScene;
     beat = 0;
     nextBeat = 0;
@@ -204,6 +220,15 @@
       const offset = scene === "title" && step % 2 ? 0.05 : 0;
       note(track, midi(chord[lead] + score.octave), score.stepTime * 1.25, score.leadGain, "sine", 1, nextBeat + offset);
     }
+    if (scene === "midnight") {
+      // 80 BPM: pitched kick, soft rim and tonal hats; no random/noise source.
+      if (step === 0 || step === 4 || (bar % 2 && step === 6)) note(track, 95, .17, .25, "sine", .38, nextBeat, .003);
+      if (step === 2 || step === 6) {
+        note(track, 185, .085, .065, "triangle", .55, nextBeat + .025, .002);
+        note(track, 940, .035, .026, "sine", .7, nextBeat + .025, .002);
+      }
+      if (step % 2) note(track, 3100, .025, .017, "square", .85, nextBeat + .035, .002);
+    }
     nextBeat += score.stepTime;
     beat = (beat + 1) % (score.chords.length * 8);
   }
@@ -220,7 +245,7 @@
 
     const buffer = inRun && buffers.get(bgmFiles[runTrack]);
     if (buffer && !bgm) startBgm(buffer, now);
-    const nextScene = bgm ? null : state === "title" ? "title" : inRun ? (bossActive ? "boss" : "battle") : null;
+    const nextScene = bgm ? null : state === "title" ? "title" : inRun ? (runTrack === "midnight" ? "midnight" : bossActive ? "boss" : "battle") : null;
     setScene(nextScene, now);
     if (!nextScene || !settings.music || !targets.master) {
       nextBeat = 0;
@@ -252,6 +277,7 @@
           sfx.connect(limiter).connect(master);
           master.connect(ctx.destination);
           for (const name of Object.keys(scores)) {
+            if (name === "midnight") continue;
             const track = ctx.createGain();
             track.gain.value = 0;
             track.connect(music);
@@ -262,6 +288,9 @@
           bgmGain = ctx.createGain();
           bgmGain.gain.value = 0;
           bgmGain.connect(music);
+          tracks.midnight = ctx.createGain();
+          tracks.midnight.gain.value = 0;
+          tracks.midnight.connect(music);
         } catch {
           ctx = undefined;
           return;
@@ -296,17 +325,42 @@
       }
       const now = ctx.currentTime;
       const isHit = name === "hit" || name === "die";
+      const light = name === "hit" && value !== "crit" && value !== "heavy";
+      // Independent, low-gain impact layers; never consume gameplay RNG.
+      // Light ticks have their own clock and need no decoded sample or long-lived voice.
+      const sinceImpact = now - (last.impact ?? -Infinity);
+      if (isHit && (light || (sinceImpact >= 0.024 && sinceImpact < 0.09)) &&
+          now - (last.tick ?? -Infinity) >= 0.024) {
+        last.tick = now;
+        note(sfx, 220, .024, .028, "sine", .78, now, .002);
+      }
+      if (isHit && !light && now - (last.impact ?? -Infinity) >= 0.09) {
+        last.impact = now;
+        const pitch = 2 ** (pitchOffsets[impactStep] / 1200);
+        impactStep = (impactStep + 1) % pitchOffsets.length;
+        note(sfx, 155 * pitch, .065, .13, "triangle", .35, now, .003);
+        if ((value === "crit" || value === "heavy" || name === "die") && now - (last.metal ?? -Infinity) >= .16) {
+          last.metal = now;
+          note(sfx, 790 * pitch, .055, .045, "square", .38, now, .002);
+          note(sfx, 78 * pitch, .11, .10, "sine", .40, now, .004);
+        }
+      }
       if (isHit && hitFiles.some(file => buffers.has(file))) {
-        if (hitVoices >= 3 || now - (last.hitSample ?? -Infinity) < 0.075) return;
+        // Reserve sample capacity for strong hits/kills. Quiet light samples cannot
+        // consume all three voices or delay either the tick or the heavy layers.
+        const channel = light ? "lightSample" : "hitSample";
+        if (hitVoices >= 3 || (light && (lightVoices >= 1 || hitVoices >= 2)) ||
+            now - (last[channel] ?? -Infinity) < (light ? 0.22 : 0.09)) return;
         // Use an independent random stream even when the game replaces Math.random.
         hitSeed = (Math.imul(hitSeed, 1664525) + 1013904223) >>> 0;
         const buffer = buffers.get(hitFiles[(hitSeed >>> 16) % hitFiles.length]);
         if (buffer) {
-          playSample(buffer, 0.24, 0.9 + (hitSeed & 65535) / 65535 * 0.2, true);
-          last.hitSample = now;
+          playSample(buffer, light ? 0.09 : 0.24, 0.9 + (hitSeed & 65535) / 65535 * 0.2, true, light);
+          last[channel] = now;
           return;
         }
       }
+      if (isHit) return; // Synth layers above also cover missing/offline samples.
       if (now - (last[name] ?? -Infinity) < (throttle[name] ?? 0.10)) return;
       const buffer = buffers.get(uiSamples[name] || glitchSamples[name]);
       if (buffer) {
@@ -349,7 +403,7 @@
   document.addEventListener("visibilitychange", () => {
     if (!ctx || !document.hidden) return;
     syncMaster();
-    if (bgm || scene === "battle" || scene === "boss") {
+    if (bgm || scene === "battle" || scene === "boss" || scene === "midnight") {
       const now = ctx.currentTime;
       duck.gain.cancelScheduledValues(now);
       duck.gain.setValueAtTime(0.24, now);

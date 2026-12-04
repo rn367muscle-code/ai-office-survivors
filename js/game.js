@@ -26,17 +26,20 @@
       this.applyLanguage();
       this.enemyPool = new A.Pool(300);
       this.gems = new A.Pool(1100);
-      this.effects = new A.Pool(670);
-      this.numbers = new A.Pool(210);
+      this.effects = new A.Pool(260);
+      this.numbers = new A.Pool(72);
+      this.flashes = [];
       this.grid = new A.Grid();
       this.keys = new Set();
       this.joystick = { id: null, x: 0, y: 0, dx: 0, dy: 0 };
       this.touchPointer = matchMedia("(any-pointer: coarse)");
       this.reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
       this.camera = { x: 0, y: 0 };
+      this.cameraZoom = 1;
       this.state = "title";
       this.runMode = null;
       this.runMap = null;
+      this.runDifficulty = null;
       this.charIndex = 0;
       this.visualTime = 0;
       this.time = 0;
@@ -187,7 +190,7 @@
       this.dpr = Math.min(2, window.devicePixelRatio || 1);
       this.canvas.width = Math.round(this.width * this.dpr);
       this.canvas.height = Math.round(this.height * this.dpr);
-      this.zoom = clamp(Math.min(this.width, this.height) / 760, 0.82, 1.22);
+      this.baseZoom = clamp(Math.min(this.width, this.height) / 760, 0.82, 1.22);
       this.padRadius = clamp(Math.min(this.width, this.height) * 0.13, 43, 63);
       const insets = getComputedStyle(document.documentElement);
       this.padX = this.padRadius + Math.max(24, parseFloat(insets.getPropertyValue("--safe-left")) + 10 || 0);
@@ -195,8 +198,50 @@
       if (this.joystick.id !== null) this.resetPad();
     }
 
+    // All world bounds and renderers consume the same live scale.
+    get zoom() { return this.baseZoom * this.cameraZoom; }
+
+    cameraOffset() {
+      const jolt = this.settings.shake && !this.reduceMotion.matches ?
+        Math.min(6, this.shake) * (this.settings.reduceShake ? 0.3 : 1) : 0;
+      return { x: Math.sin(this.visualTime * 193) * jolt, y: Math.cos(this.visualTime * 155) * jolt };
+    }
+
+    worldToScreen(x, y) {
+      const offset = this.cameraOffset();
+      return { x: (x - this.camera.x) * this.zoom + this.width / 2 + offset.x,
+        y: (y - this.camera.y) * this.zoom + this.height / 2 + offset.y };
+    }
+
+    // CSS canvas pixels, including the live shake offset (e.g. pointer aim).
+    screenToWorld(x, y) {
+      const offset = this.cameraOffset();
+      return { x: (x - this.width / 2 - offset.x) / this.zoom + this.camera.x,
+        y: (y - this.height / 2 - offset.y) / this.zoom + this.camera.y };
+    }
+
+    updateCameraZoom(dt) {
+      const p = this.player;
+      const areaFactor = Math.max(1, p.stats.area / this.cameraBaseArea);
+      const rangeFactor = Math.max(1, p.stats.range ?? 1, A.Weapons.rangeFactor(p)) * areaFactor;
+      const levelTerm = Math.max(0, p.level - 1) * 0.004;
+      const target = clamp(1 - 0.08 * (rangeFactor - 1) - levelTerm, 0.75, 1);
+      this.cameraZoom += (target - this.cameraZoom) * (1 - Math.exp(-dt * 3));
+    }
+
     get mode() {
       return this.runMode ?? A.Modes[this.settings.mode] ?? A.Modes.energy;
+    }
+
+    get difficulty() { return this.runDifficulty ?? A.Difficulties[this.settings.difficulty] ?? A.Difficulties.normal; }
+
+    setDifficulty(id) {
+      if (this.state === "title" && Object.hasOwn(A.Difficulties, id)) {
+        this.commitSave(save => { save.settings.difficulty = id; });
+        this.runDifficulty = null;
+        this.ui.render();
+      }
+      return this.difficulty.id;
     }
 
     get map() {
@@ -231,16 +276,24 @@
       }
       this.runMode = mode;
       this.runMap = map;
+      this.runDifficulty = A.Difficulties[this.settings.difficulty] ?? A.Difficulties.normal;
       this.charIndex = clamp(Number.isFinite(index) ? Math.floor(index) : 0, 0, A.Characters.length - 1);
       const character = A.Characters[this.charIndex];
       this.runPerks = { ...this.save.perks };
+      this.runEquipment = A.Equipment.bonuses(this.save.equipment);
+      this.equipmentDrops = [];
+      this.equipmentRewarded = 0;
       this.clearInput();
       this.enemyPool.clear();
       this.gems.clear();
       this.effects.clear();
       this.numbers.clear();
+      this.flashes.length = 0;
+      this.punchLock = 0;
+      this.eliteStopLock = 0;
       this.grid.rebuild(this.enemyPool.items);
       this.camera.x = this.camera.y = 0;
+      this.cameraZoom = 1;
       this.time = this.kills = this.earned = this.paidPoints = this.bonusPoints = this.bossKills = 0;
       this.energy = this.clearTime = this.capPressure = 0;
       this.shake = this.hitFlash = this.hitStop = this.hitStopLock = this.gemCombo = this.comboTime = 0;
@@ -271,6 +324,7 @@
       A.Enemies.init(this);
       A.Upgrades.apply(this, { kind: "weapon", id: character.weapon });
       A.Upgrades.recalculate(this);
+      this.cameraBaseArea = this.player.stats.area;
       this.sound("run-start", map.id);
       this.transition("playing");
     }
@@ -298,6 +352,7 @@
 
     toTitle() {
       if (this.player && this.state !== "title") this.settle();
+      this.runDifficulty = null;
       this.runMode = null;
       this.runMap = null;
       this.transition("title");
@@ -457,6 +512,9 @@
       } else if (key === "map") {
         this.setMap(value);
         return;
+      } else if (key === "difficulty") {
+        this.setDifficulty(value);
+        return;
       } else {
         value = Boolean(value);
       }
@@ -508,9 +566,10 @@
       const mapId = this.map.id;
       const points = Math.floor(this.time / 3 + this.kills * 0.67) + this.bossKills * 105 +
         this.bonusPoints + this.endlessMilestonePoints;
-      this.earned = Math.max(this.earned, points);
+      this.earned = Math.max(this.earned, Math.floor(points * this.difficulty.reward * (this.map.reward ?? 1) * (1 + (this.runEquipment?.coins || 0))));
       const delta = this.earned - this.paidPoints;
       this.commitSave(save => {
+        const dropped = A.Equipment.drops(this, save, won);
         if (delta > 0) {
           save.points = Math.min(Number.MAX_SAFE_INTEGER, save.points + delta);
           this.paidPoints = this.earned;
@@ -521,7 +580,7 @@
         if (scoreRecord) record.score = this.earned;
         const improved = mode.updateRecord(this, record) || scoreRecord;
         if (improved) this.newRecord = true;
-        return improved || delta > 0 || won;
+        return improved || delta > 0 || won || dropped;
       });
     }
 
@@ -548,36 +607,53 @@
       const critical = Math.random() < p.stats.crit;
       const armor = enemy.armorHits > 0 ? enemy.variant : null;
       const milestoneDamage = 1 + (this.endlessMilestones?.damagePercent ?? 0) / 100;
-      const power = amount * p.stats.attack * (critical ? 1.75 : 1) * (armor?.damageTaken ?? 1) * milestoneDamage;
+      const mainBonus = weaponId === A.Characters[this.charIndex].weapon ? (this.runEquipment?.mainDamage || 0) : 0;
+      const power = amount * p.stats.attack * (critical ? 1.75 : 1) * (armor?.damageTaken ?? 1) * milestoneDamage * (1 + mainBonus);
       const floor = enemy.boss ? A.Enemies.healthFloor(this, enemy) : 0;
       const nextHp = Math.max(floor, enemy.hp - power);
       const dealt = enemy.hp - nextHp;
       if (!dealt) return 0;
       enemy.hp = nextHp;
-      enemy.hit = critical ? 0.17 : 0.105;
+      const heavy = ["keyboard", "coffee", "pulse", "sticky"].includes(weaponId) || knockback >= 90;
+      const dense = this.enemyPool.items.length > 120;
+      // A bounded list keeps fresh hits readable without whitening the entire crowd.
+      if (!enemy.boss && !enemy.elite) {
+        for (let i = this.flashes.length - 1; i >= 0; i--) {
+          const f = this.flashes[i];
+          if (f.enemy.slot < 0 || f.enemy.id !== f.id || f.enemy.hit <= 0 || f.enemy === enemy) this.flashes.splice(i, 1);
+        }
+        const limit = dense ? 24 : 48;
+        while (this.flashes.length >= limit) {
+          const weak = this.flashes.findIndex(f => !f.enemy.hitStrong);
+          const [old] = this.flashes.splice(weak < 0 ? 0 : weak, 1);
+          old.enemy.hit = 0;
+        }
+        this.flashes.push({ enemy, id: enemy.id });
+      }
+      enemy.hit = enemy.boss || enemy.elite ? 0.10 : dense ? (critical || heavy ? 0.06 : 0.04) : (critical || heavy ? 0.10 : 0.075);
+      enemy.hitStrong = critical || heavy;
+      knockback = Math.max(knockback, heavy ? 90 : 26) * (critical ? 1.6 : 1);
       this.weaponDamage[weaponId] = (this.weaponDamage[weaponId] || 0) + dealt;
       if (knockback > 0) {
-        const dx = enemy.x - p.x;
+        const dx = enemy.x - p.x || 0.01;
         const dy = enemy.y - p.y;
-        const scale = knockback * (enemy.boss ? 0.22 : enemy.elite ? 0.18 : enemy.type === "crash" ? 0.45 : 1) *
+        const scale = knockback * (enemy.boss ? 0.30 : enemy.elite ? 0.40 : enemy.type === "crash" ? 0.55 : 1) *
           (armor?.knockback ?? 1) / Math.max(1, Math.hypot(dx, dy));
         enemy.pushX += dx * scale;
         enemy.pushY += dy * scale;
       }
       if (armor && --enemy.armorHits === 0) this.effect("death", enemy.x, enemy.y, armor.color, 10);
-      if (this.settings.numbers && this.numbers.free.length && (this.qualityScale > 0.5 || critical || this.numbers.items.length < 28)) {
-        this.numbers.use({
-          x: enemy.x + (Math.random() - 0.5) * 12, y: enemy.y - enemy.r * 0.6, life: 0.52, maxLife: 0.52,
-          text: String(Math.max(1, Math.round(dealt))), color: critical ? "#ffe186" : "#fff1da", crit: critical
-        });
+      this.damageNumber(enemy, dealt, critical);
+      if (this.punchLock <= 0) {
+        this.shake = Math.max(this.shake, critical ? 3 : heavy ? 2.5 : 1.1);
+        this.punchLock = heavy || critical ? 0.09 : 0.065;
       }
-      if (critical && power >= 36 && this.hitStopLock <= 0) {
-        this.hitStop = Math.max(this.hitStop, 0.021);
-        this.hitStopLock = 0.20;
-        this.shake = Math.max(this.shake, 2);
+      if ((critical || heavy) && this.hitStopLock <= 0) {
+        this.hitStop = Math.max(this.hitStop, 0.016);
+        this.hitStopLock = dense ? 0.65 : 0.28;
       }
       if (enemy.hp > 0) {
-        this.sound("hit");
+        this.sound("hit", critical ? "crit" : heavy ? "heavy" : "light");
         return dealt;
       }
       const boss = enemy.boss;
@@ -592,12 +668,21 @@
       const color = enemy.variant?.color ?? (enemy.fragment ? A.EnemyVariantDefs.split.color : A.EnemyDefs[type].color);
       this.effect(boss ? "boss" : "death", x, y, color, boss ? 65 : enemy.elite ? 21 : enemy.fragment ? 4 : 8);
       this.sound(boss ? "win" : "die");
+      if (enemy.elite) {
+        this.shake = Math.max(this.shake, 4.5);
+        if (this.eliteStopLock <= 0) {
+          this.hitStop = Math.max(this.hitStop, 0.032);
+          this.hitStopLock = Math.max(this.hitStopLock, 0.65);
+          this.eliteStopLock = 0.8;
+        }
+      }
       this.enemyPool.remove(enemy);
       A.Enemies.onDeath(this, enemy);
       if (boss) {
         A.Enemies.clearHazards(this, enemy.id);
         this.boss = null;
         this.bossKills++;
+        this.commitSave(save => A.Equipment.drops(this, save, false));
         this.hitStop = 0.075;
         this.shake = 11;
         if (!this.endless && mode.isVictory(this, type)) {
@@ -617,7 +702,7 @@
       if (this.state !== "playing") return;
       const p = this.player;
       if (p.invuln > 0) return;
-      p.hp = Math.max(0, p.hp - amount);
+      p.hp = Math.max(0, p.hp - amount * this.difficulty.damage * (1 - (p.stats.defense || 0)));
       p.invuln = 0.70;
       this.hitFlash = 1;
       this.shake = 8;
@@ -806,6 +891,7 @@
       if (this.tutorial && this.time >= 12) this.dismissTutorial();
       this.camera.x += (p.x - this.camera.x) * 0.105;
       this.camera.y += (p.y - this.camera.y) * 0.105;
+      this.updateCameraZoom(dt);
 
       A.Enemies.schedule(this, dt);
       A.Enemies.move(this, dt);
@@ -818,10 +904,37 @@
       this.updateLoot(dt);
     }
 
+    damageNumber(enemy, dealt, critical) {
+      if (!this.settings.numbers || (this.qualityScale <= 0.5 && !critical && this.numbers.items.length >= 28)) return;
+      const items = this.numbers.items;
+      // One small bounded scan: combine nearby hits for 80ms, without extending lifetime.
+      let oldest = null, merge = null;
+      for (const n of items) {
+        if (!oldest || n.born < oldest.born) oldest = n;
+        if (n.crit === critical && this.visualTime - n.born < 0.08 &&
+            Math.abs(n.originX - enemy.x) < 24 && Math.abs(n.originY - enemy.y) < 24) merge = n;
+      }
+      if (merge) {
+        merge.amount += dealt;
+        merge.text = String(Math.max(1, Math.round(merge.amount)));
+        return;
+      }
+      // Pool.remove swaps slots, so array index zero is not necessarily the oldest.
+      if (!this.numbers.free.length) this.numbers.remove(oldest);
+      this.numbers.use({
+        x: enemy.x + (Math.random() - 0.5) * 12, y: enemy.y - enemy.r * 0.6,
+        originX: enemy.x, originY: enemy.y, born: this.visualTime, amount: dealt,
+        life: 0.52, maxLife: 0.52, text: String(Math.max(1, Math.round(dealt))),
+        color: critical ? "#ffe186" : "#fff1da", crit: critical
+      });
+    }
+
     animate(dt) {
       this.visualTime += dt;
       this.hitStopLock = Math.max(0, (this.hitStopLock || 0) - dt);
-      this.shake *= Math.exp(-dt * 15);
+      this.punchLock = Math.max(0, (this.punchLock || 0) - dt);
+      this.eliteStopLock = Math.max(0, (this.eliteStopLock || 0) - dt);
+      this.shake *= Math.exp(-dt * 11);
       this.hitFlash = Math.max(0, this.hitFlash - dt * 3.8);
       const effects = this.effects.items;
       const damping = Math.exp(-dt * 3.1);
@@ -880,12 +993,11 @@
         return;
       }
       const { x, y } = this.camera;
-      const jolt = this.settings.shake ? this.shake : 0;
+      const offset = this.cameraOffset();
       ctx.fillStyle = "#132230";
       ctx.fillRect(0, 0, this.width, this.height);
       ctx.save();
-      ctx.translate(this.width * 0.5 + Math.sin(this.visualTime * 193) * jolt,
-        this.height * 0.5 + Math.cos(this.visualTime * 155) * jolt);
+      ctx.translate(this.width * 0.5 + offset.x, this.height * 0.5 + offset.y);
       ctx.scale(this.zoom, this.zoom);
       ctx.translate(-x, -y);
       const halfW = this.width / (this.zoom * 2) + 100;
@@ -897,8 +1009,12 @@
       }
       A.Enemies.draw(ctx, this, halfW, halfH, false);
       A.Weapons.draw(ctx, this);
+      let visibleEnemies = 0;
       for (const e of this.enemyPool.items) {
-        if (Math.abs(e.x - x) < halfW && Math.abs(e.y - y) < halfH) A.Art.enemy(ctx, e, this.visualTime);
+        if (Math.abs(e.x - x) < halfW && Math.abs(e.y - y) < halfH) visibleEnemies++;
+      }
+      for (const e of this.enemyPool.items) {
+        if (Math.abs(e.x - x) < halfW && Math.abs(e.y - y) < halfH) A.Art.enemy(ctx, e, this.visualTime, visibleEnemies <= 120);
       }
       A.Art.effects(ctx, this, halfW, halfH);
       A.Art.player(ctx, p, this.charIndex, this.visualTime);
