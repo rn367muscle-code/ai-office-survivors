@@ -47,6 +47,13 @@
   }
   const collectionNames = { weapons: "item.weapon", passives: "item.passive", enemies: "codex.enemies", evolutions: "codex.evolutions" };
   const kindNames = { weapon: "item.weapon", passive: "item.passive", evolution: "item.evolution", coins: "item.points", heal: "item.heal" };
+  const equipmentKeys = {
+    laptop: "equipment.laptop", keyboard: "equipment.keyboard", badge: "equipment.badge", mug: "equipment.mug",
+    common: "equipment.common", rare: "equipment.rare", epic: "equipment.epic", legendary: "equipment.legendary",
+    office: "equipment.office", server: "equipment.server", midnight: "equipment.midnight",
+    mainDamage: "equipment.mainDamage", haste: "equipment.haste", hp: "equipment.hp", crit: "equipment.crit",
+    defense: "equipment.defense", speed: "equipment.speed", pickup: "equipment.pickup", xp: "equipment.xp", coins: "equipment.coins"
+  };
   const chestDuration = 670;
 
   function button(action, label, classes = "", attrs = "") {
@@ -203,7 +210,7 @@
       }
 
       function equipmentStats(stats) {
-        return Object.entries(stats).map(([stat, value]) => '<span>' + copy("equipment." + stat) +
+        return Object.entries(stats).map(([stat, value]) => '<span>' + copy(equipmentKeys[stat]) +
           ' <b>+' + number(stat === "hp" ? value : value * 100, { maximumFractionDigits: 1 }) + (stat === "hp" ? '' : '%') + '</b></span>').join('');
       }
 
@@ -213,8 +220,9 @@
         const stats = E.stats(item), mainKey = Object.keys(main)[0];
         main[mainKey] = stats[mainKey]; delete stats[mainKey];
         const cost = E.upgradeCost(item);
-        return '<article class="equipment-card rarity-' + item.rarity + '"><h3>' + copy("equipment." + item.slot) + ' · Lv' + item.level +
-          '</h3><p>' + copy("equipment." + item.rarity) + ' · ' + copy("equipment." + item.map) +
+        return '<article class="equipment-card rarity-' + item.rarity + '"><div class="equipment-heading">' +
+          art("icon", item.slot, "equipment-icon rarity-" + item.rarity) + '<h3>' + copy(equipmentKeys[item.slot]) + ' · Lv' + item.level +
+          '</h3></div><p>' + copy(equipmentKeys[item.rarity]) + ' · ' + copy(equipmentKeys[item.map]) +
           (controls && worn ? ' · <strong>' + copy("equipment.equipped") + '</strong>' : '') + '</p>' +
           '<div class="equipment-stats"><small>' + copy("equipment.main") + '</small>' + equipmentStats(main) +
           '<small>' + copy("equipment.sub") + '</small>' + equipmentStats(stats) + '</div>' +
@@ -231,11 +239,13 @@
           '<p class="shop-balance">' + copy("equipment.capacity", { count: e.items.length, max: E.limit, coins: g.save.points }) + '</p>' +
           '<div class="equipment-slots">' + E.slots.map(slot => {
             const item = e.items.find(i => i.id === e.equipped[slot]);
-            return '<div><strong>' + copy("equipment." + slot) + '</strong><span>' + (item ? copy("equipment." + item.rarity) + ' · Lv' + item.level : copy("equipment.empty")) + '</span></div>';
+            return '<div class="equipment-slot ' + (item ? 'rarity-' + item.rarity : 'equipment-empty') + '">' +
+              art("icon", slot, "equipment-icon" + (item ? " rarity-" + item.rarity : "")) + '<div><strong>' + copy(equipmentKeys[slot]) +
+              '</strong><span>' + (item ? copy(equipmentKeys[item.rarity]) + ' · Lv' + item.level : copy("equipment.empty")) + '</span></div></div>';
           }).join('') + '</div><div class="equipment-summary"><strong>' + copy("equipment.bonus") + '</strong>' +
           (equipmentStats(E.bonuses(e)) || copy("equipment.empty")) + '</div><p>' + copy("equipment.rules") + '</p>' +
           '<div class="equipment-actions">' + button("gear-starter", copy(e.starterClaimed ? "equipment.claimed" : "equipment.starter"), "primary", e.starterClaimed || e.items.length > E.limit - 4 ? 'disabled' : '') +
-          E.slots.map(slot => button("gear-buy", copy("equipment.buy", { slot: t("equipment." + slot) }), "", valueAttr(slot) + (e.items.length >= E.limit || g.save.points < 100 ? ' disabled' : ''))).join('') +
+          E.slots.map(slot => button("gear-buy", copy("equipment.buy", { slot: t(equipmentKeys[slot]) }), "", valueAttr(slot) + (e.items.length >= E.limit || g.save.points < 100 ? ' disabled' : ''))).join('') +
           '</div><div class="equipment-grid">' + e.items.map(item => equipmentCard(item, true)).join('') + '</div></div>', "wide equipment-pane");
       }
 

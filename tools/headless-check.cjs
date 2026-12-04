@@ -9,12 +9,11 @@ const { setTimeout: wait } = require("node:timers/promises");
 const checkAudio = require("./audio-check.cjs");
 
 const root = path.resolve(__dirname, "..");
-const scratch = path.join(root, "_codex", "tmp");
+const scratch = path.resolve(process.env.AOS_TEST_SCRATCH || path.join(root, "_codex", "tmp"));
+process.env.TEMP = process.env.TMP = scratch;
 const defaultOutput = "_codex/test";
 const requestedOutput = path.resolve(root, process.env.AOS_TEST_OUTPUT || defaultOutput);
-const relativeOutput = path.relative(root, requestedOutput);
-const output = relativeOutput && relativeOutput !== ".." && !relativeOutput.startsWith(".." + path.sep) && !path.isAbsolute(relativeOutput)
-  ? requestedOutput : path.resolve(root, defaultOutput);
+const output = requestedOutput;
 const gameUrl = pathToFileURL(path.join(root, "index.html")).href;
 const chrome = process.argv[2];
 const testCases = [
@@ -25,6 +24,7 @@ const testCases = [
 const classicRecord = Object.freeze({ time: 0, kills: 0, endlessMilestone: 0, wins: 0, score: 0 });
 const energyRecord = Object.freeze({ ...classicRecord, energy: 0, clearTime: 0 });
 const emptyMapRecords = Object.freeze({ classic: classicRecord, energy: energyRecord });
+const emptyEquipment = Object.freeze({ items: [], equipped: {}, starterClaimed: false, nextId: 1 });
 const launchFlags = [
   "--headless", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check",
   "--disable-background-networking", "--disable-component-update", "--disable-sync",
@@ -271,7 +271,7 @@ async function checkServer({ send, evaluate, eventually, click, key, capture, st
       inViewport: rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight,
       canvas: Boolean(label.querySelector('canvas[data-art="map"]')) };
   })`);
-  assert.deepEqual(report.selector.map(item => item.id), ["office", "server"]);
+  assert.deepEqual(report.selector.map(item => item.id), ["office", "server", "midnight"]);
   assert.ok(report.selector.every(item => item.width >= 44 && item.height >= 44 && item.canvas), JSON.stringify(report.selector));
   await click(serverLabel);
   await eventually(`${selectedMap}?.value === "server" && __game.map === "server"`);
@@ -300,7 +300,7 @@ async function checkServer({ send, evaluate, eventually, click, key, capture, st
       return { id: canvas.dataset.id, colorCount: colors.size, fingerprint };
     });
   })()`);
-  assert.deepEqual(previews.map(preview => preview.id), ["office", "server"]);
+  assert.deepEqual(previews.map(preview => preview.id), ["office", "server", "midnight"]);
   assert.ok(previews.every(preview => preview.colorCount > 10));
   assert.notEqual(previews[0].fingerprint, previews[1].fingerprint);
   report.previews = previews;
@@ -370,7 +370,7 @@ async function checkServer({ send, evaluate, eventually, click, key, capture, st
   report.bosses = [];
   for (const [i, id] of bossIds.entries()) {
     const spawn = await evaluate(`serverFight.slot(${i})`);
-    assert.deepEqual(spawn, { before: null, type: id, maxHp: [5200, 12500, 24500][i], milestone: i,
+    assert.deepEqual(spawn, { before: null, type: id, maxHp: [5200, 12500, 24500][i] * await evaluate("testGame.difficulty.bossHp"), milestone: i,
       mob: null, variant: null, threshold: (i + 1) * (classic ? 300 : 30), damage: [22, 27, 33][i], speed: [70, 78, 85][i] });
     await eventually(`document.querySelector('.boss-health')?.textContent.includes(${JSON.stringify(bossNames[i])})`);
     const phases = [];
@@ -429,7 +429,7 @@ async function checkServer({ send, evaluate, eventually, click, key, capture, st
     const slot = await evaluate(`serverFight.slot(${i}, true)`);
     assert.equal(slot.type, id);
     assert.equal(slot.milestone, i + 3);
-    assert.equal(Math.round(slot.maxHp), endlessHp[i]);
+    assert.equal(Math.round(slot.maxHp), Math.round(endlessHp[i] * await evaluate("testGame.difficulty.bossHp")));
     report.endless.push(slot);
   }
   // The final boss chest still sits under the player in the isolated boss fixture.
@@ -807,7 +807,7 @@ async function checkDifficulty({ send, evaluate, eventually, click, capture, spe
   assert.equal(elite.repeatContact, 0, "Opening contact grace gives time to recover between body hits");
   assert.ok(near(elite.eliteContact, elite.contact * 1.35));
   checks.push("tier-one-contact-damage-at-least-base");
-  assert.ok(elite.eliteMaxHp >= elite.normalMaxHp * 8 && elite.knockback <= .2, JSON.stringify(elite));
+  assert.ok(elite.eliteMaxHp >= elite.normalMaxHp * 8 && Math.abs(elite.knockback - .4) < 1e-8, JSON.stringify(elite));
   assert.ok(elite.art.strokes.some(([color]) => color === "#ffd77d") &&
     !elite.normalArt.strokes.some(([color]) => color === "#ffd77d"), "Actual elite-only gold aura draw");
   assert.ok(elite.art.fills.some(([color, w, h]) => color === "#ffe08a" && w > 0 && h > 0) &&
@@ -858,9 +858,10 @@ async function checkDifficulty({ send, evaluate, eventually, click, capture, spe
     swarms[0].largestGap < .25 && swarms[1].largestGap > .8, JSON.stringify(swarms));
   checks.push("denser-swarms-alternate-encircling-ring-and-three-sided-burst");
   const afk = difficulty.afk = await evaluate("pass5.afk()");
+  // This fixture picks upgrades automatically; pure AFK has the tighter 60–100s check in afk-check.cjs.
   assert.ok(afk.state === "gameover" && afk.seconds >= 60 && afk.seconds <= 240 && afk.hp === 0 && afk.maxTravel === 0 &&
     afk.firstLevel !== null && afk.firstLevel <= 12 && afk.choices > 0 && afk.kills > 0, JSON.stringify(afk));
-  checks.push("unassisted-stationary-fixed-step-run-survives-first-minute-and-dies-by-four-minutes");
+  checks.push("normal-stationary-fixed-step-run-dies-by-four-minutes-with-automatic-upgrades");
   difficulty.denseSamples = [];
   try {
     for (const speed of [1, 1.5, 2]) {
@@ -937,7 +938,7 @@ class Browser {
   send(method, params = {}, sessionId) {
     const id = ++this.id;
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("Chrome timed out on " + method)), 15000);
+      const timer = setTimeout(() => reject(new Error("Chrome timed out on " + method)), Number(process.env.AOS_TEST_TIMEOUT) || 15000);
       this.pending.set(id, { resolve, reject });
       this.child.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + "\0");
       this.pending.get(id).cleanup = () => clearTimeout(timer);
@@ -1079,6 +1080,12 @@ async function check(name, width, height, mobile, mode, map) {
       const step = g.step;
       const update = g.update;
       const draw = g.draw;
+      const collect = g.collect;
+      // A randomly dropped chest pauses simulation; measure continuous combat.
+      // Chest opening / pause behavior is tested separately below.
+      g.collect = function (item) {
+        if (item.type !== "chest") return collect.call(this, item);
+      };
       let updates = 0;
       let draws = 0;
       let invalidDt = 0;
@@ -1153,6 +1160,7 @@ async function check(name, width, height, mobile, mode, map) {
         g.step = step;
         g.update = update;
         g.draw = draw;
+        g.collect = collect;
       }
       frameTimes.sort((a, b) => a - b);
       return { speed: g.settings.speed, fps: draws * 1000 / (end - start), updates, draws,
@@ -1210,7 +1218,8 @@ async function check(name, width, height, mobile, mode, map) {
     await evaluate(`__game.setMode(${JSON.stringify(mode)})`);
     assert.equal(await evaluate(`document.querySelector(${checkedMode})?.value`), mode);
     const recordHeading = await evaluate("document.querySelector('.record h2').textContent.trim()");
-    for (const label of ["AI 辦公室", modeName, "最高紀錄"]) assert.ok(recordHeading.includes(label), recordHeading);
+    const mapName = await evaluate("AOS.I18n.t(testGame.map.nameKey)");
+    for (const label of [mapName, modeName, "最高紀錄"]) assert.ok(recordHeading.includes(label), recordHeading);
     await click(`[for="game-mode-${otherMode}"]`);
     await eventually(`document.querySelector(${checkedMode})?.value === ${JSON.stringify(otherMode)}`);
     await evaluate(`document.querySelector(${checkedMode}).focus()`);
@@ -1227,11 +1236,21 @@ async function check(name, width, height, mobile, mode, map) {
     report.titleLayout = await evaluate(`(() => {
       const stage = document.querySelector(".cast-stage").getBoundingClientRect();
       const art = document.querySelector(".cast-feature").getBoundingClientRect();
-      const footer = document.querySelector(".title-footer").getBoundingClientRect();
-      return { stageHeight: stage.height, artHeight: art.height, footerBottom: footer.bottom };
+      const shell = document.querySelector(".title-shell");
+      const element = document.querySelector(".title-footer");
+      const scroll = shell.scrollTop;
+      // The existing difficulty/map options make mobile preparation scrollable.
+      // Verify the footer is reachable at native UI scale, without resizing it.
+      if (${mobile}) element.scrollIntoView({ block: "end", behavior: "instant" });
+      const footer = element.getBoundingClientRect();
+      const result = { stageHeight: stage.height, artHeight: art.height,
+        footerTop: footer.top, footerBottom: footer.bottom, scrollHeight: shell.scrollHeight };
+      shell.scrollTop = scroll;
+      return result;
     })()`);
-    assert.ok(report.titleLayout.artHeight <= report.titleLayout.stageHeight && report.titleLayout.footerBottom <= height + 1,
-      "Title preview and footer fit: " + JSON.stringify(report.titleLayout));
+    assert.ok(report.titleLayout.artHeight <= report.titleLayout.stageHeight &&
+      report.titleLayout.footerTop >= 0 && report.titleLayout.footerBottom <= height + 1,
+      "Title preview fits and footer is reachable: " + JSON.stringify(report.titleLayout));
     await click('[data-action="select"][data-value="2"]');
     if (!mobile) await eventually("testAudio.targets[3] === 1 && testAudio.tones > 1");
     await capture("02-character");
@@ -1301,11 +1320,14 @@ async function check(name, width, height, mobile, mode, map) {
       await eventually("testAudio.targets[0] === 0");
       await click('[data-action="mute"]');
       await eventually("testAudio.targets[0] === .25");
-      assert.ok(await evaluate(`(() => {
+      const simultaneousTones = await evaluate(`(() => {
         const before = testAudio.tones;
         for (let i = 0; i < 15; i++) for (const name of ["shoot", "hit", "die"]) AOS.Audio.play(name);
-        return testAudio.tones - before <= 1;
-      })()`), "Simultaneous combat effects are throttled");
+        // One shoot + light tick + heavy thud/metal/bass = at most five synth voices.
+        return testAudio.tones - before;
+      })()`);
+      report.simultaneousCombat = { events: 45, tones: simultaneousTones, maximum: 5 };
+      assert.ok(simultaneousTones <= 5, "Simultaneous combat effects are throttled");
     }
     await evaluate("__game.player.invuln = 60");
     await evaluate("__game.setSpeed(2)");
@@ -1787,7 +1809,7 @@ async function check(name, width, height, mobile, mode, map) {
     }
     assert.equal(stored.settings.speed, 2);
     assert.equal(stored.settings.mode, mode);
-    assert.equal(stored.version, 7);
+    assert.equal(stored.version, 8);
     assert.equal(stored.settings.map, "office");
     checks.push("mode-specific-records-and-speed-persist");
     await send("Page.navigate", { url: gameUrl + "?autostart=1&char=2&debug=1&mode=" + otherMode });
@@ -1982,7 +2004,7 @@ async function check(name, width, height, mobile, mode, map) {
       assert.ok(Math.abs(e.xp - e.baseXp * [1.25, 1.20, 1.20, 1.25][i]) < 1e-8);
       assert.equal(e.energy, classic ? 0 : [161, 157, 157, 161][i]);
     }
-    assert.deepEqual(variants.boss, { type: "prod", hp: 24500, variant: false, fragment: false });
+    assert.deepEqual(variants.boss, { type: "prod", hp: 24500 * await evaluate("testGame.difficulty.bossHp"), variant: false, fragment: false });
     assert.equal(variants.finalEnergy, classic ? 0 : 24);
     checks.push("variant-hp-xp-and-energy-stack-with-tier-and-final-boss-reduction", "tier-seven-final-boss-retains-base-hp-and-has-no-variant");
 
@@ -2026,7 +2048,8 @@ async function check(name, width, height, mobile, mode, map) {
       burst.shots = g.enemyBullets.items.map(b => ({ angle: Math.atan2(b.vy, b.vx), damage: b.damage, owner: b.owner }));
       burst.owner = e.id;
       setup(4);
-      e = spawn(rolls.split, 100, 0, .52);
+      // Energy tier 4 now uses the earlier wave after the unlock retune.
+      e = spawn(rolls.split, 100, 0, g.mode.id === "classic" ? .40 : .50);
       const parentType = e.type;
       g.damage(e, 1e6, "code");
       const deferred = g.enemyPool.items.length === 0;
@@ -2054,7 +2077,7 @@ async function check(name, width, height, mobile, mode, map) {
     const tierDamage = classic ? 1.35 : 1.32;
     assert.deepEqual(armor.map(e => e.damage), [2, 2, 2, 2, 4]);
     assert.deepEqual(armor.map(e => e.armorHits), [3, 2, 1, 0, 0]);
-    assert.deepEqual(armor.map(e => e.push), [2, 2, 2, 2, 10]);
+    assert.deepEqual(armor.map(e => e.push), [5.2, 5.2, 5.2, 5.2, 26]);
     checks.push("armor-halves-four-hits-and-resists-knockback-until-shell-breaks");
     assert.equal(dash.warning, .68);
     assert.equal(dash.before, 0);
@@ -2437,15 +2460,15 @@ async function check(name, width, height, mobile, mode, map) {
       await send("Page.navigate", { url: gameUrl + "?legacy=" + version });
       await eventually(`location.search === '?legacy=${version}' && window.__game?.state === 'title' && testGame.save.points === ${points}`);
       const migrated = await evaluate("testGame.save");
-      assert.equal(migrated.version, 7);
+      assert.equal(migrated.version, 8);
       assert.deepEqual(migrated.records, { office: version === 2 ? {
         classic: { ...classicRecord, ...record }, energy: energyRecord
       } : {
         classic: classicRecord, energy: { ...energyRecord, ...record }
-      }, server: emptyMapRecords });
+      }, server: emptyMapRecords, midnight: emptyMapRecords });
       for (const field of ["perks", "unlocked", "seen", "tutorialSeen"]) assert.deepEqual(migrated[field], legacyData[field]);
-      assert.deepEqual(migrated.settings, { ...legacyData.settings, shake: true, numbers: true,
-        quality: "auto", speed, mode: "energy", map: "office", language: null });
+      assert.deepEqual(migrated.settings, { ...legacyData.settings, shake: true, reduceShake: false, numbers: true,
+        quality: "auto", speed, mode: "energy", map: "office", difficulty: "normal", language: null });
       await evaluate("__game.grantMeta(1)");
       assert.deepEqual(await evaluate("JSON.parse(localStorage.getItem(AOS.Save.key))"), { ...migrated, points: points + 1 });
       checks.push(`v${version}-save-migrates-to-the-right-mode-without-losing-progress`);
@@ -2455,14 +2478,15 @@ async function check(name, width, height, mobile, mode, map) {
       await evaluate(`localStorage.setItem(AOS.Save.key, ${JSON.stringify(JSON.stringify(fixture))})`);
       await send("Page.navigate", { url: gameUrl + "?legacy=" + version });
       await eventually(`location.search === "?legacy=${version}" && window.__game?.state === "title" && testGame.save.points === ${fixture.points}`);
-      const expected = { ...fixture, version: 7, settings: { ...fixture.settings, map: "office", language: null }, records: {
+      const expected = { ...fixture, version: 8, equipment: emptyEquipment,
+        settings: { ...fixture.settings, reduceShake: false, map: "office", difficulty: "normal", language: null }, records: {
         office: { classic: { ...classicRecord, ...fixture.records.classic }, energy: { ...energyRecord, ...fixture.records.energy } },
-        server: emptyMapRecords
+        server: emptyMapRecords, midnight: emptyMapRecords
       } };
       assert.deepEqual(await evaluate("testGame.save"), expected);
       await evaluate("__game.grantMeta(1)");
       assert.deepEqual(await evaluate("JSON.parse(localStorage.getItem(AOS.Save.key))"), { ...expected, points: fixture.points + 1 });
-      checks.push(`v${version}-fixture-migrates-to-v7-with-both-mode-records-and-every-setting`);
+      checks.push(`v${version}-fixture-migrates-to-v8-with-both-mode-records-and-every-setting`);
     }
     await checkDifficulty({ send, evaluate, eventually, click, capture, speedSample, report });
     assert.deepEqual(browser.console, [], "Browser console messages");
@@ -2569,8 +2593,9 @@ async function checkLanguages(name, width, height, mobile) {
     const fixture = JSON.parse(await fs.readFile(path.join(__dirname, "fixtures", "save-v6.json"), "utf8"));
     await evaluate(`localStorage.setItem(AOS.Save.key, JSON.stringify(${JSON.stringify(fixture)}))`);
     await navigate({ migration: "6", lang: "zh-TW" }, "zh-TW");
-    const expected = { ...fixture, version: 7, seen: { ...fixture.seen, evolutions: ["pulse", "laser"] },
-      settings: { ...fixture.settings, language: null } };
+    const expected = { ...fixture, version: 8, equipment: emptyEquipment,
+      seen: { ...fixture.seen, evolutions: ["pulse", "laser"] },
+      settings: { ...fixture.settings, reduceShake: false, difficulty: "normal", language: null }, records: { ...fixture.records, midnight: emptyMapRecords } };
     assert.deepEqual(await evaluate("testGame.save"), expected);
     assert.deepEqual(await evaluate("JSON.parse(localStorage.getItem(AOS.Save.key))"), fixture,
       "Loading an old save with a URL override performs no write");
@@ -2601,7 +2626,7 @@ async function checkLanguages(name, width, height, mobile) {
       await click('[for="game-mode-energy"]');
       assert.deepEqual(await evaluate("[__game.map, __game.mode]"), ["office", "energy"]);
       await evaluate(`document.querySelector(".map-selector").scrollIntoView({ block: "start" })`);
-      await screen("selectors", ".map-selector, .mode-selector");
+      await screen("selectors", ".map-selector, .difficulty-selector, .mode-selector");
       await click('.desk-nav [data-action="settings"]');
       await screen("title-settings", ".settings-pane");
       await click('.settings-pane [data-action="close-page"]');
@@ -2702,6 +2727,8 @@ async function main() {
   const views = testCases.filter(([name]) => !viewFilter || name === viewFilter);
   assert.ok(maps.length && modes.length && views.length, "Select a known map, mode and viewport");
   const results = [];
+  if (!process.argv.includes("--audio-only") && !process.argv.includes("--i18n-only")) results.push(await require("./zoom-check.cjs")());
+  if (!process.argv.includes("--audio-only") && !process.argv.includes("--i18n-only")) results.push(await require("./afk-check.cjs")());
   if (!process.argv.includes("--i18n-only")) results.push(await checkAudio({ root, scratch, Browser, openPage, writeArtifact }));
   if (process.argv.includes("--audio-only")) {
     process.exitCode = results.every(Boolean) ? 0 : 1;
@@ -2719,7 +2746,8 @@ async function main() {
   process.exitCode = results.every(Boolean) ? 0 : 1;
 }
 
-main().catch(error => {
+module.exports = { Browser, openPage, gameUrl, scratch, output, writeArtifact };
+if (require.main === module) main().catch(error => {
   console.error(error);
   process.exitCode = 1;
 });

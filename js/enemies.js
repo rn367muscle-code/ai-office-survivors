@@ -823,8 +823,11 @@
       g.spawnLoot("chest", x + 21, y + 12, 1);
     } else {
       const roll = Math.random();
-      const coffeeTaper = g.mode.id === "energy" && g.map.id === "server" ? 0.43 : 0.68;
-      const coffeeChance = 0.0132 * (1 - coffeeTaper * lateWave(g.time));
+      // Previously: early 1.32%, late default 0.4224%, late energy/server 0.7524%.
+      const coffeeTaper = g.mode.id === "energy" && g.map.id === "server" ? 0.32 : 0.50;
+      const healthRatio = g.player.hp / g.player.maxHp;
+      const coffeeBoost = healthRatio < .40 ? 1.8 : healthRatio < .60 ? 1.35 : 1;
+      const coffeeChance = 0.022 * (1 - coffeeTaper * lateWave(g.time)) * coffeeBoost;
       if (roll < 0.0038) g.spawnLoot("magnet", x, y + 16, 1);
       else if (roll < 0.0038 + coffeeChance) g.spawnLoot("coffee", x, y + 16, 1);
     }

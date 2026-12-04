@@ -23,7 +23,7 @@
     recycle: '#93dfc4', mech: '#8fb3ff', screen: '#9ed7ff', network: '#a1efc1',
     backup: '#b5a7ff', mouse: '#a4eedd', overtime: '#ff9d92', fan: '#a0dcff',
     cache: '#ffc281', focus: '#ffaed7', heal: '#ffb9c5', coins: '#ffe08b',
-    chest: '#ffdb8c', magnet: '#c4affe',
+    chest: '#ffdb8c', magnet: '#c4affe', laptop: '#9ed7ff', badge: '#c4b6ff', mug: '#f5d8b4',
   };
 
   function finish(ctx, fill, line, width = 1.45) {
@@ -638,6 +638,30 @@
         break;
       case 'coffee':
         cup(ctx,color);
+        break;
+      case 'laptop':
+        box(ctx,-8.5,-8,17,12,1.8,color,INK,1.3);
+        box(ctx,-6.6,-6,13.2,8,1,'#456884');
+        trace(ctx,[-4.5,-4,1,-4],PALE,.9);
+        path(ctx,[-8.5,4,8.5,4,11,8,-11,8],color,INK,1.3);
+        trace(ctx,[-3,6,3,6],INK,.9);
+        break;
+      case 'badge':
+        trace(ctx,[-5,-10,0,-3,5,-10],color,2);
+        box(ctx,-7,-3,14,13,1.8,color,INK,1.3);
+        box(ctx,-2,-4,4,2,1,PALE,INK,.8);
+        oval(ctx,-2,1,1.8,1.8,PALE,INK,.8);
+        trace(ctx,[-4.5,5,0,5],INK,1.2);
+        trace(ctx,[2,1,4.5,1],INK,.9);
+        trace(ctx,[2,4,4.5,4],INK,.9);
+        break;
+      case 'mug':
+        oval(ctx,6,0,4,4.5,color,INK,1.3);
+        oval(ctx,6,0,2,2.5,'#152438',INK,.8);
+        box(ctx,-8,-6,13,14,2.5,color,INK,1.3);
+        oval(ctx,-1.5,-6,6.5,2.2,PALE,INK,1.1);
+        oval(ctx,-1.5,-6,4.7,1.1,'#775440');
+        trace(ctx,[-5,-2,-5,4],PALE,1.4);
         break;
       case 'sticky':
         path(ctx,[-7,-8,7,-8,7,3,2.4,8,-7,8],color,INK,1.15);

@@ -702,7 +702,7 @@
       if (this.state !== "playing") return;
       const p = this.player;
       if (p.invuln > 0) return;
-      p.hp = Math.max(0, p.hp - amount * this.difficulty.damage * (1 - (p.stats.defense || 0)));
+      p.hp = Math.max(0, p.hp - amount * this.difficulty.damage * (1 - (p.stats.defense || 0)) * (1 - A.Weapons.coffeeShield(p)));
       p.invuln = 0.70;
       this.hitFlash = 1;
       this.shake = 8;

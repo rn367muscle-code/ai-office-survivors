@@ -199,31 +199,18 @@
     return evolved ? 6 : 1 + (n >= 3) + (n >= 6) + (n >= 8);
   }
 
+  function coffeeShield(p) {
+    const w = p.weapons.coffee;
+    return w ? (w.evolved ? .32 : .08 + (w.level - 1) * .025) : 0;
+  }
+
   function coffee(g, p, w, n, evolved, dt) {
-    const orbit = coffeeRadius(p, n, evolved);
-    const count = coffeeCount(n, evolved);
-    const cup = (evolved ? 25 : 18 + n * .55) * p.stats.area;
     w.angle = (w.angle + dt * (evolved ? 4.8 : 3.5 + n * .15) * Math.sqrt(p.stats.haste)) % TAU;
-    w.healCd = (w.healCd || 0) - dt;
-    const targets = g.arsenal.targets;
-    for (let i = 0; i < count; i++) {
-      const angle = w.angle + i * TAU / count;
-      const x = p.x + Math.cos(angle) * orbit;
-      const y = p.y + Math.sin(angle) * orbit;
-      g.grid.query(x, y, cup + 65, targets);
-      for (const enemy of targets) {
-        if (enemy.hp <= 0 || (enemy.coffeeId === enemy.id && enemy.coffeeUntil > g.time)) continue;
-        if ((enemy.x - x) ** 2 + (enemy.y - y) ** 2 > (enemy.r + cup) ** 2) continue;
-        enemy.coffeeId = enemy.id;
-        enemy.coffeeUntil = g.time + (evolved ? .24 : .33) / Math.sqrt(p.stats.haste);
-        const amount = g.damage(enemy, evolved ? 45 : 25 + n * 3.5, "coffee", 58);
-        if (amount > 0 && evolved && w.healCd <= 0 && p.hp < p.maxHp) {
-          w.healCd = .9;
-          p.hp = Math.min(p.maxHp, p.hp + 2.8);
-          g.effect("heal", p.x, p.y, "#ffb4cc", 5);
-        }
-        if (g.state !== "playing") return;
-      }
+    w.healCd = Math.max(0, (w.healCd || 0) - dt);
+    if (evolved && w.healCd <= 0 && p.hp > 0 && p.hp < p.maxHp) {
+      w.healCd = .9;
+      p.hp = Math.min(p.maxHp, p.hp + 3);
+      g.effect("heal", p.x, p.y, "#ffb4cc", 5);
     }
   }
 
@@ -912,7 +899,16 @@
     const count = coffeeCount(level, evolved);
     const orbit = coffeeRadius(p, level, evolved);
     const size = (evolved ? 46 : 32 + level * 1.1) * p.stats.area;
-    halo(ctx, p.x, p.y, orbit, evolved ? "#a9f6d4" : "#9cdfe8", evolved ? .43 : .24, 1.5);
+    const strength = coffeeShield(p);
+    const pulse = Math.max(0, g.hitFlash || 0);
+    const color = evolved ? "#a9f6d4" : "#9cdfe8";
+    ctx.save();
+    ctx.globalAlpha = .045 + strength * .16 + pulse * .07;
+    ctx.fillStyle = color;
+    disk(ctx, p.x, p.y, orbit);
+    ctx.fill();
+    ctx.restore();
+    halo(ctx, p.x, p.y, orbit, color, .42 + strength + pulse * .2, 2 + strength * 6);
     for (let i = 0; i < count; i++) {
       const angle = w.angle + i * TAU / count;
       const x = p.x + Math.cos(angle) * orbit;
@@ -1001,5 +997,5 @@
   }
 
   AOS.WeaponDefs = defs;
-  AOS.Weapons = { init, update, draw, rangeFactor };
+  AOS.Weapons = { init, update, draw, rangeFactor, coffeeShield };
 })();
