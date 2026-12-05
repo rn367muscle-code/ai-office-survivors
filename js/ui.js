@@ -47,13 +47,7 @@
   }
   const collectionNames = { weapons: "item.weapon", passives: "item.passive", enemies: "codex.enemies", evolutions: "codex.evolutions" };
   const kindNames = { weapon: "item.weapon", passive: "item.passive", evolution: "item.evolution", coins: "item.points", heal: "item.heal" };
-  const equipmentKeys = {
-    laptop: "equipment.laptop", keyboard: "equipment.keyboard", badge: "equipment.badge", mug: "equipment.mug",
-    common: "equipment.common", rare: "equipment.rare", epic: "equipment.epic", legendary: "equipment.legendary",
-    office: "equipment.office", server: "equipment.server", midnight: "equipment.midnight",
-    mainDamage: "equipment.mainDamage", haste: "equipment.haste", hp: "equipment.hp", crit: "equipment.crit",
-    defense: "equipment.defense", speed: "equipment.speed", pickup: "equipment.pickup", xp: "equipment.xp", coins: "equipment.coins"
-  };
+  const equipmentKey = key => "equipment." + key;
   const chestDuration = 670;
 
   function button(action, label, classes = "", attrs = "") {
@@ -75,6 +69,7 @@
     init(g, root) {
       let selected = Math.max(0, Math.min(AOS.Characters.length - 1, g.charIndex || 0));
       let page = "";
+      let gearSelection = null; // UI only; never written to save.
       let collection = "weapons";
       let confirmReset = false;
       let banishing = false;
@@ -210,19 +205,53 @@
       }
 
       function equipmentStats(stats) {
-        return Object.entries(stats).map(([stat, value]) => '<span>' + copy(equipmentKeys[stat]) +
-          ' <b>+' + number(stat === "hp" ? value : value * 100, { maximumFractionDigits: 1 }) + (stat === "hp" ? '' : '%') + '</b></span>').join('');
+        return Object.entries(stats).filter(([stat]) => Object.hasOwn(AOS.Equipment.STAT_DEFS, stat)).map(([stat, value]) => '<span>' + copy(equipmentKey(stat)) +
+          ' <b>+' + equipmentValue(stat, value) + '</b></span>').join('');
+      }
+
+      function equipmentValue(stat, value) {
+        const percent = AOS.Equipment.STAT_DEFS[stat].fmt === "percent";
+        return number(value * (percent ? 100 : 1), { maximumFractionDigits: 1 }) + (percent ? '%' : '');
+      }
+
+      function equipmentCompare() {
+        const E = AOS.Equipment, e = g.save.equipment, item = e.items.find(i => i.id === gearSelection);
+        if (!item) return '<h3>' + copy("equipment.compare") + '</h3><p>' + copy("equipment.selectHint") + '</p>';
+        const worn = e.items.find(i => i.id === e.equipped[item.slot] && i.slot === item.slot);
+        const current = E.stats(worn), candidate = E.stats(item);
+        const deltaText = (key, value) => '<b class="' + (value > .000001 ? 'delta-up' : value < -.000001 ? 'delta-down' : 'delta-equal') + '">' +
+          (value > .000001 ? '↑ +' : value < -.000001 ? '↓ −' : '= ') + (key ? equipmentValue(key, Math.abs(value)) : number(Math.abs(value))) + '</b>';
+        return '<h3>' + copy("equipment.compare") + ' · ' + copy(equipmentKey(item.slot)) + ' · Lv' + item.level + '</h3>' +
+          '<p>' + copy("equipment.comparing") + ' ' + (worn ? copy(equipmentKey(worn.rarity)) + ' · Lv' + worn.level : copy("equipment.empty")) + '</p>' +
+          '<div class="equipment-compare-row"><strong>' + copy("equipment.score", { score: E.score(item) }) + '</strong>' + deltaText(null, E.score(item) - E.score(worn)) + '</div>' +
+          Object.keys(E.STAT_DEFS).filter(key => candidate[key] || current[key]).map(key => '<div class="equipment-compare-row"><span>' +
+            copy(equipmentKey(key)) + ' <b>' + equipmentValue(key, candidate[key] || 0) + '</b></span>' + deltaText(key, (candidate[key] || 0) - (current[key] || 0)) + '</div>').join('');
+      }
+
+      function selectGear(event) {
+        const card = event.target.closest('[data-gear-id]');
+        if (!card || card.closest('[inert]')) return;
+        const id = Number(card.dataset.gearId);
+        const panel = root.querySelector('.equipment-compare');
+        if (gearSelection !== id) {
+          gearSelection = id;
+          root.querySelectorAll('[data-gear-id]').forEach(el => el.classList.toggle('is-selected', Number(el.dataset.gearId) === id));
+          if (panel) panel.innerHTML = equipmentCompare();
+        }
+        // Bring the comparison into view on a card tap; action buttons retain their position.
+        if (panel && event.type === 'click' && !event.target.closest('button')) panel.scrollIntoView({ block: 'nearest' });
       }
 
       function equipmentCard(item, controls = false) {
         const E = AOS.Equipment, worn = g.save.equipment.equipped[item.slot] === item.id;
-        const main = { [({ laptop: "mainDamage", keyboard: "haste", badge: "hp", mug: "crit" })[item.slot]]: 0 };
-        const stats = E.stats(item), mainKey = Object.keys(main)[0];
+        const mainKey = E.slotDef(item.slot)?.main, main = {};
+        const stats = E.stats(item);
         main[mainKey] = stats[mainKey]; delete stats[mainKey];
         const cost = E.upgradeCost(item);
-        return '<article class="equipment-card rarity-' + item.rarity + '"><div class="equipment-heading">' +
-          art("icon", item.slot, "equipment-icon rarity-" + item.rarity) + '<h3>' + copy(equipmentKeys[item.slot]) + ' · Lv' + item.level +
-          '</h3></div><p>' + copy(equipmentKeys[item.rarity]) + ' · ' + copy(equipmentKeys[item.map]) +
+        return '<article class="equipment-card rarity-' + item.rarity + (controls && gearSelection === item.id ? ' is-selected' : '') + '"' +
+          (controls ? ' data-gear-id="' + item.id + '" tabindex="0" aria-label="' + copy("equipment.selectItem", { slot: t(equipmentKey(item.slot)), level: item.level }) + '"' : '') + '><div class="equipment-heading">' +
+          art("icon", E.slotDef(item.slot)?.icon, "equipment-icon rarity-" + item.rarity) + '<h3>' + copy(equipmentKey(item.slot)) + ' · Lv' + item.level +
+          '<small class="equipment-score">' + copy("equipment.score", { score: E.score(item) }) + '</small></h3></div><p>' + copy(equipmentKey(item.rarity)) + ' · ' + copy(equipmentKey(item.map)) +
           (controls && worn ? ' · <strong>' + copy("equipment.equipped") + '</strong>' : '') + '</p>' +
           '<div class="equipment-stats"><small>' + copy("equipment.main") + '</small>' + equipmentStats(main) +
           '<small>' + copy("equipment.sub") + '</small>' + equipmentStats(stats) + '</div>' +
@@ -235,17 +264,24 @@
 
       function equipment() {
         const E = AOS.Equipment, e = g.save.equipment;
+        const column = side => '<div class="equipment-slot-column">' + E.SLOT_DEFS.filter(s => s.side === side).sort((a,b) => a.order - b.order).map(def => {
+          const item = e.items.find(i => i.id === e.equipped[def.id] && i.slot === def.id);
+          return '<div class="equipment-slot ' + (item ? 'rarity-' + item.rarity : 'equipment-empty') + '">' +
+            art("icon", def.icon, "equipment-icon" + (item ? " rarity-" + item.rarity : "")) + '<div><strong>' + copy(equipmentKey(def.id)) +
+            '</strong><span>' + (item ? copy(equipmentKey(item.rarity)) + ' · Lv' + item.level : copy("equipment.empty")) +
+            '</span><b>' + copy("equipment.score", { score: E.score(item) }) + '</b></div></div>';
+        }).join('') + '</div>';
+        const total = E.slots.reduce((sum, slot) => sum + E.score(e.items.find(i => i.id === e.equipped[slot] && i.slot === slot)), 0);
         return pane(copy("equipment.title"), copy("equipment.intro"), '<div class="pane-scroll equipment-scroll">' +
           '<p class="shop-balance">' + copy("equipment.capacity", { count: e.items.length, max: E.limit, coins: g.save.points }) + '</p>' +
-          '<div class="equipment-slots">' + E.slots.map(slot => {
-            const item = e.items.find(i => i.id === e.equipped[slot]);
-            return '<div class="equipment-slot ' + (item ? 'rarity-' + item.rarity : 'equipment-empty') + '">' +
-              art("icon", slot, "equipment-icon" + (item ? " rarity-" + item.rarity : "")) + '<div><strong>' + copy(equipmentKeys[slot]) +
-              '</strong><span>' + (item ? copy(equipmentKeys[item.rarity]) + ' · Lv' + item.level : copy("equipment.empty")) + '</span></div></div>';
-          }).join('') + '</div><div class="equipment-summary"><strong>' + copy("equipment.bonus") + '</strong>' +
+          '<div class="equipment-overview"><div class="equipment-doll">' + column("left") + '<div class="equipment-portrait">' + art("bot", selected) +
+          '<strong>' + copy(AOS.Characters[selected].nameKey) + '</strong></div>' + column("right") + '</div>' +
+          '<aside class="equipment-compare" aria-live="polite">' + equipmentCompare() + '</aside></div>' +
+          '<div class="equipment-summary"><strong>' + copy("equipment.totalScore", { score: total }) + ' · ' + copy("equipment.bonus") + '</strong>' +
           (equipmentStats(E.bonuses(e)) || copy("equipment.empty")) + '</div><p>' + copy("equipment.rules") + '</p>' +
-          '<div class="equipment-actions">' + button("gear-starter", copy(e.starterClaimed ? "equipment.claimed" : "equipment.starter"), "primary", e.starterClaimed || e.items.length > E.limit - 4 ? 'disabled' : '') +
-          E.slots.map(slot => button("gear-buy", copy("equipment.buy", { slot: t(equipmentKeys[slot]) }), "", valueAttr(slot) + (e.items.length >= E.limit || g.save.points < 100 ? ' disabled' : ''))).join('') +
+          '<div class="equipment-actions">' + button("gear-best", copy("equipment.best"), "primary", !e.items.length ? 'disabled' : '') +
+          button("gear-starter", copy(e.starterClaimed ? "equipment.claimed" : "equipment.starter"), "", e.starterClaimed || e.items.length > E.limit - E.slots.length ? 'disabled' : '') +
+          E.slots.map(slot => button("gear-buy", copy("equipment.buy", { slot: t(equipmentKey(slot)) }), "", valueAttr(slot) + (e.items.length >= E.limit || g.save.points < 100 ? ' disabled' : ''))).join('') +
           '</div><div class="equipment-grid">' + e.items.map(item => equipmentCard(item, true)).join('') + '</div></div>', "wide equipment-pane");
       }
 
@@ -803,6 +839,7 @@
         shop: openShop,
         equipment: () => { if (g.state !== "title") return; page = "equipment"; render(); },
         "gear-starter": () => { AOS.Equipment.act(g, "starter"); render(); },
+        "gear-best": () => { AOS.Equipment.act(g, "best"); render(); },
         "gear-buy": value => { AOS.Equipment.act(g, "buy", value); render(); },
         "gear-equip": value => { AOS.Equipment.act(g, "equip", value); render(); },
         "gear-upgrade": value => { AOS.Equipment.act(g, "upgrade", value); render(); },
@@ -832,6 +869,7 @@
       };
 
       root.addEventListener("click", event => {
+        selectGear(event);
         const control = event.target.closest("button[data-action]");
         if (!control || control.disabled || control.closest("[inert]")) return;
         const action = actions[control.dataset.action];
@@ -842,6 +880,9 @@
         g.sound("click", control.dataset.action);
         action(control.dataset.value);
       });
+
+      root.addEventListener("pointerover", event => { if (event.pointerType === "mouse") selectGear(event); });
+      root.addEventListener("focusin", selectGear);
 
       root.addEventListener("input", event => {
         const slider = event.target;

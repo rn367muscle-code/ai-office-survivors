@@ -2,7 +2,7 @@
   "use strict";
   const A = window.AOS;
   const KEY = "aos.office-survival";
-  const VERSION = 8;
+  const VERSION = 9; // All previous versions migrate through normalize, including equipment defaults.
   const GameSpeeds = Object.freeze([1, 1.5, 2]);
   const Shop = [
     { id: "hp", nameKey: "shop.hp.name", descriptionKey: "shop.hp.description", max: 5, cost: 90 },

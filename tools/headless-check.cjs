@@ -1809,7 +1809,7 @@ async function check(name, width, height, mobile, mode, map) {
     }
     assert.equal(stored.settings.speed, 2);
     assert.equal(stored.settings.mode, mode);
-    assert.equal(stored.version, 8);
+    assert.equal(stored.version, 9);
     assert.equal(stored.settings.map, "office");
     checks.push("mode-specific-records-and-speed-persist");
     await send("Page.navigate", { url: gameUrl + "?autostart=1&char=2&debug=1&mode=" + otherMode });
@@ -2460,7 +2460,7 @@ async function check(name, width, height, mobile, mode, map) {
       await send("Page.navigate", { url: gameUrl + "?legacy=" + version });
       await eventually(`location.search === '?legacy=${version}' && window.__game?.state === 'title' && testGame.save.points === ${points}`);
       const migrated = await evaluate("testGame.save");
-      assert.equal(migrated.version, 8);
+      assert.equal(migrated.version, 9);
       assert.deepEqual(migrated.records, { office: version === 2 ? {
         classic: { ...classicRecord, ...record }, energy: energyRecord
       } : {
@@ -2478,7 +2478,7 @@ async function check(name, width, height, mobile, mode, map) {
       await evaluate(`localStorage.setItem(AOS.Save.key, ${JSON.stringify(JSON.stringify(fixture))})`);
       await send("Page.navigate", { url: gameUrl + "?legacy=" + version });
       await eventually(`location.search === "?legacy=${version}" && window.__game?.state === "title" && testGame.save.points === ${fixture.points}`);
-      const expected = { ...fixture, version: 8, equipment: emptyEquipment,
+      const expected = { ...fixture, version: 9, equipment: emptyEquipment,
         settings: { ...fixture.settings, reduceShake: false, map: "office", difficulty: "normal", language: null }, records: {
         office: { classic: { ...classicRecord, ...fixture.records.classic }, energy: { ...energyRecord, ...fixture.records.energy } },
         server: emptyMapRecords, midnight: emptyMapRecords
@@ -2486,7 +2486,7 @@ async function check(name, width, height, mobile, mode, map) {
       assert.deepEqual(await evaluate("testGame.save"), expected);
       await evaluate("__game.grantMeta(1)");
       assert.deepEqual(await evaluate("JSON.parse(localStorage.getItem(AOS.Save.key))"), { ...expected, points: fixture.points + 1 });
-      checks.push(`v${version}-fixture-migrates-to-v8-with-both-mode-records-and-every-setting`);
+      checks.push(`v${version}-fixture-migrates-to-v9-with-both-mode-records-and-every-setting`);
     }
     await checkDifficulty({ send, evaluate, eventually, click, capture, speedSample, report });
     assert.deepEqual(browser.console, [], "Browser console messages");
@@ -2540,6 +2540,55 @@ function localizedLayout(selector) {
   return { width: innerWidth, height: innerHeight, measured, issues };
 }
 
+async function checkEquipment(evaluate) {
+  const result = await evaluate(`(() => {
+    const E = AOS.Equipment, g = testGame;
+    const fixture = AOS.Save.fresh(); fixture.version = 8; fixture.points = 12345;
+    fixture.records.office.classic.kills = 78;
+    fixture.equipment = { items: [
+      { id: 4, slot: 'laptop', rarity: 'rare', map: 'office', level: 3, subs: [{ stat: 'futureStat', roll: 1 }, { stat: 'hp', roll: 1 }] },
+      { id: 8, slot: 'mug', rarity: 'epic', map: 'server', level: 2, subs: [] }
+    ], equipped: { laptop: 4, mug: 8 }, starterClaimed: true, nextId: 50 };
+    const before = localStorage.getItem(AOS.Save.key);
+    localStorage.setItem(AOS.Save.key, JSON.stringify(fixture));
+    const migrated = AOS.Save.load();
+    if (before === null) localStorage.removeItem(AOS.Save.key); else localStorage.setItem(AOS.Save.key, before);
+    const item = migrated.equipment.items[0], scores = E.rarities.map(rarity => E.score({ ...item, rarity }));
+    const noUnknown = !Object.hasOwn(E.bonuses(migrated.equipment), 'futureStat');
+    E.SLOT_DEFS.push({ id: 'test-slot', main: 'futureStat', icon: 'mug', side: 'left', order: 10 });
+    let extension;
+    try {
+      const gear = E.fresh(); gear.items.push(E.create(gear, 'office', 'test-slot', 'common'));
+      gear.equipped['test-slot'] = gear.items[0].id;
+      extension = E.normalize(gear).items.length === 1 && Number.isInteger(E.score(gear.items[0])) && !!E.bonuses(gear);
+    } finally { E.SLOT_DEFS.pop(); }
+    const rich = E.normalize({ ...migrated.equipment, items: [{ ...item, enhance: 2, sockets: [{ card: 'x' }], setId: 'test', ext: { future: { x: [1,2] } } }] });
+    const roundtrip = JSON.stringify(E.normalize(JSON.parse(JSON.stringify(rich)))) === JSON.stringify(rich);
+    const enhanceWorks = E.score(rich.items[0]) > E.score(item);
+    E.SET_DEFS.test = members => members.length ? { hp: 7, unknown: 99 } : {};
+    let setWorks;
+    try { setWorks = Math.abs(E.bonuses(rich).hp - E.stats(rich.items[0]).hp - 7) < 1e-9; }
+    finally { delete E.SET_DEFS.test; }
+    const gear = E.fresh();
+    gear.items = [E.create(gear, 'office', 'mug', 'common'), E.create(gear, 'office', 'mug', 'legendary')];
+    gear.items.forEach(i => i.subs = []);
+    const twin = { ...gear.items[1], id: gear.nextId++ }; gear.items.push(twin);
+    let commits = 0;
+    const bestWorks = E.act({ state: 'title', commitSave(fn) { commits++; return fn({ equipment: gear }); } }, 'best') && gear.equipped.mug === gear.items[1].id && commits === 1;
+    return { fixture, migrated, scores, noUnknown, extension, roundtrip, enhanceWorks, setWorks, bestWorks };
+  })()`);
+  assert.equal(result.migrated.version, 9);
+  assert.equal(result.migrated.points, result.fixture.points);
+  assert.deepEqual(result.migrated.records, result.fixture.records);
+  assert.deepEqual(result.migrated.equipment.equipped, result.fixture.equipment.equipped);
+  assert.equal(result.migrated.equipment.nextId, 50);
+  assert.equal(result.migrated.equipment.starterClaimed, true);
+  assert.deepEqual(result.migrated.equipment.items, result.fixture.equipment.items.map(i => ({ ...i, enhance: 0, sockets: [], setId: null, ext: {} })));
+  assert.ok(result.scores.every((s, i, all) => Number.isInteger(s) && (!i || s > all[i-1])));
+  for (const key of ['noUnknown', 'extension', 'roundtrip', 'enhanceWorks', 'setWorks', 'bestWorks']) assert.ok(result[key], key);
+  console.log('equipment: v8→v9 preservation, defaults, extensible slots/unknown stats, score, enhance, sets, roundtrip, atomic best passed');
+}
+
 async function checkLanguages(name, width, height, mobile) {
   const profile = await fs.mkdtemp(path.join(scratch, `chrome-pass6-${name}-`));
   const browser = new Browser(profile);
@@ -2553,6 +2602,9 @@ async function checkLanguages(name, width, height, mobile) {
       await eventually(`location.search === ${JSON.stringify(search)} && window.__game?.state === "title"`);
       assert.equal(await evaluate("__game.language"), language);
     };
+    await send("Page.navigate", { url: gameUrl });
+    await eventually('window.testGame?.state === "title"');
+    await checkEquipment(evaluate);
     const waitForPaint = () => evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))");
     const show = async (selector, file) => {
       await waitForPaint();
@@ -2593,7 +2645,7 @@ async function checkLanguages(name, width, height, mobile) {
     const fixture = JSON.parse(await fs.readFile(path.join(__dirname, "fixtures", "save-v6.json"), "utf8"));
     await evaluate(`localStorage.setItem(AOS.Save.key, JSON.stringify(${JSON.stringify(fixture)}))`);
     await navigate({ migration: "6", lang: "zh-TW" }, "zh-TW");
-    const expected = { ...fixture, version: 8, equipment: emptyEquipment,
+    const expected = { ...fixture, version: 9, equipment: emptyEquipment,
       seen: { ...fixture.seen, evolutions: ["pulse", "laser"] },
       settings: { ...fixture.settings, reduceShake: false, difficulty: "normal", language: null }, records: { ...fixture.records, midnight: emptyMapRecords } };
     assert.deepEqual(await evaluate("testGame.save"), expected);
@@ -2717,6 +2769,17 @@ async function checkLanguages(name, width, height, mobile) {
 
 async function main() {
   assert.ok(chrome, "Pass the Chrome executable path");
+  // Node replay environments have no crypto. Loot must still avoid combat Math.random.
+  const vm = require("node:vm");
+  const lootMath = Object.create(Math);
+  lootMath.random = () => { throw new Error("Equipment consumed combat RNG"); };
+  const sandbox = { window: { AOS: {} }, Math: lootMath };
+  vm.runInNewContext(await fs.readFile(path.join(root, "js/equipment.js"), "utf8"), sandbox);
+  const E = sandbox.window.AOS.Equipment, equipment = E.fresh();
+  for (let i = 0; i < 30; i++) equipment.items.push(E.create(equipment));
+  assert.equal(equipment.items.length, 30);
+  assert.ok(equipment.items.every(item => Number.isInteger(E.score(item))));
+  console.log("equipment: crypto-free Node fallback generates loot without combat RNG");
   await fs.mkdir(scratch, { recursive: true });
   await fs.mkdir(output, { recursive: true });
   const modeFilter = process.argv.find(arg => arg.startsWith("--mode="))?.slice("--mode=".length);

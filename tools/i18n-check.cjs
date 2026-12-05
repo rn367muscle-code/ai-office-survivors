@@ -94,6 +94,15 @@ function sourceLiterals(source) {
 }
 
 const used = new Set();
+// Equipment names come from registries rather than literal translation lists in UI.
+const equipment = { window: { AOS: {} } };
+vm.runInNewContext(fs.readFileSync(path.join(js, "equipment.js"), "utf8"), equipment);
+const E = equipment.window.AOS.Equipment;
+for (const name of [...E.slots, ...E.rarities, ...Object.keys(E.STAT_DEFS), "office", "server", "midnight"]) {
+  const key = "equipment." + name;
+  if (!keys.has(key)) errors.push(`Missing registered equipment message ${key}`);
+  used.add(key);
+}
 const keyPattern = /^[a-z][\w-]*(?:\.[\w-]+)+$/;
 const translationCalls = new Set(["t", "copy", "announce", "original"]);
 for (const file of fs.readdirSync(js).filter(file => file.endsWith(".js") && file !== "i18n.js")) {

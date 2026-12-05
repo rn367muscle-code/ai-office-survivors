@@ -23,7 +23,7 @@
     recycle: '#93dfc4', mech: '#8fb3ff', screen: '#9ed7ff', network: '#a1efc1',
     backup: '#b5a7ff', mouse: '#a4eedd', overtime: '#ff9d92', fan: '#a0dcff',
     cache: '#ffc281', focus: '#ffaed7', heal: '#ffb9c5', coins: '#ffe08b',
-    chest: '#ffdb8c', magnet: '#c4affe', laptop: '#9ed7ff', badge: '#c4b6ff', mug: '#f5d8b4',
+    chest: '#ffdb8c', magnet: '#c4affe', laptop: '#9ed7ff', badge: '#c4b6ff', mug: '#f5d8b4', headset: '#b6bfff', slippers: '#83edc5',
   };
 
   function finish(ctx, fill, line, width = 1.45) {
@@ -638,6 +638,20 @@
         break;
       case 'coffee':
         cup(ctx,color);
+        break;
+      case 'headset':
+        ctx.beginPath(); ctx.arc(0,-1,7.5,Math.PI,0); finish(ctx,null,color,3);
+        box(ctx,-9,-2,5,9,2,color,INK,1.2);
+        box(ctx,4,-2,5,9,2,color,INK,1.2);
+        trace(ctx,[7,6,5,9,1,9],PALE,1.3);
+        oval(ctx,0,9,1.5,1,PALE,INK,.7);
+        break;
+      case 'slippers':
+        for (const x of [-8,1]) {
+          box(ctx,x,-8,7,17,3,color,INK,1.2);
+          box(ctx,x+.6,-4,5.8,6,2,'#456884',INK,.8);
+          trace(ctx,[x+1,5,x+6,5],PALE,1);
+        }
         break;
       case 'laptop':
         box(ctx,-8.5,-8,17,12,1.8,color,INK,1.3);
