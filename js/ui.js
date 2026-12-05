@@ -100,6 +100,13 @@
       const bannerCopy = banner.querySelector(".notice-copy");
       const notice = root.querySelector(".notice-live");
       const milestoneBanner = root.querySelector(".milestone-notice");
+      // Finish only the visual exit; gameplay owns the announcement deadline.
+      banner.addEventListener("animationend", event => {
+        if (event.target === banner && event.animationName === "alert-out" && banner.classList.contains("is-leaving")) {
+          banner.hidden = true;
+          banner.classList.remove("is-leaving");
+        }
+      });
       const milestoneTitle = milestoneBanner.querySelector("strong");
       const milestoneReward = milestoneBanner.querySelector("small");
 
@@ -662,12 +669,26 @@
       function updateBanner(now) {
         const info = g.announcement;
         const visible = g.state === "playing" && info && info.until > now;
-        banner.hidden = !visible;
         if (!visible) {
+          if (g.state !== "playing" || reduceMotion.matches) {
+            banner.hidden = true;
+            banner.classList.remove("is-leaving");
+          } else if (!banner.hidden) {
+            banner.classList.add("is-leaving");
+          }
           if (announcementKey) notice.textContent = "";
           announcementKey = "";
           return;
         }
+        // Measure after refreshHud so a newly visible boss bar is included.
+        // Only active banners need this read; also follows wrapping and rotation.
+        const hudBottom = hudParts["hud-body"].getBoundingClientRect().bottom;
+        const top = Math.ceil(hudBottom - root.getBoundingClientRect().top + 8) + "px";
+        if (root.style.getPropertyValue("--battle-notice-top") !== top) {
+          root.style.setProperty("--battle-notice-top", top);
+        }
+        banner.classList.remove("is-leaving");
+        banner.hidden = false;
         const stamp = info.until + "/" + info.titleKey + "/" + AOS.I18n.language;
         if (stamp === announcementKey) return;
         announcementKey = stamp;
@@ -736,7 +757,7 @@
           hud.dataset.mode = g.mode.id;
           hud.dataset.map = g.map.id;
           hud.dataset.language = AOS.I18n.language;
-          const names = ["hud-level", "hud-hp-number", "hud-endless", "hud-time", "hud-kills", "hud-energy-value", "hud-threat", "hud-threat-toast", "hud-variant-toast",
+          const names = ["hud-body", "hud-level", "hud-hp-number", "hud-endless", "hud-time", "hud-kills", "hud-energy-value", "hud-threat", "hud-threat-toast", "hud-variant-toast",
             "hud-next-milestone", "hud-milestone-target", "milestone-track", "xp-track", "hp-track", "hud-track", "speed-button",
             "hud-gear", "tutorial-panel", "fps-meter", "boss-health", "boss-track"];
           hudParts = Object.fromEntries(names.map(name => [name, hud.querySelector("." + name)]));
