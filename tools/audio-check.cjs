@@ -170,8 +170,8 @@ module.exports = async function checkAudio({ root, scratch, Browser, openPage, w
     report.audioResponses = responses.filter(entry => entry.url.endsWith(".mp3"));
     assert.deepEqual(report.audioResponses.map(entry => [entry.url, entry.status]).sort(),
       assets.map(name => [url + "assets/audio/" + name + ".mp3", 200]).sort());
-    assert.equal(await evaluate("sampleProbe.compressors"), 1);
-    checks.push("14-http-200-responses-decode-once-with-sfx-compressor");
+    assert.equal(await evaluate("sampleProbe.compressors"), 2);
+    checks.push("14-http-200-responses-decode-once-with-sfx-compressor-and-output-limiter");
 
     await sound("ui_error", () => click('.shop-pane button:disabled'));
     await sound("ui_back", () => click('[data-action="close-page"]'));

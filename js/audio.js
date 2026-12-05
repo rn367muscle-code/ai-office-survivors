@@ -1,6 +1,7 @@
 (() => {
   "use strict";
   const A = window.AOS;
+  const MASTER_GAIN = 0.40;
   let ctx, master, sfx, music, duck, bgmGain;
   let settings = { sfx: 0.72, music: 0.46 };
   let scene;
@@ -43,7 +44,7 @@
     hit: [[184, 0.046, 0.040, "triangle", 0.71]],
     die: [[262, 0.10, 0.072, "sine", 0.66]],
     hurt: [[148, 0.16, 0.21, "triangle", 0.49], [90, 0.13, 0.10, "sine", 0.68, 0.035]],
-    level: [[659.25, 0.11, 0.14, "sine"], [880, 0.13, 0.13, "triangle", 1, 0.075], [1318.5, 0.15, 0.12, "sine", 1, 0.15]],
+    level: [[659.25, 0.11, 0.1435, "sine"], [880, 0.13, 0.13325, "triangle", 1, 0.075], [1318.5, 0.15, 0.123, "sine", 1, 0.15]],
     chest: [[294, 0.16, 0.15, "triangle", 0.84], [587.33, 0.19, 0.14, "triangle", 1, 0.24], [880, 0.34, 0.14, "sine", 1, 0.34]],
     revive: [[220, 0.17, 0.14, "sine", 1.9], [440, 0.26, 0.16, "triangle", 1.4, 0.12]],
     milestone: [[523.25, 0.18, 0.16], [659.25, 0.19, 0.14, "triangle", 1, 0.08], [783.99, 0.22, 0.14, "triangle", 1, 0.16], [1046.50, 0.36, 0.12, "sine", 1, 0.24]],
@@ -132,7 +133,7 @@
   }
 
   function syncMaster() {
-    const volume = settings.muted || document.hidden ? 0 : 0.25;
+    const volume = settings.muted || document.hidden ? 0 : MASTER_GAIN;
     if (targets.master === volume) return;
     const now = ctx.currentTime;
     master.gain.cancelScheduledValues(now);
@@ -261,7 +262,7 @@
           master = ctx.createGain();
           sfx = ctx.createGain();
           music = ctx.createGain();
-          master.gain.value = settings.muted || document.hidden ? 0 : 0.25;
+          master.gain.value = settings.muted || document.hidden ? 0 : MASTER_GAIN;
           sfx.gain.value = settings.sfx;
           music.gain.value = settings.music;
           const limiter = ctx.createDynamicsCompressor();
@@ -271,7 +272,14 @@
           limiter.attack.value = 0.003;
           limiter.release.value = 0.16;
           sfx.connect(limiter).connect(master);
-          master.connect(ctx.destination);
+          // Catch combined SFX and music peaks without adding output GainNodes.
+          const outputLimiter = ctx.createDynamicsCompressor();
+          outputLimiter.threshold.value = -3;
+          outputLimiter.knee.value = 0;
+          outputLimiter.ratio.value = 20;
+          outputLimiter.attack.value = 0;
+          outputLimiter.release.value = 0.08;
+          master.connect(outputLimiter).connect(ctx.destination);
           for (const name of Object.keys(scores)) {
             if (name === "midnight") continue;
             const track = ctx.createGain();
@@ -339,7 +347,7 @@
         last.hit = now;
         hitEnds[voice] = now + .055;
         const light = name === "hit" && value !== "crit" && value !== "heavy";
-        const volume = light ? .055 : .10;
+        const volume = light ? .056375 : .1025;
         const source = ctx.createBufferSource();
         const gain = ctx.createGain();
         source.buffer = hitNoise;

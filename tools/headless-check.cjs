@@ -1319,7 +1319,7 @@ async function check(name, width, height, mobile, mode, map) {
       await click('[data-action="mute"]');
       await eventually("testAudio.targets[0] === 0");
       await click('[data-action="mute"]');
-      await eventually("testAudio.targets[0] === .25");
+      await eventually("testAudio.targets[0] === .40");
       const simultaneousTones = await evaluate(`(() => {
         const before = testAudio.tones;
         for (let i = 0; i < 15; i++) for (const name of ["shoot", "hit", "die"]) AOS.Audio.play(name);
