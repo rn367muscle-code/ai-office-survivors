@@ -1020,13 +1020,13 @@
       }
     }
     ctx.globalCompositeOperation = 'source-over';
-    for (const n of g.numbers.items) {
+    if (g.settings.numbers) for (const n of g.numbers.items) {
       if (Math.abs(n.x - x) > halfW || Math.abs(n.y - y) > halfH) continue;
       const fraction = Math.max(0,n.life/n.maxLife);
       ctx.globalAlpha = Math.min(1, fraction * 2.4);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = `900 ${n.crit ? 16 : 12}px ${AOS.I18n.font}`;
+      ctx.font = `900 ${n.crit ? 19 : 12}px ${AOS.I18n.font}`;
       ctx.lineJoin = 'round';
       ctx.strokeStyle = '#162236';
       ctx.lineWidth = n.crit ? 3.1 : 2.5;

@@ -11,11 +11,10 @@
   let beat = 0;
   let nextBeat = 0;
   let pitchStep = 0;
-  let impactStep = 0;
   let lastCombat = -Infinity;
-  let hitSeed = Date.now() >>> 0;
-  let hitVoices = 0;
-  let lightVoices = 0;
+  let hitNoise;
+  const hitEnds = new Float64Array(3);
+  const stats = { hitPlayed: 0, hitDropped: 0, levelPlayed: 0 };
   const targets = {};
   const tracks = {};
   const last = Object.create(null);
@@ -44,14 +43,14 @@
     hit: [[184, 0.046, 0.040, "triangle", 0.71]],
     die: [[262, 0.10, 0.072, "sine", 0.66]],
     hurt: [[148, 0.16, 0.21, "triangle", 0.49], [90, 0.13, 0.10, "sine", 0.68, 0.035]],
-    level: [[392, 0.18, 0.14], [523.25, 0.19, 0.13, "triangle", 1, 0.09], [659.25, 0.25, 0.12, "sine", 1, 0.17]],
+    level: [[659.25, 0.11, 0.14, "sine"], [880, 0.13, 0.13, "triangle", 1, 0.075], [1318.5, 0.15, 0.12, "sine", 1, 0.15]],
     chest: [[294, 0.16, 0.15, "triangle", 0.84], [587.33, 0.19, 0.14, "triangle", 1, 0.24], [880, 0.34, 0.14, "sine", 1, 0.34]],
     revive: [[220, 0.17, 0.14, "sine", 1.9], [440, 0.26, 0.16, "triangle", 1.4, 0.12]],
     milestone: [[523.25, 0.18, 0.16], [659.25, 0.19, 0.14, "triangle", 1, 0.08], [783.99, 0.22, 0.14, "triangle", 1, 0.16], [1046.50, 0.36, 0.12, "sine", 1, 0.24]],
     warning: [[174.61, 0.25, 0.17, "triangle", 1.4], [174.61, 0.28, 0.17, "triangle", 1.4, 0.29], [130.81, 0.47, 0.14, "sine", 0.88, 0.60]],
     win: [[261.63, 0.23, 0.16], [329.63, 0.22, 0.15, "triangle", 1, 0.11], [392, 0.23, 0.15, "triangle", 1, 0.22], [523.25, 0.54, 0.17, "triangle", 1, 0.34], [659.25, 0.48, 0.08, "sine", 1, 0.36]]
   };
-  const throttle = { click: 0.08, hover: 0.13, hit: 0.15, shoot: 0.19, die: 0.15, gem: 0.073,
+  const throttle = { click: 0.08, hover: 0.13, hit: 0.05, level: 0.15, shoot: 0.19, die: 0.15, gem: 0.073,
     warning: 0.85, bossAlarm: 0.85, elite: 0.50, hurt: 0.30 };
   const pitchOffsets = [0, -16, 9, -5, 17, -11, 4, 12, -19];
   const scores = {
@@ -116,7 +115,7 @@
     for (const file of files) loadSample(file);
   }
 
-  function playSample(buffer, volume, rate = 1, isHit = false, isLight = false) {
+  function playSample(buffer, volume, rate = 1) {
     const source = ctx.createBufferSource();
     const gain = ctx.createGain();
     source.buffer = buffer;
@@ -124,12 +123,8 @@
     gain.gain.value = volume;
     source.connect(gain).connect(sfx);
     effects.add(source);
-    if (isHit) hitVoices++;
-    if (isLight) lightVoices++;
     source.onended = () => {
       effects.delete(source);
-      if (isHit) hitVoices--;
-      if (isLight) lightVoices--;
       source.disconnect();
       gain.disconnect();
     };
@@ -256,6 +251,7 @@
   }
 
   A.Audio = {
+    stats,
     unlock() {
       if (!ctx) {
         const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -291,6 +287,15 @@
           tracks.midnight = ctx.createGain();
           tracks.midnight.gain.value = 0;
           tracks.midnight.connect(music);
+          // One reusable dry noise click, made only after the first gesture.
+          // This private stream never touches the game's seeded Math.random.
+          hitNoise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * .04), ctx.sampleRate);
+          const data = hitNoise.getChannelData(0);
+          let seed = 0x56c1;
+          for (let i = 0; i < data.length; i++) {
+            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+            data[i] = (seed / 2147483648 - 1) * (1 - i / data.length) ** 3;
+          }
         } catch {
           ctx = undefined;
           return;
@@ -325,43 +330,31 @@
       }
       const now = ctx.currentTime;
       const isHit = name === "hit" || name === "die";
-      const light = name === "hit" && value !== "crit" && value !== "heavy";
-      // Independent, low-gain impact layers; never consume gameplay RNG.
-      // Light ticks have their own clock and need no decoded sample or long-lived voice.
-      const sinceImpact = now - (last.impact ?? -Infinity);
-      if (isHit && (light || (sinceImpact >= 0.024 && sinceImpact < 0.09)) &&
-          now - (last.tick ?? -Infinity) >= 0.024) {
-        last.tick = now;
-        note(sfx, 220, .024, .028, "sine", .78, now, .002);
-      }
-      if (isHit && !light && now - (last.impact ?? -Infinity) >= 0.09) {
-        last.impact = now;
-        const pitch = 2 ** (pitchOffsets[impactStep] / 1200);
-        impactStep = (impactStep + 1) % pitchOffsets.length;
-        note(sfx, 155 * pitch, .065, .13, "triangle", .35, now, .003);
-        if ((value === "crit" || value === "heavy" || name === "die") && now - (last.metal ?? -Infinity) >= .16) {
-          last.metal = now;
-          note(sfx, 790 * pitch, .055, .045, "square", .38, now, .002);
-          note(sfx, 78 * pitch, .11, .10, "sine", .40, now, .004);
-        }
-      }
-      if (isHit && hitFiles.some(file => buffers.has(file))) {
-        // Reserve sample capacity for strong hits/kills. Quiet light samples cannot
-        // consume all three voices or delay either the tick or the heavy layers.
-        const channel = light ? "lightSample" : "hitSample";
-        if (hitVoices >= 3 || (light && (lightVoices >= 1 || hitVoices >= 2)) ||
-            now - (last[channel] ?? -Infinity) < (light ? 0.22 : 0.09)) return;
-        // Use an independent random stream even when the game replaces Math.random.
-        hitSeed = (Math.imul(hitSeed, 1664525) + 1013904223) >>> 0;
-        const buffer = buffers.get(hitFiles[(hitSeed >>> 16) % hitFiles.length]);
-        if (buffer) {
-          playSample(buffer, light ? 0.09 : 0.24, 0.9 + (hitSeed & 65535) / 65535 * 0.2, true, light);
-          last[channel] = now;
+      if (isHit) {
+        const voice = hitEnds.findIndex(end => end <= now);
+        if (now - (last.hit ?? -Infinity) < throttle.hit || voice < 0) {
+          stats.hitDropped++;
           return;
         }
+        last.hit = now;
+        hitEnds[voice] = now + .055;
+        const light = name === "hit" && value !== "crit" && value !== "heavy";
+        const volume = light ? .055 : .10;
+        const source = ctx.createBufferSource();
+        const gain = ctx.createGain();
+        source.buffer = hitNoise;
+        gain.gain.setValueAtTime(volume, now);
+        source.connect(gain).connect(sfx);
+        effects.add(source);
+        source.onended = () => { effects.delete(source); source.disconnect(); gain.disconnect(); };
+        source.start(now);
+        source.stop(now + .04);
+        note(sfx, light ? 310 : 360, .04, volume * 1.3, "triangle", .30, now, .001);
+        stats.hitPlayed++;
+        return;
       }
-      if (isHit) return; // Synth layers above also cover missing/offline samples.
       if (now - (last[name] ?? -Infinity) < (throttle[name] ?? 0.10)) return;
+      if (name === "level") stats.levelPlayed++;
       const buffer = buffers.get(uiSamples[name] || glitchSamples[name]);
       if (buffer) {
         playSample(buffer, sampleGains[name]);

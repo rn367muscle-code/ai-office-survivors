@@ -37,7 +37,7 @@ function serve(root) {
 // This probe runs in Chrome before the game's scripts. The app has no testing API for audio.
 function instrumentAudio() {
   const fallback = new URLSearchParams(location.search).has("fallback");
-  const probe = window.sampleProbe = { decoded: [], failed: [], starts: [], activeLoops: [], gains: [], tones: 0, compressors: 0 };
+  const probe = window.sampleProbe = { decoded: [], failed: [], starts: [], activeLoops: [], gains: [], gainTargets: [], tones: 0, compressors: 0, activeHits: 0, peakHits: 0 };
   const bytesByName = new WeakMap();
   const bufferNames = new WeakMap();
   const fetch = window.fetch;
@@ -81,14 +81,27 @@ function instrumentAudio() {
   const createGain = prototype.createGain;
   prototype.createGain = function () {
     const node = createGain.call(this);
-    if (probe.gains.length < 8) probe.gains.push(node.gain);
+    if (probe.gains.length < 9) {
+      const index = probe.gains.length;
+      probe.gains.push(node.gain);
+      const target = node.gain.setTargetAtTime.bind(node.gain);
+      node.gain.setTargetAtTime = function (value, at, constant) {
+        probe.gainTargets.push({ index, value, at, constant });
+        return target(value, at, constant);
+      };
+    }
     return node;
   };
   const start = AudioBufferSourceNode.prototype.start;
   AudioBufferSourceNode.prototype.start = function (...args) {
-    const name = bufferNames.get(this.buffer);
+    const name = bufferNames.get(this.buffer) || "synth_hit";
     const event = { name, at: this.context.currentTime, rate: this.playbackRate.value };
     probe.starts.push(event);
+    if (/^glitch_hit_|^synth_hit$/.test(name)) {
+      probe.activeHits++;
+      probe.peakHits = Math.max(probe.peakHits, probe.activeHits);
+      this.addEventListener("ended", () => probe.activeHits--, { once: true });
+    }
     if (this.loop) {
       probe.activeLoops.push(name);
       this.addEventListener("ended", () => probe.activeLoops.splice(probe.activeLoops.indexOf(name), 1), { once: true });
@@ -193,7 +206,9 @@ module.exports = async function checkAudio({ root, scratch, Browser, openPage, w
     await sound("ui_back", () => click('[data-action="resume"]'));
     await gain(6, "> 0.98");
     for (const reward of ["level", "chest"]) {
+      const levelBefore = await evaluate("AOS.Audio.stats.levelPlayed");
       await evaluate(`testGame.openReward(${JSON.stringify(reward)})`);
+      assert.equal(await evaluate("AOS.Audio.stats.levelPlayed"), levelBefore + (reward === "level" ? 1 : 0));
       await gain(6, "< 0.26");
       await eventually(`testGame.canChooseReward() &&
         !document.querySelector('[data-action="choice"]')?.closest('[inert]')`);
@@ -233,13 +248,15 @@ module.exports = async function checkAudio({ root, scratch, Browser, openPage, w
 
     await sound("glitch_elite_spawn", () => evaluate(`testGame.director.nextElite = 0; AOS.Enemies.schedule(testGame, 0);`));
     const hitCount = await evaluate(`(() => {
-      const before = sampleProbe.starts.length;
+      const before = AOS.Audio.stats.hitPlayed;
       const enemy = testGame.enemyPool.items.find(e => e.elite);
+      const crit = testGame.player.stats.crit;
+      testGame.player.stats.crit = 0;
       for (let i = 0; i < 1000; i++) testGame.damage(enemy, 0.0001, 'code');
-      return sampleProbe.starts.slice(before).filter(event => /^glitch_hit_0[1-3]\\.mp3$/.test(event.name));
+      testGame.player.stats.crit = crit;
+      return AOS.Audio.stats.hitPlayed - before;
     })()`);
-    assert.equal(hitCount.length, 1);
-    assert.ok(hitCount[0].rate >= 0.9 - 1e-6 && hitCount[0].rate <= 1.1 + 1e-6);
+    assert.equal(hitCount, 1);
     await sound("glitch_boss_alarm", () => evaluate("testGame.setTime(300); AOS.Enemies.schedule(testGame, 0)"));
     await sound("glitch_boss_down", () => evaluate(`const boss = testGame.boss; boss.phase = 3; boss.phaseReady = 0;
       testGame.damage(boss, boss.maxHp * 100, 'code');`));
@@ -247,10 +264,68 @@ module.exports = async function checkAudio({ root, scratch, Browser, openPage, w
     await eventually("testGame.state === 'gameover' && sampleProbe.activeLoops.length === 0");
     checks.push("hit-storm-is-throttled-and-elite-player-and-boss-events-trigger-glitch-samples");
 
+    await wait(200);
+    const layers = await evaluate(`(() => {
+      const before = sampleProbe.tones;
+      for (let i = 0; i < 1000; i++) AOS.Audio.play('hit', 'crit');
+      return sampleProbe.tones - before;
+    })()`);
+    assert.equal(layers, 1, 'One short pitch-drop blip per throttled critical impact');
+    checks.push("critical-impact-has-one-short-blip-and-throttles-1000-hits");
+    await wait(220);
+    const mixed = await evaluate(`(() => {
+      const starts = sampleProbe.starts.length, tones = sampleProbe.tones;
+      for (let i = 0; i < 1000; i++) {
+        AOS.Audio.play('hit'); AOS.Audio.play('hit', 'crit'); AOS.Audio.play('die');
+      }
+      return { samples: sampleProbe.starts.slice(starts).filter(e => /^glitch_hit_/.test(e.name)).length,
+        tones: sampleProbe.tones - tones };
+    })()`);
+    assert.equal(mixed.samples, 0, 'No muddy glitch sample layering');
+    assert.equal(mixed.tones, 1, 'Mixed storm shares one 50ms clock');
+    report.mixedStorm = mixed;
+    checks.push("mixed-3000-hit-storm-shares-one-pa-and-no-glitch-samples");
+    report.pacedStorm = await evaluate(`(async () => {
+      sampleProbe.peakHits = sampleProbe.activeHits;
+      const starts = AOS.Audio.stats.hitPlayed;
+      for (let i = 0; i < 12; i++) {
+        AOS.Audio.play('hit'); AOS.Audio.play('hit', 'crit'); AOS.Audio.play('die');
+        await new Promise(resolve => setTimeout(resolve, 30));
+      }
+      return { events: 36, peakVoices: sampleProbe.peakHits,
+        samples: AOS.Audio.stats.hitPlayed - starts };
+    })()`);
+    assert.ok(report.pacedStorm.peakVoices <= 3);
+    assert.ok(report.pacedStorm.samples <= 8);
+    checks.push("paced-mixed-combat-keeps-at-most-three-sample-voices");
+
     await startRun("office", "classic");
     await trackIs("bgm_no_gravity");
     await startRun("server", "classic");
     await trackIs("bgm_out_of_the_orbit");
+    await startRun("midnight", "classic");
+    await eventually("sampleProbe.activeLoops.length === 0 && sampleProbe.gains[8].value > .98");
+    const midnightTones = await evaluate("sampleProbe.tones");
+    await eventually(`sampleProbe.tones > ${midnightTones + 8}`);
+    await evaluate("testGame.pause()");
+    await gain(6, "< .26");
+    await evaluate("testGame.resume(); testGame.changeSetting('music', 0)");
+    await gain(2, "=== 0");
+    const quiet = await evaluate("sampleProbe.tones");
+    await wait(450);
+    assert.equal(await evaluate("sampleProbe.tones"), quiet);
+    await evaluate("testGame.changeSetting('music', .33); testGame.changeSetting('muted', true)");
+    await gain(0, "=== 0");
+    await evaluate("testGame.changeSetting('muted', false)");
+    await gain(0, "> .24");
+    await evaluate("testGame.toTitle()");
+    // Chrome can stop updating AudioParam.value when the last synth tail becomes
+    // silent. Verify the actual zero-target decay as well as its audible fade.
+    await eventually("sampleProbe.gainTargets.some(e => e.index === 8 && e.value === 0 && e.constant === .10)");
+    await gain(8, "< .10");
+    await startRun("office", "classic");
+    await trackIs("bgm_no_gravity");
+    checks.push("midnight-dedicated-synth-melody-pause-mute-volume-title-and-office-switch");
     checks.push("game-over-and-restart-stop-the-old-loop");
 
     await send("Page.navigate", { url: url + "?fallback=1" });
@@ -277,7 +352,8 @@ module.exports = async function checkAudio({ root, scratch, Browser, openPage, w
     report.failure = error.stack;
     if (evaluate) {
       report.lastState = await evaluate(`({ state: window.testGame?.state, reward: window.testGame?.reward,
-        decoded: window.sampleProbe?.decoded, recentSamples: window.sampleProbe?.starts.slice(-8) })`).catch(() => null);
+        decoded: window.sampleProbe?.decoded, gains: window.sampleProbe?.gains.map(gain => gain.value),
+        recentSamples: window.sampleProbe?.starts.slice(-8) })`).catch(() => null);
     }
   } finally {
     await browser.close();
@@ -287,3 +363,11 @@ module.exports = async function checkAudio({ root, scratch, Browser, openPage, w
   console.log("audio: " + (report.failure || `${checks.length} checks, ${report.audioResponses.length} MP3s decoded, ${failedRequests.length} failed requests, ${browser.console.length} console warnings/errors`));
   return !report.failure;
 };
+
+if (require.main === module) {
+  const harness = require('./headless-check.cjs');
+  const root = path.resolve(__dirname, '..');
+  Promise.all([fs.mkdir(harness.scratch, { recursive: true }), fs.mkdir(harness.output, { recursive: true })])
+    .then(() => module.exports({ root, ...harness })).then(ok => { process.exitCode = ok ? 0 : 1; })
+    .catch(error => { console.error(error); process.exitCode = 1; });
+}

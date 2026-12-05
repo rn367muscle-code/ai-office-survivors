@@ -2790,6 +2790,7 @@ async function main() {
   const views = testCases.filter(([name]) => !viewFilter || name === viewFilter);
   assert.ok(maps.length && modes.length && views.length, "Select a known map, mode and viewport");
   const results = [];
+  if (!process.argv.includes("--audio-only") && !process.argv.includes("--i18n-only")) results.push(await require("./sfx-numbers-check.cjs")({ root, scratch, Browser, openPage, gameUrl, writeArtifact }));
   if (!process.argv.includes("--audio-only") && !process.argv.includes("--i18n-only")) results.push(await require("./zoom-check.cjs")());
   if (!process.argv.includes("--audio-only") && !process.argv.includes("--i18n-only")) results.push(await require("./afk-check.cjs")());
   if (!process.argv.includes("--i18n-only")) results.push(await checkAudio({ root, scratch, Browser, openPage, writeArtifact }));

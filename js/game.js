@@ -27,7 +27,10 @@
       this.enemyPool = new A.Pool(300);
       this.gems = new A.Pool(1100);
       this.effects = new A.Pool(260);
-      this.numbers = new A.Pool(72);
+      this.numbers = new A.Pool(10);
+      // Legacy RNG cadence only; these records are never rendered. The old
+      // number jitter shared combat RNG, so removing its rolls changes replays.
+      this.hitRngHistory = new A.Pool(72);
       this.flashes = [];
       this.grid = new A.Grid();
       this.keys = new Set();
@@ -288,6 +291,7 @@
       this.gems.clear();
       this.effects.clear();
       this.numbers.clear();
+      this.hitRngHistory.clear();
       this.flashes.length = 0;
       this.punchLock = 0;
       this.eliteStopLock = 0;
@@ -905,28 +909,36 @@
     }
 
     damageNumber(enemy, dealt, critical) {
-      if (!this.settings.numbers || (this.qualityScale <= 0.5 && !critical && this.numbers.items.length >= 28)) return;
-      const items = this.numbers.items;
-      // One small bounded scan: combine nearby hits for 80ms, without extending lifetime.
-      let oldest = null, merge = null;
-      for (const n of items) {
-        if (!oldest || n.born < oldest.born) oldest = n;
-        if (n.crit === critical && this.visualTime - n.born < 0.08 &&
-            Math.abs(n.originX - enemy.x) < 24 && Math.abs(n.originY - enemy.y) < 24) merge = n;
+      this.preserveHitRng(enemy, critical);
+      if (!critical || !this.settings.numbers || !this.numbers.free.length) return;
+      // Fill the reusable pool object directly. Full pools drop new crits.
+      const n = this.numbers.free[this.numbers.free.length - 1];
+      n.x = enemy.x;
+      n.y = enemy.y - enemy.r * 0.6;
+      n.life = n.maxLife = 0.60;
+      n.text = String(Math.max(1, Math.round(dealt)));
+      n.color = "#ffdf45";
+      n.crit = true;
+      this.numbers.use(n);
+    }
+
+    preserveHitRng(enemy, critical) {
+      const pool = this.hitRngHistory;
+      if (!this.settings.numbers || (this.qualityScale <= 0.5 && !critical && pool.items.length >= 28)) return;
+      let oldest = null;
+      for (const hit of pool.items) {
+        if (!oldest || hit.born < oldest.born) oldest = hit;
+        if (hit.crit === critical && this.visualTime - hit.born < .08 &&
+            Math.abs(hit.x - enemy.x) < 24 && Math.abs(hit.y - enemy.y) < 24) return;
       }
-      if (merge) {
-        merge.amount += dealt;
-        merge.text = String(Math.max(1, Math.round(merge.amount)));
-        return;
-      }
-      // Pool.remove swaps slots, so array index zero is not necessarily the oldest.
-      if (!this.numbers.free.length) this.numbers.remove(oldest);
-      this.numbers.use({
-        x: enemy.x + (Math.random() - 0.5) * 12, y: enemy.y - enemy.r * 0.6,
-        originX: enemy.x, originY: enemy.y, born: this.visualTime, amount: dealt,
-        life: 0.52, maxLife: 0.52, text: String(Math.max(1, Math.round(dealt))),
-        color: critical ? "#ffe186" : "#fff1da", crit: critical
-      });
+      // Preserve the prior roll and retention rules without spawning text or
+      // evicting anything from the ten-object visible number pool.
+      if (!pool.free.length) pool.remove(oldest);
+      Math.random();
+      const hit = pool.free[pool.free.length - 1];
+      hit.x = enemy.x; hit.y = enemy.y; hit.born = this.visualTime;
+      hit.crit = critical; hit.life = .52;
+      pool.use(hit);
     }
 
     animate(dt) {
@@ -951,6 +963,11 @@
         fx.vy *= damping;
       }
       const numbers = this.numbers.items;
+      const history = this.hitRngHistory.items;
+      for (let i = history.length - 1; i >= 0; i--) {
+        history[i].life -= dt;
+        if (history[i].life <= 0) this.hitRngHistory.remove(history[i]);
+      }
       for (let i = numbers.length - 1; i >= 0; i--) {
         const n = numbers[i];
         n.life -= dt;
